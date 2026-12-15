@@ -1,0 +1,117 @@
+import { Suspense, lazy } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
+import { Layout } from '@/components/shared/Layout';
+import { AuthProvider } from '@/context/AuthContext';
+import { CartProvider } from '@/context/CartContext';
+import { StoreProvider } from '@/context/StoreContext';
+import { AboutPage } from '@/pages/AboutPage';
+import { CartPage } from '@/pages/CartPage';
+import { CheckoutPage } from '@/pages/CheckoutPage';
+import { ContactPage } from '@/pages/ContactPage';
+import { HomePage } from '@/pages/HomePage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
+import { OrderAccessPage } from '@/pages/OrderAccessPage';
+import { OrderLookupPage } from '@/pages/OrderLookupPage';
+import { PaymentFailedPage } from '@/pages/PaymentFailedPage';
+import { PaymentSuccessPage } from '@/pages/PaymentSuccessPage';
+import { PolicyPage } from '@/pages/PolicyPage';
+import { ProductDetailPage } from '@/pages/ProductDetailPage';
+import { ShopPage } from '@/pages/ShopPage';
+
+// Lazy-load admin bundle for fast public storefront initial load
+const AdminLoginPage = lazy(() =>
+  import('@/pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
+);
+const AdminLayout = lazy(() =>
+  import('@/pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
+);
+const AdminOverviewPage = lazy(() =>
+  import('@/pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage }))
+);
+const AdminProductsPage = lazy(() =>
+  import('@/pages/admin/AdminProductsPage').then((m) => ({ default: m.AdminProductsPage }))
+);
+const AdminOrdersPage = lazy(() =>
+  import('@/pages/admin/AdminOrdersPage').then((m) => ({ default: m.AdminOrdersPage }))
+);
+const AdminCustomersPage = lazy(() =>
+  import('@/pages/admin/AdminCustomersPage').then((m) => ({ default: m.AdminCustomersPage }))
+);
+const AdminCategoriesPage = lazy(() =>
+  import('@/pages/admin/AdminCategoriesPage').then((m) => ({ default: m.AdminCategoriesPage }))
+);
+const AdminReviewsPage = lazy(() =>
+  import('@/pages/admin/AdminReviewsPage').then((m) => ({ default: m.AdminReviewsPage }))
+);
+const AdminSettingsPage = lazy(() =>
+  import('@/pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
+);
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center text-sm text-slate-500">
+      Loading...
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <HelmetProvider>
+      <StoreProvider>
+        <AuthProvider>
+          <CartProvider>
+            <BrowserRouter>
+              <Suspense fallback={<PageFallback />}>
+                <Routes>
+                  {/* Admin Routes */}
+                  <Route path="/admin/login" element={<AdminLoginPage />} />
+                  <Route path="/admin" element={<AdminLayout />}>
+                    <Route index element={<AdminOverviewPage />} />
+                    <Route path="products" element={<AdminProductsPage />} />
+                    <Route path="orders" element={<AdminOrdersPage />} />
+                    <Route path="customers" element={<AdminCustomersPage />} />
+                    <Route path="categories" element={<AdminCategoriesPage />} />
+                    <Route path="reviews" element={<AdminReviewsPage />} />
+                    <Route path="settings" element={<AdminSettingsPage />} />
+                  </Route>
+
+                  {/* Public Storefront Routes */}
+                  <Route
+                    path="/*"
+                    element={
+                      <Layout>
+                        <Routes>
+                          <Route path="/" element={<HomePage />} />
+                          <Route path="/shop" element={<ShopPage />} />
+                          <Route path="/product/:slug" element={<ProductDetailPage />} />
+                          <Route path="/cart" element={<CartPage />} />
+                          <Route path="/checkout" element={<CheckoutPage />} />
+                          <Route path="/payment/success" element={<PaymentSuccessPage />} />
+                          <Route path="/payment/failed" element={<PaymentFailedPage />} />
+                          <Route path="/order-lookup" element={<OrderLookupPage />} />
+                          <Route path="/my-downloads" element={<OrderLookupPage />} />
+                          <Route path="/order/:secureToken" element={<OrderAccessPage />} />
+                          <Route path="/about" element={<AboutPage />} />
+                          <Route path="/contact" element={<ContactPage />} />
+                          <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
+                          <Route path="/terms-and-conditions" element={<PolicyPage type="terms" />} />
+                          <Route path="/refund-policy" element={<PolicyPage type="refund" />} />
+                          <Route path="/delivery-policy" element={<PolicyPage type="delivery" />} />
+                          <Route path="*" element={<NotFoundPage />} />
+                        </Routes>
+                      </Layout>
+                    }
+                  />
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </CartProvider>
+        </AuthProvider>
+      </StoreProvider>
+    </HelmetProvider>
+  );
+}
+
+export default App;

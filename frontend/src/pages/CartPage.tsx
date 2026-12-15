@@ -1,0 +1,153 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { SeoHead } from '@/components/shared/SeoHead';
+import { Button } from '@/components/ui/Button';
+import { Card, EmptyState } from '@/components/ui/Card';
+import { useCart } from '@/context/CartContext';
+import { formatINR, getEffectivePrice } from '@/lib/utils';
+
+export function CartPage() {
+  const { items, subtotalPaise, discountPaise, totalPaise, removeItem, updateQuantity } = useCart();
+
+  return (
+    <>
+      <SeoHead title="Shopping Cart" canonicalPath="/cart" noIndex />
+      <div className="container-page py-12">
+        <h1 className="font-display text-3xl font-extrabold text-slate-950">Your Cart</h1>
+
+        {items.length === 0 ? (
+          <div className="mt-8">
+            <EmptyState
+              icon={<ShoppingBag className="h-7 w-7" />}
+              title="Your cart is empty"
+              description="Explore our educational bundles, printable worksheets, e-books, and digital planners to get started."
+              action={
+                <Button asChild>
+                  <Link to="/shop">Explore Products</Link>
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-8 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-8">
+              {items.map(({ product, quantity }) => {
+                const effective = getEffectivePrice(product.price, product.sale_price);
+                return (
+                  <Card key={product.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+                    <Link
+                      to={`/product/${product.slug}`}
+                      className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-100"
+                    >
+                      {product.thumbnail ? (
+                        <img
+                          src={product.thumbnail}
+                          alt={product.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-slate-400">
+                          Digital
+                        </div>
+                      )}
+                    </Link>
+
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={`/product/${product.slug}`}
+                        className="font-bold text-slate-900 hover:text-indigo-600"
+                      >
+                        {product.name}
+                      </Link>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Instant digital download • No shipping required
+                      </p>
+                      <div className="mt-2 flex items-baseline gap-2">
+                        <span className="font-bold text-slate-900">{formatINR(effective)}</span>
+                        {product.sale_price && product.price && product.sale_price < product.price && (
+                          <span className="text-xs text-slate-400 line-through">
+                            {formatINR(product.price)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {product.allow_multiple_quantity ? (
+                        <div className="flex items-center rounded-xl border border-slate-200">
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(product.id, quantity - 1)}
+                            className="p-2 text-slate-600 hover:text-slate-900"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="px-2.5 text-sm font-semibold">{quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(product.id, quantity + 1)}
+                            className="p-2 text-slate-600 hover:text-slate-900"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                          Qty: 1
+                        </span>
+                      )}
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeItem(product.id)}
+                        aria-label="Remove item"
+                        className="text-slate-400 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+
+            <div className="lg:col-span-4">
+              <Card className="p-6">
+                <h2 className="text-lg font-bold text-slate-950">Order Summary</h2>
+                <dl className="mt-4 space-y-3 text-sm">
+                  <div className="flex justify-between">
+                    <dt className="text-slate-600">Subtotal</dt>
+                    <dd className="font-medium text-slate-900">{formatINR(subtotalPaise)}</dd>
+                  </div>
+                  {discountPaise > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <dt>Discount</dt>
+                      <dd className="font-semibold">−{formatINR(discountPaise)}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-slate-950">
+                    <dt>Total Payable</dt>
+                    <dd>{formatINR(totalPaise)}</dd>
+                  </div>
+                </dl>
+
+                <Button size="lg" className="mt-6 w-full" asChild>
+                  <Link to="/checkout">
+                    Proceed to Checkout
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+                <p className="mt-3 text-center text-xs text-slate-500">
+                  Final price is verified securely on our server before payment.
+                </p>
+              </Card>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

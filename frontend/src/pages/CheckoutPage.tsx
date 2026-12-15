@@ -1,0 +1,374 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Lock, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { SeoHead } from '@/components/shared/SeoHead';
+import { Button } from '@/components/ui/Button';
+import { Card, EmptyState } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { useCart } from '@/context/CartContext';
+import { useStore } from '@/context/StoreContext';
+import { trackBeginCheckout } from '@/lib/analytics';
+import { apiRequest } from '@/lib/api';
+import { formatINR, getEffectivePrice } from '@/lib/utils';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, handler: (resp: Record<string, unknown>) => void) => void;
+    };
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+export function CheckoutPage() {
+  const navigate = useNavigate();
+  const { settings } = useStore();
+  const { items, subtotalPaise, discountPaise, totalPaise, clearCart } = useCart();
+
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (items.length > 0) {
+      trackBeginCheckout(
+        totalPaise,
+        items.map((i) => i.product.id)
+      );
+    }
+  }, [items, totalPaise]);
+
+  if (items.length === 0) {
+    return (
+      <>
+        <SeoHead title="Checkout" canonicalPath="/checkout" noIndex />
+        <div className="container-page py-16">
+          <EmptyState
+            icon={<ShoppingBag className="h-7 w-7" />}
+            title="Nothing in your checkout"
+            description="Select a digital product from the store before proceeding to checkout."
+            action={
+              <Button asChild>
+                <Link to="/shop">Browse Digital Products</Link>
+              </Button>
+            }
+          />
+        </div>
+      </>
+    );
+  }
+
+  const handleCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!acceptedTerms) {
+      setError('Please accept the Terms and Conditions to continue.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded || !window.Razorpay) {
+        throw new Error('Could not load Razorpay Checkout. Please check your internet connection.');
+      }
+
+      const orderRes = await apiRequest<{
+        orderId: string;
+        orderNumber: string;
+        razorpayOrderId: string;
+        amount: number;
+        currency: string;
+        keyId: string;
+        businessName: string;
+        prefill: { name: string; email: string; contact: string };
+      }>('/checkout/create-order', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer: {
+            fullName: fullName.trim(),
+            email: email.trim(),
+            mobile: mobile.trim(),
+          },
+          items: items.map((i) => ({
+            productId: i.product.id,
+            quantity: i.quantity,
+          })),
+          acceptedTerms: true,
+        }),
+      });
+
+      const rzpKey = orderRes.keyId || settings.razorpay_key_id;
+      if (!rzpKey) {
+        throw new Error('Razorpay public key is not configured yet.');
+      }
+
+      const razorpay = new window.Razorpay({
+        key: rzpKey,
+        amount: orderRes.amount,
+        currency: orderRes.currency,
+        name: orderRes.businessName || settings.business_name,
+        description: `Digital Order ${orderRes.orderNumber}`,
+        order_id: orderRes.razorpayOrderId,
+        prefill: orderRes.prefill,
+        theme: {
+          color: settings.secondary_color || '#4F46E5',
+        },
+        modal: {
+          ondismiss: async () => {
+            try {
+              await apiRequest('/checkout/mark-failed', {
+                method: 'POST',
+                body: JSON.stringify({
+                  orderId: orderRes.orderId,
+                  razorpay_order_id: orderRes.razorpayOrderId,
+                  reason: 'Checkout modal closed before completing payment',
+                }),
+              });
+            } catch {
+              // non-blocking
+            }
+            setSubmitting(false);
+          },
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifyRes = await apiRequest<{
+              verified: boolean;
+              orderId: string;
+              orderNumber: string;
+              accessToken: string;
+            }>('/checkout/verify-payment', {
+              method: 'POST',
+              body: JSON.stringify({
+                orderId: orderRes.orderId,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+
+            if (verifyRes.verified && verifyRes.accessToken) {
+              sessionStorage.setItem('last_verified_order_token', verifyRes.accessToken);
+              clearCart();
+              navigate(`/payment/success?token=${encodeURIComponent(verifyRes.accessToken)}`);
+            } else {
+              navigate('/payment/failed');
+            }
+          } catch (verifyErr) {
+            const msg = verifyErr instanceof Error ? verifyErr.message : 'Verification failed';
+            navigate(`/payment/failed?reason=${encodeURIComponent(msg)}`);
+          }
+        },
+      });
+
+      razorpay.on('payment.failed', async (failResp: Record<string, unknown>) => {
+        const errObj = (failResp.error as Record<string, unknown> | undefined) || {};
+        const reason = String(errObj.description || 'Payment failed');
+        try {
+          await apiRequest('/checkout/mark-failed', {
+            method: 'POST',
+            body: JSON.stringify({
+              orderId: orderRes.orderId,
+              razorpay_order_id: orderRes.razorpayOrderId,
+              reason,
+            }),
+          });
+        } catch {
+          // ignore
+        }
+        navigate(`/payment/failed?reason=${encodeURIComponent(reason)}`);
+      });
+
+      razorpay.open();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Checkout failed. Please try again.');
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <SeoHead title="Secure Checkout" canonicalPath="/checkout" noIndex />
+      <div className="container-page max-w-5xl py-12">
+        <div className="mb-8">
+          <h1 className="font-display text-3xl font-extrabold text-slate-950">Secure Checkout</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Instant digital delivery — no shipping address required.
+          </p>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-12">
+          {/* Customer Details Form */}
+          <Card className="p-6 sm:p-8 lg:col-span-7">
+            <h2 className="text-lg font-bold text-slate-950">Customer Delivery Details</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Your download access link and receipt will be sent to this email address.
+            </p>
+
+            <form onSubmit={handleCheckout} className="mt-6 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Full Name *
+                </label>
+                <Input
+                  required
+                  placeholder="Enter your full name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Email Address *
+                </label>
+                <Input
+                  required
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Mobile Number *
+                </label>
+                <Input
+                  required
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                />
+              </div>
+
+              <label className="flex items-start gap-2.5 pt-2 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                />
+                <span>
+                  I accept the{' '}
+                  <Link to="/terms-and-conditions" target="_blank" className="font-semibold text-indigo-600 underline">
+                    Terms &amp; Conditions
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy-policy" target="_blank" className="font-semibold text-indigo-600 underline">
+                    Privacy Policy
+                  </Link>
+                  , and understand that this is a digital download (no physical product shipped).
+                </span>
+              </label>
+
+              {error && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                  {error}
+                </div>
+              )}
+
+              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+                <Lock className="h-4 w-4" />
+                {submitting
+                  ? 'Opening Secure Razorpay Checkout...'
+                  : `Pay ${formatINR(totalPaise)} Securely`}
+              </Button>
+
+              <div className="flex items-center justify-center gap-2 pt-2 text-xs text-slate-500">
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <span>UPI • Debit &amp; Credit Cards • Net Banking • Wallets via Razorpay</span>
+              </div>
+            </form>
+          </Card>
+
+          {/* Order Summary */}
+          <div className="lg:col-span-5">
+            <Card className="p-6">
+              <h2 className="text-lg font-bold text-slate-950">Order Summary</h2>
+              <div className="mt-4 divide-y divide-slate-100">
+                {items.map(({ product, quantity }) => {
+                  const effective = getEffectivePrice(product.price, product.sale_price);
+                  return (
+                    <div key={product.id} className="flex items-center gap-3 py-3.5">
+                      <div className="h-14 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                        {product.thumbnail ? (
+                          <img
+                            src={product.thumbnail}
+                            alt={product.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-slate-400">
+                            Digital
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-slate-900">{product.name}</p>
+                        <p className="text-xs text-slate-500">Qty: {quantity}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-bold text-slate-900">
+                          {formatINR(effective * quantity)}
+                        </p>
+                        {product.sale_price && product.price && product.sale_price < product.price && (
+                          <p className="text-xs text-slate-400 line-through">
+                            {formatINR(product.price * quantity)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <dl className="mt-4 space-y-2.5 border-t border-slate-200 pt-4 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-slate-600">Subtotal</dt>
+                  <dd className="font-medium text-slate-900">{formatINR(subtotalPaise)}</dd>
+                </div>
+                {discountPaise > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <dt>Discount</dt>
+                    <dd className="font-semibold">−{formatINR(discountPaise)}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-extrabold text-slate-950">
+                  <dt>Final Payable Amount</dt>
+                  <dd>{formatINR(totalPaise)}</dd>
+                </div>
+              </dl>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

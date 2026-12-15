@@ -1,0 +1,367 @@
+import { Resend } from 'resend';
+import { env } from '../config/env.js';
+import { getSupabaseAdmin } from './supabase.js';
+
+let resendClient: Resend | null = null;
+
+function getResend(): Resend | null {
+  if (!env.RESEND_API_KEY) return null;
+  if (!resendClient) {
+    resendClient = new Resend(env.RESEND_API_KEY);
+  }
+  return resendClient;
+}
+
+export function formatINRFromPaise(paise: number): string {
+  const rupees = paise / 100;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: rupees % 1 === 0 ? 0 : 2,
+  }).format(rupees);
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+interface StoreBranding {
+  businessName: string;
+  logoUrl?: string | null;
+  primaryColor: string;
+  contactEmail: string;
+  emailFrom: string;
+}
+
+async function getStoreBranding(): Promise<StoreBranding> {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data } = await supabase
+      .from('store_settings')
+      .select('business_name, logo_url, primary_color, contact_email, email_from_name, email_from_address')
+      .limit(1)
+      .maybeSingle();
+
+    const fromName = data?.email_from_name || data?.business_name || 'Digital Store';
+    const fromAddr = data?.email_from_address;
+    const computedFrom =
+      fromAddr && !fromAddr.endsWith('@example.com')
+        ? `${fromName} <${fromAddr}>`
+        : env.EMAIL_FROM;
+
+    return {
+      businessName: data?.business_name || 'Digital Store',
+      logoUrl: data?.logo_url,
+      primaryColor: data?.primary_color || '#1E293B',
+      contactEmail: data?.contact_email || 'support@example.com',
+      emailFrom: computedFrom,
+    };
+  } catch {
+    return {
+      businessName: 'Digital Store',
+      logoUrl: null,
+      primaryColor: '#1E293B',
+      contactEmail: 'support@example.com',
+      emailFrom: env.EMAIL_FROM,
+    };
+  }
+}
+
+function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: string): string {
+  const logoHtml = branding.logoUrl
+    ? `<img src="${escapeHtml(branding.logoUrl)}" alt="${escapeHtml(branding.businessName)}" style="max-height:40px;width:auto;display:block;margin:0 auto 12px;" />`
+    : `<div style="font-size:20px;font-weight:700;color:#ffffff;letter-spacing:-0.02em;">${escapeHtml(branding.businessName)}</div>`;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#18181b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f4f5;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e4e4e7;">
+          <tr>
+            <td style="background-color:${escapeHtml(branding.primaryColor)};padding:28px 24px;text-align:center;">
+              ${logoHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 28px;">
+              ${bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#fafafa;padding:20px 28px;border-top:1px solid #e4e4e7;font-size:13px;color:#71717a;text-align:center;">
+              <p style="margin:0 0 6px;">Need help? Contact <a href="mailto:${escapeHtml(branding.contactEmail)}" style="color:#4f46e5;text-decoration:none;">${escapeHtml(branding.contactEmail)}</a></p>
+              <p style="margin:0;">This is an automated digital delivery email from ${escapeHtml(branding.businessName)}. No physical product will be shipped.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+async function sendAndLogEmail(params: {
+  orderId?: string | null;
+  to: string;
+  emailType: string;
+  subject: string;
+  html: string;
+  idempotencyKey?: string;
+}): Promise<{ sent: boolean; messageId?: string; skipped?: boolean }> {
+  const supabase = getSupabaseAdmin();
+
+  if (params.idempotencyKey) {
+    const { data: existing } = await supabase
+      .from('email_logs')
+      .select('id, status')
+      .eq('idempotency_key', params.idempotencyKey)
+      .maybeSingle();
+
+    if (existing && existing.status === 'sent') {
+      return { sent: true, skipped: true };
+    }
+  }
+
+  const branding = await getStoreBranding();
+  const resend = getResend();
+
+  const { data: logRow } = await supabase
+    .from('email_logs')
+    .upsert(
+      {
+        order_id: params.orderId ?? null,
+        recipient_email: params.to,
+        email_type: params.emailType,
+        subject: params.subject,
+        status: 'queued',
+        idempotency_key: params.idempotencyKey ?? null,
+      },
+      { onConflict: 'idempotency_key' }
+    )
+    .select('id')
+    .maybeSingle();
+
+  if (!resend) {
+    if (logRow?.id) {
+      await supabase
+        .from('email_logs')
+        .update({
+          status: 'failed',
+          error_message: 'RESEND_API_KEY not configured',
+        })
+        .eq('id', logRow.id);
+    }
+    return { sent: false };
+  }
+
+  try {
+    const result = await resend.emails.send({
+      from: branding.emailFrom,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+    });
+
+    if (result.error) {
+      throw new Error(result.error.message);
+    }
+
+    if (logRow?.id) {
+      await supabase
+        .from('email_logs')
+        .update({
+          status: 'sent',
+          resend_message_id: result.data?.id ?? null,
+          sent_at: new Date().toISOString(),
+        })
+        .eq('id', logRow.id);
+    }
+
+    return { sent: true, messageId: result.data?.id };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown email error';
+    if (logRow?.id) {
+      await supabase
+        .from('email_logs')
+        .update({
+          status: 'failed',
+          error_message: message,
+        })
+        .eq('id', logRow.id);
+    }
+    return { sent: false };
+  }
+}
+
+export async function sendOrderConfirmationEmail(params: {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  totalAmountPaise: number;
+  items: Array<{ product_name: string; quantity: number; line_total: number }>;
+  accessUrl: string;
+  isRegeneration?: boolean;
+}) {
+  const branding = await getStoreBranding();
+  const hasMegaBundle = params.items.some((item) =>
+    item.product_name.toLowerCase().includes('kids educational mega bundle')
+  );
+
+  const subject = params.isRegeneration
+    ? `Your Fresh Download Link — Order ${params.orderNumber}`
+    : hasMegaBundle
+      ? 'Your Kids Educational Mega Bundle Is Ready!'
+      : `Your Digital Purchase Is Ready — Order ${params.orderNumber}`;
+
+  const itemRows = params.items
+    .map(
+      (i) => `<tr>
+        <td style="padding:10px 0;border-bottom:1px solid #f4f4f5;font-size:14px;">${escapeHtml(i.product_name)} (x${i.quantity})</td>
+        <td style="padding:10px 0;border-bottom:1px solid #f4f4f5;font-size:14px;text-align:right;font-weight:600;">${escapeHtml(formatINRFromPaise(i.line_total))}</td>
+      </tr>`
+    )
+    .join('');
+
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:22px;color:#18181b;">Thank you, ${escapeHtml(params.customerName)}!</h1>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#3f3f46;">
+      Your payment has been verified and your digital products are ready for instant download.
+    </p>
+
+    <div style="background:#f9fafb;border:1px solid #e4e4e7;border-radius:8px;padding:16px;margin-bottom:24px;">
+      <p style="margin:0 0 6px;font-size:13px;color:#71717a;">Order ID</p>
+      <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:#18181b;">${escapeHtml(params.orderNumber)}</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+        ${itemRows}
+        <tr>
+          <td style="padding:12px 0 0;font-size:15px;font-weight:700;">Total Paid</td>
+          <td style="padding:12px 0 0;font-size:15px;font-weight:700;text-align:right;">${escapeHtml(formatINRFromPaise(params.totalAmountPaise))}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="text-align:center;margin:28px 0;">
+      <a href="${escapeHtml(params.accessUrl)}" style="display:inline-block;background-color:#4f46e5;color:#ffffff;font-weight:600;font-size:15px;padding:14px 28px;border-radius:8px;text-decoration:none;">
+        Access Your Digital Downloads
+      </a>
+    </div>
+
+    <h3 style="margin:0 0 8px;font-size:15px;color:#18181b;">Download Instructions</h3>
+    <ol style="margin:0 0 20px;padding-left:20px;font-size:14px;line-height:1.6;color:#52525b;">
+      <li>Click the secure access button above to open your order page.</li>
+      <li>Select any file and click <strong>Download</strong> to generate a fresh temporary download link.</li>
+      <li>Bookmark this email or use the Order Lookup page anytime if a temporary link expires.</li>
+    </ol>
+  `;
+
+  return sendAndLogEmail({
+    orderId: params.orderId,
+    to: params.customerEmail,
+    emailType: params.isRegeneration ? 'download_link_regeneration' : 'order_confirmation',
+    subject,
+    html: wrapEmailLayout(branding, subject, body),
+    idempotencyKey: params.isRegeneration
+      ? undefined
+      : `order-paid-${params.orderId}`,
+  });
+}
+
+export async function sendPaymentFailedEmail(params: {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  reason?: string;
+  retryUrl: string;
+}) {
+  const branding = await getStoreBranding();
+  const subject = `Payment Incomplete for Order ${params.orderNumber}`;
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:20px;color:#18181b;">Hi ${escapeHtml(params.customerName)},</h1>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3f3f46;">
+      Your payment attempt for order <strong>${escapeHtml(params.orderNumber)}</strong> could not be completed.
+      ${params.reason ? `<br/>Reason: ${escapeHtml(params.reason)}` : ''}
+    </p>
+    <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#52525b;">
+      If any amount was debited, Razorpay automatically reconciles or refunds it to your bank/UPI within standard processing timelines. You can safely retry your purchase below.
+    </p>
+    <div style="text-align:center;">
+      <a href="${escapeHtml(params.retryUrl)}" style="display:inline-block;background-color:#18181b;color:#ffffff;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;text-decoration:none;">
+        Return to Store
+      </a>
+    </div>
+  `;
+
+  return sendAndLogEmail({
+    orderId: params.orderId,
+    to: params.customerEmail,
+    emailType: 'payment_failed',
+    subject,
+    html: wrapEmailLayout(branding, subject, body),
+    idempotencyKey: `payment-failed-${params.orderId}`,
+  });
+}
+
+export async function sendOrderLookupOtpEmail(params: {
+  email: string;
+  otp: string;
+  expiryMinutes: number;
+}) {
+  const branding = await getStoreBranding();
+  const subject = `Your Order Access Verification Code: ${params.otp}`;
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:20px;color:#18181b;">Verify Your Email</h1>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#3f3f46;">
+      Use this one-time verification code to access your purchased digital downloads:
+    </p>
+    <div style="background:#f4f4f5;border-radius:8px;padding:18px;text-align:center;font-size:28px;font-weight:700;letter-spacing:6px;color:#18181b;margin-bottom:20px;">
+      ${escapeHtml(params.otp)}
+    </div>
+    <p style="margin:0;font-size:13px;color:#71717a;">
+      This code expires in ${params.expiryMinutes} minutes. If you did not request this, you can safely ignore this email.
+    </p>
+  `;
+
+  return sendAndLogEmail({
+    to: params.email,
+    emailType: 'order_lookup_otp',
+    subject,
+    html: wrapEmailLayout(branding, subject, body),
+  });
+}
+
+export async function sendSupportConfirmationEmail(params: {
+  name: string;
+  email: string;
+  subject: string;
+}) {
+  const branding = await getStoreBranding();
+  const emailSubject = `We Received Your Message: ${params.subject}`;
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:20px;color:#18181b;">Hi ${escapeHtml(params.name)},</h1>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3f3f46;">
+      Thank you for contacting ${escapeHtml(branding.businessName)}. We have received your inquiry regarding <strong>${escapeHtml(params.subject)}</strong> and our support team will reply to you shortly.
+    </p>
+  `;
+
+  return sendAndLogEmail({
+    to: params.email,
+    emailType: 'support_confirmation',
+    subject: emailSubject,
+    html: wrapEmailLayout(branding, emailSubject, body),
+  });
+}

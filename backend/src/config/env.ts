@@ -1,0 +1,41 @@
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+dotenv.config();
+
+const envSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(4000),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+  BACKEND_URL: z.string().url().default('http://localhost:4000'),
+  CORS_ORIGINS: z.string().default('http://localhost:5173'),
+
+  SUPABASE_URL: z.string().default(''),
+  SUPABASE_ANON_KEY: z.string().default(''),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().default(''),
+
+  RAZORPAY_KEY_ID: z.string().default(''),
+  RAZORPAY_KEY_SECRET: z.string().default(''),
+  RAZORPAY_WEBHOOK_SECRET: z.string().default(''),
+
+  RESEND_API_KEY: z.string().default(''),
+  EMAIL_FROM: z.string().default('Digital Store <orders@example.com>'),
+
+  ORDER_ACCESS_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(365),
+  SIGNED_URL_EXPIRY_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
+  OTP_EXPIRY_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
+  MAX_UPLOAD_SIZE_MB: z.coerce.number().int().min(10).default(2048),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
+  throw new Error('Environment validation failed');
+}
+
+export const env = parsed.data;
+
+export const allowedCorsOrigins = env.CORS_ORIGINS.split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
