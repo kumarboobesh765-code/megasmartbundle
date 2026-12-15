@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
+import { PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
 import { apiRequest } from '@/lib/api';
 import { formatBytes, formatINR, slugify } from '@/lib/utils';
 import type { Category, Product, ProductFAQ } from '@/types';
@@ -90,7 +91,12 @@ export function AdminProductsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    if (!token) return;
+    if (!token) {
+      setProducts(PREVIEW_PRODUCTS);
+      setCategories([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [prodRes, catRes] = await Promise.all([
@@ -99,6 +105,8 @@ export function AdminProductsPage() {
       ]);
       setProducts(prodRes.products || []);
       setCategories(catRes.categories || []);
+    } catch {
+      setProducts(PREVIEW_PRODUCTS);
     } finally {
       setLoading(false);
     }

@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  BookOpen,
   CheckCircle2,
-  Download,
   FileText,
   Info,
+  PlaySquare,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Star,
 } from 'lucide-react';
+import { RevealSection } from '@/components/shared/MotionPrimitives';
 import { ProductCard } from '@/components/shared/ProductCard';
 import { SeoHead } from '@/components/shared/SeoHead';
 import { FaqAccordion } from '@/components/ui/Accordion';
@@ -18,12 +20,15 @@ import { Button } from '@/components/ui/Button';
 import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useCart } from '@/context/CartContext';
+import { useStore } from '@/context/StoreContext';
+import { PREVIEW_PRODUCT_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
 import { trackProductView } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import {
   calculateDiscountPercent,
   formatBytes,
   formatINR,
+  getDisplayBusinessName,
   getEffectivePrice,
 } from '@/lib/utils';
 import type { Product, ProductFAQ, ProductFileSummary, ProductImage, Testimonial } from '@/types';
@@ -41,6 +46,8 @@ export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { addItem } = useCart();
+  const { settings } = useStore();
+  const businessName = getDisplayBusinessName(settings.business_name);
 
   const [data, setData] = useState<ProductDetailPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +56,7 @@ export function ProductDetailPage() {
 
   // Review form state
   const [revName, setRevName] = useState('');
+  const [revTitle, setRevTitle] = useState('');
   const [revRole, setRevRole] = useState('');
   const [revOrderNo, setRevOrderNo] = useState('');
   const [revRating, setRevRating] = useState(5);
@@ -73,7 +81,19 @@ export function ProductDetailPage() {
         setActiveImageUrl(firstImg);
         trackProductView(res.product);
       } catch (err) {
-        if (active) {
+        if (!active) return;
+        const fallback = PREVIEW_PRODUCTS.find((p) => p.slug === slug);
+        if (fallback) {
+          setData({
+            product: fallback,
+            images: [],
+            faqs: PREVIEW_PRODUCT_FAQS[fallback.slug] || [],
+            reviews: [],
+            filesSummary: [],
+            relatedProducts: PREVIEW_PRODUCTS.filter((p) => p.slug !== fallback.slug),
+          });
+          setActiveImageUrl(null);
+        } else {
           setError(err instanceof Error ? err.message : 'Product not found');
         }
       } finally {
@@ -125,6 +145,7 @@ export function ProductDetailPage() {
   const discountPct = calculateDiscountPercent(product.price, product.sale_price);
   const effectivePrice = getEffectivePrice(product.price, product.sale_price);
   const hasDiscount = discountPct > 0 && product.price !== null;
+  const isYoutube = product.slug.includes('youtube') || product.name.toLowerCase().includes('youtube');
   const gallery = [
     ...(product.thumbnail ? [{ id: 'thumb', image_url: product.thumbnail, alt_text: product.name }] : []),
     ...images.filter((img) => img.image_url !== product.thumbnail),
@@ -150,6 +171,7 @@ export function ProductDetailPage() {
           productId: product.id,
           customerName: revName,
           customerRole: revRole || undefined,
+          title: revTitle || undefined,
           orderNumber: revOrderNo || undefined,
           rating: revRating,
           content: revContent,
@@ -157,6 +179,7 @@ export function ProductDetailPage() {
       });
       setRevStatus(res.message);
       setRevName('');
+      setRevTitle('');
       setRevRole('');
       setRevOrderNo('');
       setRevContent('');
@@ -198,21 +221,10 @@ export function ProductDetailPage() {
       <div className="pb-24 pt-8 sm:pb-16 sm:pt-12">
         <div className="container-page">
           {/* Breadcrumb */}
-          <nav className="mb-6 flex items-center gap-2 text-xs font-medium text-slate-500">
+          <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
             <Link to="/" className="hover:text-slate-900">Home</Link>
             <span>/</span>
             <Link to="/shop" className="hover:text-slate-900">Shop</Link>
-            {product.category && (
-              <>
-                <span>/</span>
-                <Link
-                  to={`/shop?category=${encodeURIComponent(product.category.slug)}`}
-                  className="hover:text-slate-900"
-                >
-                  {product.category.name}
-                </Link>
-              </>
-            )}
             <span>/</span>
             <span className="truncate text-slate-900">{product.name}</span>
           </nav>
@@ -228,11 +240,25 @@ export function ProductDetailPage() {
                     alt={product.name}
                     className="aspect-[4/3] w-full object-cover"
                   />
+                ) : isYoutube ? (
+                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-rose-950 p-10 text-center text-white">
+                    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500/20 text-rose-400 ring-1 ring-rose-400/30">
+                      <PlaySquare className="h-8 w-8" />
+                    </div>
+                    <p className="font-display text-2xl font-extrabold">{product.name}</p>
+                    <p className="mt-2 text-sm text-slate-300">
+                      Instant Digital Download • Creator Templates
+                    </p>
+                  </div>
                 ) : (
-                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-indigo-50 p-10 text-center">
-                    <Download className="mb-3 h-10 w-10 text-indigo-600" />
-                    <p className="font-display text-xl font-bold text-slate-900">{product.name}</p>
-                    <p className="mt-1 text-sm text-slate-500">Instant Digital Download</p>
+                  <div className="flex aspect-[4/3] w-full flex-col items-center justify-center bg-gradient-to-br from-amber-50 via-white to-indigo-50 p-10 text-center">
+                    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 ring-1 ring-amber-300/60">
+                      <BookOpen className="h-8 w-8" />
+                    </div>
+                    <p className="font-display text-2xl font-extrabold text-slate-950">{product.name}</p>
+                    <p className="mt-2 text-sm text-slate-600">
+                      Instant Digital Download • Educational Resources
+                    </p>
                   </div>
                 )}
               </div>
@@ -246,7 +272,7 @@ export function ProductDetailPage() {
                       onClick={() => setActiveImageUrl(img.image_url)}
                       className={`h-20 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
                         activeImageUrl === img.image_url
-                          ? 'border-indigo-600 ring-2 ring-indigo-100'
+                          ? 'border-amber-600 ring-2 ring-amber-100'
                           : 'border-slate-200 opacity-80 hover:opacity-100'
                       }`}
                     >
@@ -269,7 +295,7 @@ export function ProductDetailPage() {
                     href={product.video_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-sm font-semibold text-indigo-600 hover:underline"
+                    className="text-sm font-semibold text-amber-700 hover:underline"
                   >
                     Watch preview video →
                   </a>
@@ -280,7 +306,7 @@ export function ProductDetailPage() {
             {/* Right: Purchase & Summary */}
             <div className="lg:col-span-6">
               <div className="flex flex-wrap items-center gap-2">
-                {product.category && <Badge>{product.category.name}</Badge>}
+                <Badge>Digital Download</Badge>
                 {product.is_best_seller && (
                   <Badge variant="dark">
                     <Sparkles className="h-3 w-3 text-amber-400" />
@@ -290,18 +316,18 @@ export function ProductDetailPage() {
                 {hasDiscount && <Badge variant="success">{discountPct}% OFF</Badge>}
               </div>
 
-              <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+              <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-4xl break-words">
                 {product.name}
               </h1>
 
               {(product.headline || product.subtitle) && (
-                <p className="mt-2 text-lg font-medium text-indigo-700">
+                <p className="mt-2 text-base font-semibold text-amber-800 sm:text-lg">
                   {product.headline || product.subtitle}
                 </p>
               )}
 
               {product.short_description && (
-                <p className="mt-4 text-base leading-relaxed text-slate-600">
+                <p className="mt-4 text-sm leading-relaxed text-slate-600 sm:text-base">
                   {product.short_description}
                 </p>
               )}
@@ -324,17 +350,17 @@ export function ProductDetailPage() {
                       )}
                     </>
                   ) : (
-                    <span className="text-base font-semibold text-slate-500">
-                      Pricing will be available once configured by store admin.
+                    <span className="text-sm font-semibold text-slate-500">
+                      Pricing configured by store admin in the dashboard before publishing.
                     </span>
                   )}
                 </div>
 
                 {/* Digital Product Notice */}
-                <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-900">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+                <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                   <span>
-                    <strong>Digital Product Notice:</strong> Instant digital download after payment. No physical product will be shipped.
+                    <strong>Digital Product Delivery:</strong> Instant digital access after verified payment. No physical item will be shipped.
                   </span>
                 </div>
 
@@ -364,25 +390,25 @@ export function ProductDetailPage() {
                   <div>
                     <dt className="text-slate-500">Formats</dt>
                     <dd className="mt-0.5 font-semibold text-slate-900">
-                      {product.file_formats?.length ? product.file_formats.join(', ') : 'Configurable'}
+                      {product.file_formats?.length ? product.file_formats.join(', ') : 'Configured in Admin'}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-slate-500">Total Size</dt>
                     <dd className="mt-0.5 font-semibold text-slate-900">
-                      {product.file_size_label || 'Configurable'}
+                      {product.file_size_label || 'Configured in Admin'}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-slate-500">Files Included</dt>
                     <dd className="mt-0.5 font-semibold text-slate-900">
-                      {product.file_count ?? (filesSummary.length > 0 ? filesSummary.length : 'Configurable')}
+                      {product.file_count ?? (filesSummary.length > 0 ? filesSummary.length : 'Configured in Admin')}
                     </dd>
                   </div>
                 </dl>
 
                 <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>Secure Razorpay checkout • UPI, Cards, Net Banking &amp; Wallets</span>
                 </div>
               </Card>
@@ -393,154 +419,190 @@ export function ProductDetailPage() {
           <div className="mt-14 grid gap-10 lg:grid-cols-12">
             <div className="space-y-10 lg:col-span-8">
               {product.full_description && (
-                <section>
-                  <h2 className="font-display text-2xl font-bold text-slate-950">About This Resource</h2>
-                  <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-slate-600">
-                    {product.full_description}
-                  </div>
-                </section>
+                <RevealSection>
+                  <section>
+                    <h2 className="font-display text-2xl font-bold text-slate-950">About This Bundle</h2>
+                    <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-slate-600">
+                      {product.full_description}
+                    </div>
+                  </section>
+                </RevealSection>
               )}
 
               {product.whats_included && product.whats_included.length > 0 && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-                  <h2 className="font-display text-2xl font-bold text-slate-950">What’s Included</h2>
-                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {product.whats_included.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                <RevealSection>
+                  <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                    <h2 className="font-display text-2xl font-bold text-slate-950">What’s Included</h2>
+                    <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {product.whats_included.map((item, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </RevealSection>
               )}
 
               {product.benefits && product.benefits.length > 0 && (
-                <section>
-                  <h2 className="font-display text-2xl font-bold text-slate-950">
-                    Why Choose This Product?
-                  </h2>
-                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {product.benefits.map((b, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700"
-                      >
-                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                        <span>{b}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                <RevealSection>
+                  <section>
+                    <h2 className="font-display text-2xl font-bold text-slate-950">
+                      Key Benefits
+                    </h2>
+                    <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {product.benefits.map((b, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700"
+                        >
+                          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </RevealSection>
               )}
 
               {product.features && product.features.length > 0 && (
-                <section>
-                  <h2 className="font-display text-2xl font-bold text-slate-950">Key Features</h2>
-                  <ul className="mt-4 space-y-2.5">
-                    {product.features.map((f, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                <RevealSection>
+                  <section>
+                    <h2 className="font-display text-2xl font-bold text-slate-950">Delivery &amp; Features</h2>
+                    <ul className="mt-4 space-y-2.5">
+                      {product.features.map((f, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </RevealSection>
               )}
 
               {product.how_it_works && product.how_it_works.length > 0 && (
-                <section>
-                  <h2 className="font-display text-2xl font-bold text-slate-950">How It Works</h2>
-                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    {product.how_it_works.map((step, idx) => (
-                      <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-600">
-                          Step {idx + 1}
-                        </span>
-                        <p className="mt-1 text-sm font-medium text-slate-800">{step}</p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
+                <RevealSection>
+                  <section>
+                    <h2 className="font-display text-2xl font-bold text-slate-950">How It Works</h2>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      {product.how_it_works.map((step, idx) => (
+                        <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4">
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
+                            Step {idx + 1}
+                          </span>
+                          <p className="mt-1 text-sm font-medium text-slate-800">{step}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </RevealSection>
               )}
 
               {faqs.length > 0 && (
-                <section>
-                  <h2 className="mb-4 font-display text-2xl font-bold text-slate-950">Product FAQs</h2>
-                  <FaqAccordion items={faqs} />
-                </section>
+                <RevealSection>
+                  <section>
+                    <h2 className="mb-4 font-display text-2xl font-bold text-slate-950">Product FAQs</h2>
+                    <FaqAccordion items={faqs} />
+                  </section>
+                </RevealSection>
               )}
 
               {/* Verified Reviews & Submission */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-                <h2 className="font-display text-2xl font-bold text-slate-950">Customer Reviews</h2>
-                {reviews.length > 0 ? (
-                  <div className="mt-5 space-y-4">
-                    {reviews.map((rev) => (
-                      <div key={rev.id} className="border-b border-slate-100 pb-4 last:border-0">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-bold text-slate-900">{rev.customer_name}</span>
-                          <div className="flex gap-0.5 text-amber-500">
-                            {Array.from({ length: rev.rating }).map((_, idx) => (
-                              <Star key={idx} className="h-3.5 w-3.5 fill-current" />
-                            ))}
+              <RevealSection>
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                  <h2 className="font-display text-2xl font-bold text-slate-950">Customer Reviews</h2>
+                  {reviews.length > 0 ? (
+                    <div className="mt-5 space-y-4">
+                      {reviews.map((rev) => (
+                        <div key={rev.id} className="border-b border-slate-100 pb-4 last:border-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold text-slate-900">{rev.customer_name}</span>
+                              {rev.verified_order_id && (
+                                <Badge variant="success">Verified Purchase</Badge>
+                              )}
+                            </div>
+                            <div className="flex gap-0.5 text-amber-500">
+                              {Array.from({ length: rev.rating }).map((_, idx) => (
+                                <Star key={idx} className="h-3.5 w-3.5 fill-current" />
+                              ))}
+                            </div>
                           </div>
+                          {rev.title && (
+                            <p className="mt-1.5 text-sm font-semibold text-slate-900">{rev.title}</p>
+                          )}
+                          <p className="mt-1 text-sm text-slate-600">{rev.content}</p>
+                          <p className="mt-1.5 text-xs text-slate-400">
+                            {product.name} •{' '}
+                            {new Date(rev.created_at).toLocaleDateString('en-IN', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </p>
                         </div>
-                        <p className="mt-1.5 text-sm text-slate-600">{rev.content}</p>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-3 text-sm text-slate-500">
-                    No approved reviews for this product yet. Purchased this resource? Share your genuine experience below.
-                  </p>
-                )}
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-sm text-slate-600">
+                      Be among the first to share your experience with {businessName}.
+                    </p>
+                  )}
 
-                <form onSubmit={handleReviewSubmit} className="mt-6 space-y-3 border-t border-slate-100 pt-6">
-                  <h3 className="text-sm font-bold text-slate-900">Leave Verified Feedback</h3>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <form onSubmit={handleReviewSubmit} className="mt-6 space-y-3 border-t border-slate-100 pt-6">
+                    <h3 className="text-sm font-bold text-slate-900">Share Verified Feedback</h3>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Input
+                        required
+                        placeholder="Your name *"
+                        value={revName}
+                        onChange={(e) => setRevName(e.target.value)}
+                      />
+                      <Input
+                        placeholder="Order ID (for Verified Purchase badge)"
+                        value={revOrderNo}
+                        onChange={(e) => setRevOrderNo(e.target.value)}
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <Input
+                        placeholder="Review title (e.g. Great worksheets!)"
+                        value={revTitle}
+                        onChange={(e) => setRevTitle(e.target.value)}
+                        className="sm:col-span-2"
+                      />
+                      <select
+                        value={revRating}
+                        onChange={(e) => setRevRating(Number(e.target.value))}
+                        className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm"
+                      >
+                        {[5, 4, 3, 2, 1].map((r) => (
+                          <option key={r} value={r}>
+                            {r} Star{r > 1 ? 's' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <Input
-                      required
-                      placeholder="Your name"
-                      value={revName}
-                      onChange={(e) => setRevName(e.target.value)}
-                    />
-                    <Input
-                      placeholder="Order ID (optional, for verification)"
-                      value={revOrderNo}
-                      onChange={(e) => setRevOrderNo(e.target.value)}
-                    />
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Input
-                      placeholder="Role (e.g., Parent, Educator)"
+                      placeholder="Role (optional, e.g., Parent, YouTuber)"
                       value={revRole}
                       onChange={(e) => setRevRole(e.target.value)}
                     />
-                    <select
-                      value={revRating}
-                      onChange={(e) => setRevRating(Number(e.target.value))}
-                      className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm"
-                    >
-                      {[5, 4, 3, 2, 1].map((r) => (
-                        <option key={r} value={r}>
-                          {r} Star{r > 1 ? 's' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <Textarea
-                    required
-                    placeholder="Share your honest experience with this digital product..."
-                    value={revContent}
-                    onChange={(e) => setRevContent(e.target.value)}
-                  />
-                  {revStatus && <p className="text-xs font-medium text-indigo-700">{revStatus}</p>}
-                  <Button type="submit" variant="outline" size="sm" disabled={revSubmitting}>
-                    {revSubmitting ? 'Submitting...' : 'Submit Review for Moderation'}
-                  </Button>
-                </form>
-              </section>
+                    <Textarea
+                      required
+                      placeholder="Write your honest review..."
+                      value={revContent}
+                      onChange={(e) => setRevContent(e.target.value)}
+                    />
+                    {revStatus && <p className="text-xs font-medium text-amber-800">{revStatus}</p>}
+                    <Button type="submit" variant="outline" size="sm" disabled={revSubmitting}>
+                      {revSubmitting ? 'Submitting...' : 'Submit Review for Approval'}
+                    </Button>
+                  </form>
+                </section>
+              </RevealSection>
             </div>
 
             {/* Sidebar: Specifications & Included Files Summary */}
@@ -580,18 +642,28 @@ export function ProductDetailPage() {
                   </ul>
                 </Card>
               )}
+
+              <Card className="p-6">
+                <h3 className="text-base font-bold text-slate-950">Digital Delivery Info</h3>
+                <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
+                  <li>• Instant access after Razorpay payment verification.</li>
+                  <li>• Secure download link also emailed to your inbox.</li>
+                  <li>• Repeat downloads available via Order Lookup.</li>
+                  <li>• Support: {settings.support_hours || '9:00 AM – 10:00 PM'}.</li>
+                </ul>
+              </Card>
             </aside>
           </div>
 
-          {/* Related Products */}
+          {/* Related Product Recommendation */}
           {relatedProducts.length > 0 && (
             <section className="mt-16 border-t border-slate-200 pt-12">
               <h2 className="mb-6 font-display text-2xl font-bold text-slate-950">
-                Related Digital Products
+                Also on {businessName}
               </h2>
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {relatedProducts.map((rp) => (
-                  <ProductCard key={rp.id} product={rp} />
+              <div className="grid gap-6 md:grid-cols-2">
+                {relatedProducts.map((rp, idx) => (
+                  <ProductCard key={rp.id} product={rp} index={idx} />
                 ))}
               </div>
             </section>

@@ -600,6 +600,7 @@ adminRouter.delete('/product-files/:fileId', async (req, res, next) => {
 // --- Product FAQs ---
 const faqSchema = z.object({
   product_id: z.string().uuid().nullable().optional(),
+  faq_group: z.string().trim().max(40).default('general'),
   question: z.string().trim().min(3).max(500),
   answer: z.string().trim().min(3).max(3000),
   display_order: z.number().int().default(0),
@@ -611,7 +612,7 @@ adminRouter.get('/faqs', async (_req, res, next) => {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('product_faqs')
-      .select('*')
+      .select('*, product:products(id, name)')
       .order('display_order', { ascending: true });
     if (error) throw new HttpError(500, error.message);
     res.json({ faqs: data ?? [] });
@@ -627,6 +628,23 @@ adminRouter.post('/faqs', async (req, res, next) => {
     const { data, error } = await supabase.from('product_faqs').insert(body).select('*').single();
     if (error) throw new HttpError(400, error.message);
     res.status(201).json({ faq: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.put('/faqs/:id', async (req, res, next) => {
+  try {
+    const body = faqSchema.parse(req.body);
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('product_faqs')
+      .update(body)
+      .eq('id', req.params.id)
+      .select('*')
+      .single();
+    if (error) throw new HttpError(400, error.message);
+    res.json({ faq: data });
   } catch (err) {
     next(err);
   }
@@ -910,6 +928,11 @@ adminRouter.patch('/reviews/:id', async (req, res, next) => {
     const schema = z.object({
       status: z.enum(['pending', 'approved', 'rejected']).optional(),
       is_featured: z.boolean().optional(),
+      title: z.string().trim().max(140).nullable().optional(),
+      content: z.string().trim().min(5).max(1500).optional(),
+      rating: z.number().int().min(1).max(5).optional(),
+      customer_name: z.string().trim().min(2).max(100).optional(),
+      customer_role: z.string().trim().max(100).nullable().optional(),
     });
     const body = schema.parse(req.body);
     const supabase = getSupabaseAdmin();
@@ -969,6 +992,8 @@ adminRouter.put('/settings', async (req, res, next) => {
       website_url: z.string().trim().max(300).nullable().optional(),
       support_hours: z.string().trim().max(200).nullable().optional(),
       support_response_time: z.string().trim().max(200).nullable().optional(),
+      show_categories: z.boolean().optional(),
+      policy_statuses: z.record(z.enum(['draft', 'published'])).optional(),
       social_links: z.record(z.string()).default({}),
       razorpay_key_id: z.string().trim().max(100).nullable().optional(),
       email_from_name: z.string().trim().min(1).max(120),

@@ -25,7 +25,7 @@ publicRouter.get('/settings', async (_req, res, next) => {
     const { data, error } = await supabase
       .from('store_settings')
       .select(
-        'business_name, tagline, logo_url, favicon_url, primary_color, secondary_color, accent_color, background_color, business_email, contact_email, support_phone, business_address, website_url, support_hours, support_response_time, social_links, razorpay_key_id, download_expiry_minutes, default_download_limit, privacy_policy, terms_and_conditions, refund_policy, delivery_policy, about_content, seo_default_title, seo_default_description, ga4_measurement_id, gtm_container_id, meta_pixel_id'
+        'business_name, tagline, logo_url, favicon_url, primary_color, secondary_color, accent_color, background_color, business_email, contact_email, support_phone, business_address, website_url, support_hours, support_response_time, show_categories, policy_statuses, social_links, razorpay_key_id, download_expiry_minutes, default_download_limit, privacy_policy, terms_and_conditions, refund_policy, delivery_policy, about_content, seo_default_title, seo_default_description, ga4_measurement_id, gtm_container_id, meta_pixel_id'
       )
       .limit(1)
       .maybeSingle();
@@ -188,7 +188,7 @@ publicRouter.get('/products/:slug', async (req, res, next) => {
         .order('display_order', { ascending: true }),
       supabase
         .from('testimonials')
-        .select('id, customer_name, customer_role, rating, content, created_at')
+        .select('id, customer_name, customer_role, title, rating, content, verified_order_id, created_at')
         .eq('product_id', product.id)
         .eq('status', 'approved')
         .order('created_at', { ascending: false }),
@@ -230,7 +230,7 @@ publicRouter.get('/faqs', async (_req, res, next) => {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('product_faqs')
-      .select('id, question, answer, display_order')
+      .select('id, product_id, faq_group, question, answer, display_order')
       .is('product_id', null)
       .eq('is_active', true)
       .order('display_order', { ascending: true });
@@ -249,7 +249,9 @@ publicRouter.get('/testimonials', async (req, res, next) => {
 
     let query = supabase
       .from('testimonials')
-      .select('id, product_id, customer_name, customer_role, rating, content, is_featured, created_at')
+      .select(
+        'id, product_id, customer_name, customer_role, title, rating, content, verified_order_id, is_featured, created_at, product:products(id, name, slug)'
+      )
       .eq('status', 'approved')
       .order('created_at', { ascending: false });
 
@@ -269,6 +271,7 @@ const reviewSchema = z.object({
   productId: z.string().uuid().optional(),
   customerName: z.string().trim().min(2).max(100),
   customerRole: z.string().trim().max(100).optional(),
+  title: z.string().trim().min(2).max(140).optional(),
   rating: z.number().int().min(1).max(5),
   content: z.string().trim().min(10).max(1500),
   orderNumber: z.string().trim().max(64).optional(),
@@ -294,6 +297,7 @@ publicRouter.post('/reviews', async (req, res, next) => {
       product_id: body.productId ?? null,
       customer_name: body.customerName,
       customer_role: body.customerRole ?? null,
+      title: body.title ?? null,
       rating: body.rating,
       content: body.content,
       status: 'pending', // Always moderated by admin before display

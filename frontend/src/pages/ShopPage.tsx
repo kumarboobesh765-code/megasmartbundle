@@ -7,19 +7,22 @@ import { Button } from '@/components/ui/Button';
 import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { useStore } from '@/context/StoreContext';
+import { PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
 import { apiRequest } from '@/lib/api';
 import type { Product } from '@/types';
 
 export function ShopPage() {
-  const { categories } = useStore();
+  const { settings, categories } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const showCategories = Boolean(settings.show_categories) && categories.length > 0;
 
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const search = searchParams.get('search') || '';
-  const category = searchParams.get('category') || '';
+  const category = showCategories ? searchParams.get('category') || '' : '';
   const featured = searchParams.get('featured') === 'true';
   const bestSeller = searchParams.get('bestSeller') === 'true';
   const sort = searchParams.get('sort') || 'newest';
@@ -53,13 +56,26 @@ export function ShopPage() {
           `/products?${qs.toString()}`
         );
         if (!active) return;
-        setProducts(res.products || []);
-        setTotal(res.total || 0);
-      } catch {
-        if (active) {
-          setProducts([]);
-          setTotal(0);
+        const dbList = res.products || [];
+        if (dbList.length === 0 && !search && !category && !minPrice && !maxPrice) {
+          setProducts(PREVIEW_PRODUCTS);
+          setTotal(PREVIEW_PRODUCTS.length);
+        } else {
+          setProducts(dbList);
+          setTotal(res.total || 0);
         }
+      } catch {
+        if (!active) return;
+        const filtered = PREVIEW_PRODUCTS.filter((p) => {
+          if (!search) return true;
+          const q = search.toLowerCase();
+          return (
+            p.name.toLowerCase().includes(q) ||
+            (p.short_description || '').toLowerCase().includes(q)
+          );
+        });
+        setProducts(filtered);
+        setTotal(filtered.length);
       } finally {
         if (active) setLoading(false);
       }
@@ -93,29 +109,29 @@ export function ShopPage() {
   return (
     <>
       <SeoHead
-        title="Shop Digital Products"
-        description="Browse educational bundles, printable worksheets, e-books, digital planners, and learning resources."
+        title="Shop Digital Bundles"
+        description="Explore our digital collections at MegaSmartBundle: 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle."
         canonicalPath="/shop"
       />
 
       <div className="border-b border-slate-200 bg-white py-10">
         <div className="container-page">
           <h1 className="font-display text-3xl font-extrabold text-slate-950 sm:text-4xl">
-            Digital Product Catalog
+            Digital Bundles Store
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Explore downloadable learning resources, worksheets, e-books, and digital planners with instant delivery.
+            Explore our downloadable digital collections with instant delivery after Razorpay payment verification.
           </p>
 
           {/* Search & Sort Bar */}
           <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <form onSubmit={handleSearchSubmit} className="flex flex-1 max-w-md gap-2">
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
                   value={localSearch}
                   onChange={(e) => setLocalSearch(e.target.value)}
-                  placeholder="Search products..."
+                  placeholder="Search digital bundles..."
                   className="pl-10"
                 />
               </div>
@@ -147,7 +163,7 @@ export function ShopPage() {
                 value={sort}
                 onChange={(e) => updateParam('sort', e.target.value)}
                 aria-label="Sort products"
-                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
               >
                 <option value="newest">Newest First</option>
                 <option value="price_asc">Price: Low to High</option>
@@ -156,72 +172,55 @@ export function ShopPage() {
             </div>
           </div>
 
-          {/* Filter Pills */}
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">
-              <Filter className="h-3.5 w-3.5" />
-              Filters:
-            </span>
-            <button
-              type="button"
-              onClick={() => updateParam('category', null)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                !category
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              All Categories
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => updateParam('category', cat.slug === category ? null : cat.slug)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  category === cat.slug
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
+          {/* Optional Category Filters (hidden when show_categories is false) */}
+          {(showCategories || search || featured || bestSeller || minPrice || maxPrice) && (
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              {showCategories && (
+                <>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">
+                    <Filter className="h-3.5 w-3.5" />
+                    Categories:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => updateParam('category', null)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      !category
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    All
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => updateParam('category', cat.slug === category ? null : cat.slug)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                        category === cat.slug
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </>
+              )}
 
-            <button
-              type="button"
-              onClick={() => updateParam('featured', featured ? null : 'true')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                featured
-                  ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Featured
-            </button>
-            <button
-              type="button"
-              onClick={() => updateParam('bestSeller', bestSeller ? null : 'true')}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                bestSeller
-                  ? 'bg-amber-100 text-amber-900 border border-amber-200'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              Best Sellers
-            </button>
-
-            {(search || category || featured || bestSeller || minPrice || maxPrice) && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
-              >
-                <X className="h-3.5 w-3.5" />
-                Reset
-              </button>
-            )}
-          </div>
+              {(search || category || featured || bestSeller || minPrice || maxPrice) && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Reset
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -229,8 +228,8 @@ export function ShopPage() {
       <section className="py-12">
         <div className="container-page">
           {loading ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div className="grid gap-6 md:grid-cols-2">
+              {[1, 2].map((i) => (
                 <Card key={i} className="p-5 space-y-4">
                   <Skeleton className="aspect-[4/3] w-full" />
                   <Skeleton className="h-5 w-2/3" />
@@ -242,11 +241,11 @@ export function ShopPage() {
           ) : products.length > 0 ? (
             <>
               <p className="mb-6 text-sm text-slate-500">
-                Showing {products.length} of {total} digital product{total === 1 ? '' : 's'}
+                Showing {products.length} of {total} digital bundle{total === 1 ? '' : 's'}
               </p>
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+              <div className="grid gap-6 md:grid-cols-2">
+                {products.map((product, idx) => (
+                  <ProductCard key={product.id} product={product} index={idx} />
                 ))}
               </div>
 
@@ -285,8 +284,8 @@ export function ShopPage() {
           ) : (
             <EmptyState
               icon={<PackageSearch className="h-7 w-7" />}
-              title="No products match your filters"
-              description="Try clearing your search or category filters, or check back as new digital bundles and resources are published."
+              title="No products match your search"
+              description="Try clearing your search or price filters to see all available bundles."
               action={
                 <Button variant="outline" onClick={clearFilters}>
                   Clear All Filters

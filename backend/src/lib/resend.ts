@@ -35,19 +35,24 @@ interface StoreBranding {
   logoUrl?: string | null;
   primaryColor: string;
   contactEmail: string;
+  supportPhone: string;
+  businessAddress: string;
   emailFrom: string;
 }
 
 async function getStoreBranding(): Promise<StoreBranding> {
+  const defaultLogo = `${env.FRONTEND_URL.replace(/\/$/, '')}/logo-megasmartbundle.jpg`;
   try {
     const supabase = getSupabaseAdmin();
     const { data } = await supabase
       .from('store_settings')
-      .select('business_name, logo_url, primary_color, contact_email, email_from_name, email_from_address')
+      .select(
+        'business_name, logo_url, primary_color, contact_email, support_phone, business_address, email_from_name, email_from_address'
+      )
       .limit(1)
       .maybeSingle();
 
-    const fromName = data?.email_from_name || data?.business_name || 'Digital Store';
+    const fromName = data?.email_from_name || data?.business_name || 'MegaSmartBundle';
     const fromAddr = data?.email_from_address;
     const computedFrom =
       fromAddr && !fromAddr.endsWith('@example.com')
@@ -55,18 +60,22 @@ async function getStoreBranding(): Promise<StoreBranding> {
         : env.EMAIL_FROM;
 
     return {
-      businessName: data?.business_name || 'Digital Store',
-      logoUrl: data?.logo_url,
-      primaryColor: data?.primary_color || '#1E293B',
-      contactEmail: data?.contact_email || 'support@example.com',
+      businessName: data?.business_name || 'MegaSmartBundle',
+      logoUrl: data?.logo_url || defaultLogo,
+      primaryColor: data?.primary_color || '#0F172A',
+      contactEmail: data?.contact_email || 'megasmartbundle@gmail.com',
+      supportPhone: data?.support_phone || '+91 9731359085',
+      businessAddress: data?.business_address || 'H No. 9, Bangalore, Karnataka, India',
       emailFrom: computedFrom,
     };
   } catch {
     return {
-      businessName: 'Digital Store',
-      logoUrl: null,
-      primaryColor: '#1E293B',
-      contactEmail: 'support@example.com',
+      businessName: 'MegaSmartBundle',
+      logoUrl: defaultLogo,
+      primaryColor: '#0F172A',
+      contactEmail: 'megasmartbundle@gmail.com',
+      supportPhone: '+91 9731359085',
+      businessAddress: 'H No. 9, Bangalore, Karnataka, India',
       emailFrom: env.EMAIL_FROM,
     };
   }
@@ -74,8 +83,8 @@ async function getStoreBranding(): Promise<StoreBranding> {
 
 function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: string): string {
   const logoHtml = branding.logoUrl
-    ? `<img src="${escapeHtml(branding.logoUrl)}" alt="${escapeHtml(branding.businessName)}" style="max-height:40px;width:auto;display:block;margin:0 auto 12px;" />`
-    : `<div style="font-size:20px;font-weight:700;color:#ffffff;letter-spacing:-0.02em;">${escapeHtml(branding.businessName)}</div>`;
+    ? `<img src="${escapeHtml(branding.logoUrl)}" alt="${escapeHtml(branding.businessName)}" style="max-height:56px;width:auto;border-radius:9999px;display:block;margin:0 auto 10px;" />`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -92,6 +101,8 @@ function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: strin
           <tr>
             <td style="background-color:${escapeHtml(branding.primaryColor)};padding:28px 24px;text-align:center;">
               ${logoHtml}
+              <div style="font-size:20px;font-weight:700;color:#fbbf24;letter-spacing:-0.02em;">${escapeHtml(branding.businessName)}</div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">Smart Choices • Bigger Savings</div>
             </td>
           </tr>
           <tr>
@@ -100,8 +111,9 @@ function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: strin
             </td>
           </tr>
           <tr>
-            <td style="background-color:#fafafa;padding:20px 28px;border-top:1px solid #e4e4e7;font-size:13px;color:#71717a;text-align:center;">
-              <p style="margin:0 0 6px;">Need help? Contact <a href="mailto:${escapeHtml(branding.contactEmail)}" style="color:#4f46e5;text-decoration:none;">${escapeHtml(branding.contactEmail)}</a></p>
+            <td style="background-color:#fafafa;padding:20px 28px;border-top:1px solid #e4e4e7;font-size:12px;color:#71717a;text-align:center;">
+              <p style="margin:0 0 6px;">Need help? Email <a href="mailto:${escapeHtml(branding.contactEmail)}" style="color:#d97706;text-decoration:none;font-weight:600;">${escapeHtml(branding.contactEmail)}</a> or call ${escapeHtml(branding.supportPhone)} (9:00 AM – 10:00 PM)</p>
+              <p style="margin:0 0 6px;">${escapeHtml(branding.businessAddress)}</p>
               <p style="margin:0;">This is an automated digital delivery email from ${escapeHtml(branding.businessName)}. No physical product will be shipped.</p>
             </td>
           </tr>
@@ -354,7 +366,7 @@ export async function sendSupportConfirmationEmail(params: {
   const body = `
     <h1 style="margin:0 0 12px;font-size:20px;color:#18181b;">Hi ${escapeHtml(params.name)},</h1>
     <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3f3f46;">
-      Thank you for contacting ${escapeHtml(branding.businessName)}. We have received your inquiry regarding <strong>${escapeHtml(params.subject)}</strong> and our support team will reply to you shortly.
+      Thank you for contacting ${escapeHtml(branding.businessName)}. We have received your enquiry regarding <strong>${escapeHtml(params.subject)}</strong> and aim to respond as quickly as possible during our working hours (9:00 AM – 10:00 PM).
     </p>
   `;
 
@@ -363,5 +375,64 @@ export async function sendSupportConfirmationEmail(params: {
     emailType: 'support_confirmation',
     subject: emailSubject,
     html: wrapEmailLayout(branding, emailSubject, body),
+  });
+}
+
+export async function sendDownloadExpiryAssistanceEmail(params: {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  lookupUrl: string;
+}) {
+  const branding = await getStoreBranding();
+  const subject = `Download Link Assistance — Order ${params.orderNumber}`;
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:20px;color:#18181b;">Hi ${escapeHtml(params.customerName)},</h1>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3f3f46;">
+      Temporary download links for your order <strong>${escapeHtml(params.orderNumber)}</strong> expire automatically for security. You can generate fresh temporary download links anytime using Order Lookup below.
+    </p>
+    <div style="text-align:center;margin:24px 0;">
+      <a href="${escapeHtml(params.lookupUrl)}" style="display:inline-block;background-color:#d97706;color:#ffffff;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;text-decoration:none;">
+        Generate Fresh Download Link
+      </a>
+    </div>
+  `;
+
+  return sendAndLogEmail({
+    orderId: params.orderId,
+    to: params.customerEmail,
+    emailType: 'download_expiry_assistance',
+    subject,
+    html: wrapEmailLayout(branding, subject, body),
+  });
+}
+
+export async function sendRefundUpdateEmail(params: {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  amountPaise: number;
+  statusMessage: string;
+}) {
+  const branding = await getStoreBranding();
+  const subject = `Refund Update for Order ${params.orderNumber}`;
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:20px;color:#18181b;">Hi ${escapeHtml(params.customerName)},</h1>
+    <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3f3f46;">
+      Here is an update regarding your refund for order <strong>${escapeHtml(params.orderNumber)}</strong> (${escapeHtml(formatINRFromPaise(params.amountPaise))}):
+    </p>
+    <div style="background:#f9fafb;border:1px solid #e4e4e7;border-radius:8px;padding:16px;margin-bottom:20px;font-size:14px;color:#27272a;">
+      ${escapeHtml(params.statusMessage)}
+    </div>
+  `;
+
+  return sendAndLogEmail({
+    orderId: params.orderId,
+    to: params.customerEmail,
+    emailType: 'refund_update',
+    subject,
+    html: wrapEmailLayout(branding, subject, body),
   });
 }

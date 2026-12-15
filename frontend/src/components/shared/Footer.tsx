@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { Clock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 
@@ -12,28 +12,28 @@ export function Footer() {
   return (
     <footer className="border-t border-slate-200 bg-slate-950 text-slate-300">
       <div className="container-page py-14">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2.5">
-              {settings.logo_url ? (
-                <img
-                  src={settings.logo_url}
-                  alt={businessName}
-                  className="h-8 w-auto object-contain"
-                />
-              ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">
-                  {businessName.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'DS'}
-                </div>
-              )}
-              <span className="font-display text-lg font-bold text-white">{businessName}</span>
+            <div className="flex items-center gap-3">
+              <img
+                src={settings.logo_url || '/logo-megasmartbundle.jpg'}
+                alt={businessName}
+                className="h-11 w-11 rounded-full object-cover ring-1 ring-amber-500/40 shrink-0"
+              />
+              <div>
+                <span className="block font-display text-lg font-bold text-white">
+                  {businessName}
+                </span>
+                <span className="block text-[11px] font-medium text-amber-400">
+                  {settings.tagline}
+                </span>
+              </div>
             </div>
-            <p className="text-sm leading-relaxed text-slate-400">{settings.tagline}</p>
 
             {supportEmail && (
               <div className="flex items-center gap-2 text-sm text-slate-300">
-                <Mail className="h-4 w-4 shrink-0 text-indigo-400" />
+                <Mail className="h-4 w-4 shrink-0 text-amber-400" />
                 <a href={`mailto:${supportEmail}`} className="hover:text-white break-all">
                   {supportEmail}
                 </a>
@@ -42,7 +42,7 @@ export function Footer() {
 
             {settings.support_phone && (
               <div className="flex items-center gap-2 text-sm text-slate-300">
-                <Phone className="h-4 w-4 shrink-0 text-indigo-400" />
+                <Phone className="h-4 w-4 shrink-0 text-amber-400" />
                 <a
                   href={`tel:${settings.support_phone.replace(/\s+/g, '')}`}
                   className="hover:text-white"
@@ -54,8 +54,15 @@ export function Footer() {
 
             {settings.business_address && (
               <div className="flex items-start gap-2 text-xs text-slate-400">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                 <span className="whitespace-pre-line">{settings.business_address}</span>
+              </div>
+            )}
+
+            {settings.support_hours && (
+              <div className="flex items-start gap-2 text-xs text-slate-400">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <span>Working Hours: {settings.support_hours}</span>
               </div>
             )}
 
@@ -83,22 +90,22 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/" className="hover:text-white">
+                <Link to="/" className="transition-colors hover:text-white">
                   Home
                 </Link>
               </li>
               <li>
-                <Link to="/shop" className="hover:text-white">
+                <Link to="/shop" className="transition-colors hover:text-white">
                   Shop
                 </Link>
               </li>
               <li>
-                <Link to="/about-us" className="hover:text-white">
+                <Link to="/about-us" className="transition-colors hover:text-white">
                   About Us
                 </Link>
               </li>
               <li>
-                <Link to="/contact-us" className="hover:text-white">
+                <Link to="/contact-us" className="transition-colors hover:text-white">
                   Contact Us
                 </Link>
               </li>
@@ -112,22 +119,22 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/privacy-policy" className="hover:text-white">
+                <Link to="/privacy-policy" className="transition-colors hover:text-white">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link to="/terms-and-conditions" className="hover:text-white">
+                <Link to="/terms-and-conditions" className="transition-colors hover:text-white">
                   Terms &amp; Conditions
                 </Link>
               </li>
               <li>
-                <Link to="/refund-policy" className="hover:text-white">
+                <Link to="/refund-policy" className="transition-colors hover:text-white">
                   Refund &amp; Cancellation Policy
                 </Link>
               </li>
               <li>
-                <Link to="/delivery-policy" className="hover:text-white">
+                <Link to="/delivery-policy" className="transition-colors hover:text-white">
                   Digital Product Delivery Policy
                 </Link>
               </li>
@@ -141,22 +148,22 @@ export function Footer() {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/pricing" className="hover:text-white">
+                <Link to="/pricing" className="transition-colors hover:text-white">
                   Pricing
                 </Link>
               </li>
               <li>
-                <Link to="/contact-us" className="hover:text-white">
+                <Link to="/contact-us" className="transition-colors hover:text-white">
                   Customer Support
                 </Link>
               </li>
               <li>
-                <Link to="/order-lookup" className="hover:text-white">
+                <Link to="/order-lookup" className="transition-colors hover:text-white">
                   My Downloads / Order Lookup
                 </Link>
               </li>
               <li>
-                <Link to="/#faq" className="hover:text-white">
+                <Link to="/#faq" className="transition-colors hover:text-white">
                   FAQ
                 </Link>
               </li>

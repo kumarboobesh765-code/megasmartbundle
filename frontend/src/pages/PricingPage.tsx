@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { useCart } from '@/context/CartContext';
+import { PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
 import { apiRequest } from '@/lib/api';
 import { calculateDiscountPercent, formatINR, getEffectivePrice } from '@/lib/utils';
 import type { Product } from '@/types';
@@ -29,10 +30,12 @@ export function PricingPage() {
     let active = true;
     apiRequest<{ products: Product[] }>('/products?limit=48')
       .then((res) => {
-        if (active) setProducts(res.products || []);
+        if (!active) return;
+        const list = res.products || [];
+        setProducts(list.length > 0 ? list : PREVIEW_PRODUCTS);
       })
       .catch(() => {
-        if (active) setProducts([]);
+        if (active) setProducts(PREVIEW_PRODUCTS);
       })
       .finally(() => {
         if (active) setLoading(false);

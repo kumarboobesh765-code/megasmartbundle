@@ -79,10 +79,11 @@ export function AboutPage() {
             </p>
             {settings.about_content && <p>{settings.about_content}</p>}
             <p>
-              Our current flagship offering is the{' '}
-              <strong>5,00,000+ Kids Educational Mega Bundle</strong>, alongside a growing catalog
-              of printable worksheets, e-books, digital planners, and creative templates delivered
-              instantly after payment verification.
+              Our store currently features two flagship collections:{' '}
+              <strong>5,00,000+ Kids Educational Bundle</strong> and{' '}
+              <strong>5,000+ YouTube Thumbnail Bundle</strong>, with additional digital products
+              planned for future release. All items are delivered digitally after payment
+              verification.
             </p>
           </div>
         </Card>

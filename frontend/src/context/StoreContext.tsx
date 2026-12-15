@@ -3,22 +3,32 @@ import { apiRequest } from '@/lib/api';
 import { initMarketingScripts } from '@/lib/analytics';
 import type { Category, StoreSettings } from '@/types';
 
-const DEFAULT_SETTINGS: StoreSettings = {
-  business_name: '[Your Store Name]',
-  tagline: 'Digital Learning Bundles, Printables & Creative Resources',
-  logo_url: null,
-  favicon_url: null,
-  primary_color: '#1E293B',
-  secondary_color: '#4F46E5',
+export const DEFAULT_SETTINGS: StoreSettings = {
+  business_name: 'MegaSmartBundle',
+  tagline: 'Smart Choices • Bigger Savings',
+  logo_url: '/logo-megasmartbundle.jpg',
+  favicon_url: '/logo-megasmartbundle.jpg',
+  primary_color: '#0F172A',
+  secondary_color: '#D97706',
   accent_color: '#F59E0B',
   background_color: '#FAF9F6',
-  business_email: null,
-  contact_email: 'support@example.com',
-  support_phone: null,
-  business_address: null,
-  website_url: null,
-  support_hours: 'Monday to Saturday, 10:00 AM – 6:00 PM IST',
-  support_response_time: 'Within 24 business hours',
+  business_email: 'megasmartbundle@gmail.com',
+  contact_email: 'megasmartbundle@gmail.com',
+  support_phone: '+91 9731359085',
+  business_address: 'H No. 9, Bangalore, Karnataka, India',
+  website_url: 'https://megasmartbundle.com/',
+  support_hours: '9:00 AM – 10:00 PM',
+  support_response_time: 'We aim to respond to your queries as quickly as possible during our working hours.',
+  show_categories: false,
+  policy_statuses: {
+    about: 'published',
+    contact: 'published',
+    pricing: 'published',
+    terms: 'draft',
+    privacy: 'draft',
+    refund: 'draft',
+    delivery: 'draft',
+  },
   social_links: {},
   razorpay_key_id: (import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined) || null,
   download_expiry_minutes: 15,
@@ -27,10 +37,11 @@ const DEFAULT_SETTINGS: StoreSettings = {
   terms_and_conditions: null,
   refund_policy: null,
   delivery_policy: null,
-  about_content: null,
-  seo_default_title: 'Digital Products & Educational Resources Marketplace',
+  about_content:
+    'MegaSmartBundle offers curated downloadable digital bundles designed to make everyday learning and creative content production easier. Currently featuring our 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle, all products are delivered digitally after payment verification.',
+  seo_default_title: 'MegaSmartBundle — Smart Choices, Bigger Savings | Digital Bundles',
   seo_default_description:
-    'Explore curated educational bundles, printable worksheets, e-books, digital planners, and learning resources with instant digital delivery.',
+    'Discover curated digital bundles at MegaSmartBundle, including the 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle.',
   ga4_measurement_id: null,
   gtm_container_id: null,
   meta_pixel_id: null,
@@ -40,6 +51,7 @@ interface StoreContextValue {
   settings: StoreSettings;
   categories: Category[];
   loading: boolean;
+  backendConnected: boolean;
   refreshStore: () => Promise<void>;
 }
 
@@ -47,6 +59,7 @@ const StoreContext = createContext<StoreContextValue>({
   settings: DEFAULT_SETTINGS,
   categories: [],
   loading: true,
+  backendConnected: false,
   refreshStore: async () => {},
 });
 
@@ -54,6 +67,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [backendConnected, setBackendConnected] = useState(false);
 
   const applyThemeTokens = (s: StoreSettings) => {
     const root = document.documentElement;
@@ -78,12 +92,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         apiRequest<{ settings: Partial<StoreSettings> }>('/settings'),
         apiRequest<{ categories: Category[] }>('/categories'),
       ]);
-      const merged = { ...DEFAULT_SETTINGS, ...(settingsRes.settings || {}) };
+      const merged: StoreSettings = {
+        ...DEFAULT_SETTINGS,
+        ...(settingsRes.settings || {}),
+        logo_url: settingsRes.settings?.logo_url || DEFAULT_SETTINGS.logo_url,
+      };
       setSettings(merged);
       setCategories(categoriesRes.categories || []);
+      setBackendConnected(true);
       applyThemeTokens(merged);
       initMarketingScripts(merged);
     } catch {
+      setBackendConnected(false);
       applyThemeTokens(DEFAULT_SETTINGS);
     } finally {
       setLoading(false);
@@ -95,7 +115,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <StoreContext.Provider value={{ settings, categories, loading, refreshStore: loadStore }}>
+    <StoreContext.Provider
+      value={{ settings, categories, loading, backendConnected, refreshStore: loadStore }}
+    >
       {children}
     </StoreContext.Provider>
   );

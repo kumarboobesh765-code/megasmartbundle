@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Star, Trash2, X } from 'lucide-react';
+import { Check, Edit, Star, Trash2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Input, Textarea } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest } from '@/lib/api';
 import type { Testimonial } from '@/types';
@@ -11,11 +12,19 @@ export function AdminReviewsPage() {
   const { session } = useAuth();
   const token = session?.access_token || '';
   const [reviews, setReviews] = useState<Testimonial[]>([]);
+  const [editing, setEditing] = useState<Testimonial | null>(null);
 
   const load = useCallback(async () => {
-    if (!token) return;
-    const res = await apiRequest<{ reviews: Testimonial[] }>('/admin/reviews', { token });
-    setReviews(res.reviews || []);
+    if (!token) {
+      setReviews([]);
+      return;
+    }
+    try {
+      const res = await apiRequest<{ reviews: Testimonial[] }>('/admin/reviews', { token });
+      setReviews(res.reviews || []);
+    } catch {
+      setReviews([]);
+    }
   }, [token]);
 
   useEffect(() => {
@@ -24,17 +33,27 @@ export function AdminReviewsPage() {
 
   const updateReview = async (
     id: string,
-    patch: { status?: 'approved' | 'rejected'; is_featured?: boolean }
+    patch: {
+      status?: 'approved' | 'rejected';
+      is_featured?: boolean;
+      title?: string | null;
+      content?: string;
+      rating?: number;
+      customer_name?: string;
+    }
   ) => {
+    if (!token) return;
     await apiRequest(`/admin/reviews/${id}`, {
       method: 'PATCH',
       token,
       body: JSON.stringify(patch),
     });
+    setEditing(null);
     await load();
   };
 
   const deleteReview = async (id: string) => {
+    if (!token) return;
     await apiRequest(`/admin/reviews/${id}`, { method: 'DELETE', token });
     await load();
   };
@@ -46,9 +65,48 @@ export function AdminReviewsPage() {
           Reviews &amp; Testimonials
         </h1>
         <p className="text-sm text-slate-500">
-          Approve genuine customer feedback before it appears on your storefront.
+          Approve, edit, feature, reject, or delete genuine customer feedback.
         </p>
       </div>
+
+      {editing && (
+        <Card className="p-6 space-y-4">
+          <h2 className="text-base font-bold text-slate-950">Edit Review</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              value={editing.customer_name}
+              onChange={(e) => setEditing({ ...editing, customer_name: e.target.value })}
+              placeholder="Customer name"
+            />
+            <Input
+              value={editing.title || ''}
+              onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+              placeholder="Review title"
+            />
+          </div>
+          <Textarea
+            value={editing.content}
+            onChange={(e) => setEditing({ ...editing, content: e.target.value })}
+          />
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              onClick={() =>
+                void updateReview(editing.id, {
+                  customer_name: editing.customer_name,
+                  title: editing.title || null,
+                  content: editing.content,
+                })
+              }
+            >
+              Save Changes
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+          </div>
+        </Card>
+      )}
 
       <div className="space-y-4">
         {reviews.map((r) => (
@@ -57,6 +115,7 @@ export function AdminReviewsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-slate-900">{r.customer_name}</span>
                 {r.customer_role && <span className="text-xs text-slate-500">• {r.customer_role}</span>}
+                {r.verified_order_id && <Badge variant="success">Verified Purchase</Badge>}
                 <Badge
                   variant={
                     r.status === 'approved'
@@ -73,6 +132,7 @@ export function AdminReviewsPage() {
               <p className="text-xs text-slate-500">
                 {r.rating}/5 stars {r.product?.name ? `• ${r.product.name}` : '• Store Review'}
               </p>
+              {r.title && <p className="text-sm font-semibold text-slate-900">{r.title}</p>}
               <p className="text-sm text-slate-700">{r.content}</p>
             </div>
 
@@ -92,6 +152,9 @@ export function AdminReviewsPage() {
               >
                 <X className="h-3.5 w-3.5 text-red-600" />
                 Reject
+              </Button>
+              <Button size="icon" variant="ghost" onClick={() => setEditing(r)} title="Edit">
+                <Edit className="h-4 w-4" />
               </Button>
               <Button
                 size="sm"
@@ -115,7 +178,7 @@ export function AdminReviewsPage() {
 
         {reviews.length === 0 && (
           <Card className="p-8 text-center text-sm text-slate-500">
-            No customer reviews submitted yet.
+            Be among the first to share your experience with MegaSmartBundle. No customer reviews submitted yet.
           </Card>
         )}
       </div>

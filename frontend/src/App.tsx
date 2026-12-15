@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { HelmetProvider } from 'react-helmet-async';
 import { Layout } from '@/components/shared/Layout';
 import { AuthProvider } from '@/context/AuthContext';
@@ -21,11 +22,14 @@ import { ProductDetailPage } from '@/pages/ProductDetailPage';
 import { ShopPage } from '@/pages/ShopPage';
 
 // Lazy-load admin bundle for fast public storefront initial load
-const AdminLoginPage = lazy(() =>
-  import('@/pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
-);
 const AdminLayout = lazy(() =>
   import('@/pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
+);
+const AdminFaqsPage = lazy(() =>
+  import('@/pages/admin/AdminFaqsPage').then((m) => ({ default: m.AdminFaqsPage }))
+);
+const AdminPoliciesPage = lazy(() =>
+  import('@/pages/admin/AdminPoliciesPage').then((m) => ({ default: m.AdminPoliciesPage }))
 );
 const AdminOverviewPage = lazy(() =>
   import('@/pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage }))
@@ -59,24 +63,27 @@ function PageFallback() {
 
 export function App() {
   return (
-    <HelmetProvider>
-      <StoreProvider>
-        <AuthProvider>
-          <CartProvider>
-            <BrowserRouter>
-              <Suspense fallback={<PageFallback />}>
-                <Routes>
-                  {/* Admin Routes */}
-                  <Route path="/admin/login" element={<AdminLoginPage />} />
-                  <Route path="/admin" element={<AdminLayout />}>
-                    <Route index element={<AdminOverviewPage />} />
-                    <Route path="products" element={<AdminProductsPage />} />
-                    <Route path="orders" element={<AdminOrdersPage />} />
-                    <Route path="customers" element={<AdminCustomersPage />} />
-                    <Route path="categories" element={<AdminCategoriesPage />} />
-                    <Route path="reviews" element={<AdminReviewsPage />} />
-                    <Route path="settings" element={<AdminSettingsPage />} />
-                  </Route>
+    <MotionConfig reducedMotion="user">
+      <HelmetProvider>
+        <StoreProvider>
+          <AuthProvider>
+            <CartProvider>
+              <BrowserRouter>
+                <Suspense fallback={<PageFallback />}>
+                  <Routes>
+                    {/* Admin Routes (Login temporarily removed for UI inspection) */}
+                    <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
+                    <Route path="/admin" element={<AdminLayout />}>
+                      <Route index element={<AdminOverviewPage />} />
+                      <Route path="products" element={<AdminProductsPage />} />
+                      <Route path="orders" element={<AdminOrdersPage />} />
+                      <Route path="customers" element={<AdminCustomersPage />} />
+                      <Route path="categories" element={<AdminCategoriesPage />} />
+                      <Route path="faqs" element={<AdminFaqsPage />} />
+                      <Route path="reviews" element={<AdminReviewsPage />} />
+                      <Route path="policies" element={<AdminPoliciesPage />} />
+                      <Route path="settings" element={<AdminSettingsPage />} />
+                    </Route>
 
                   {/* Public Storefront Routes */}
                   <Route
@@ -115,6 +122,7 @@ export function App() {
         </AuthProvider>
       </StoreProvider>
     </HelmetProvider>
+    </MotionConfig>
   );
 }
 

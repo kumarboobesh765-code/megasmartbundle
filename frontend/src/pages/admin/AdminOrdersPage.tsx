@@ -53,7 +53,11 @@ export function AdminOrdersPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
-    if (!token) return;
+    if (!token) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const qs = new URLSearchParams();
@@ -64,6 +68,8 @@ export function AdminOrdersPage() {
         { token }
       );
       setOrders(res.orders || []);
+    } catch {
+      setOrders([]);
     } finally {
       setLoading(false);
     }

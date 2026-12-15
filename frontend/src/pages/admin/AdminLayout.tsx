@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   BarChart3,
   ExternalLink,
+  FileText,
   FolderTree,
-  LogOut,
+  HelpCircle,
   Menu,
   MessageSquareQuote,
   Package,
@@ -16,34 +18,28 @@ import {
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { useStore } from '@/context/StoreContext';
-
-const NAV_ITEMS = [
-  { to: '/admin', label: 'Overview', icon: BarChart3, exact: true },
-  { to: '/admin/products', label: 'Products', icon: Package },
-  { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },
-  { to: '/admin/customers', label: 'Customers', icon: Users },
-  { to: '/admin/categories', label: 'Categories', icon: FolderTree },
-  { to: '/admin/reviews', label: 'Reviews', icon: MessageSquareQuote },
-  { to: '/admin/settings', label: 'Settings', icon: Settings },
-];
+import { getDisplayBusinessName } from '@/lib/utils';
 
 export function AdminLayout() {
-  const { adminProfile, loading, signOut } = useAuth();
+  const { adminProfile } = useAuth();
   const { settings } = useStore();
+  const businessName = getDisplayBusinessName(settings.business_name);
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
-        Verifying administrator session...
-      </div>
-    );
-  }
-
-  if (!adminProfile) {
-    return <Navigate to="/admin/login" replace />;
-  }
+  const navItems = [
+    { to: '/admin', label: 'Overview', icon: BarChart3, exact: true },
+    { to: '/admin/products', label: 'Products', icon: Package },
+    { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },
+    { to: '/admin/customers', label: 'Customers', icon: Users },
+    ...(settings.show_categories
+      ? [{ to: '/admin/categories', label: 'Categories', icon: FolderTree }]
+      : []),
+    { to: '/admin/faqs', label: 'FAQs', icon: HelpCircle },
+    { to: '/admin/reviews', label: 'Reviews', icon: MessageSquareQuote },
+    { to: '/admin/policies', label: 'Policy Pages', icon: FileText },
+    { to: '/admin/settings', label: 'Settings', icon: Settings },
+  ];
 
   const isActive = (to: string, exact?: boolean) =>
     exact ? location.pathname === to : location.pathname.startsWith(to);
@@ -52,21 +48,31 @@ export function AdminLayout() {
     <div className="flex h-full flex-col justify-between p-4">
       <div>
         <div className="mb-6 flex items-center justify-between px-2 pt-1">
-          <div>
-            <p className="font-display text-base font-extrabold text-white">Admin Panel</p>
-            <p className="truncate text-[11px] text-slate-400">{settings.business_name}</p>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src={settings.logo_url || '/logo-megasmartbundle.jpg'}
+              alt={businessName}
+              className="h-9 w-9 rounded-full object-cover ring-1 ring-amber-400/50 shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="font-display text-sm font-extrabold text-white truncate">
+                {businessName}
+              </p>
+              <p className="text-[11px] text-amber-400">Admin Console</p>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
             className="text-slate-400 hover:text-white lg:hidden"
+            aria-label="Close sidebar"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <nav className="space-y-1">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.to, item.exact);
             return (
@@ -76,7 +82,7 @@ export function AdminLayout() {
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-amber-600 text-white'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
@@ -98,16 +104,8 @@ export function AdminLayout() {
           <ExternalLink className="h-3.5 w-3.5" />
         </Link>
         <div className="px-3.5 py-1 text-[11px] text-slate-400 truncate">
-          {adminProfile.email}
+          {adminProfile?.email || 'UI Preview Mode (No Auth Gate)'}
         </div>
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-red-300 hover:bg-red-950/50 hover:text-red-200"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          Sign Out
-        </button>
       </div>
     </div>
   );
@@ -128,22 +126,40 @@ export function AdminLayout() {
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open sidebar"
-          >
-            <Menu className="h-5 w-5" />
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open sidebar"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {adminProfile ? `Role: ${adminProfile.role}` : 'Admin UI Preview Mode'}
+            </span>
+          </div>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/">Back to Storefront</Link>
           </Button>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Role: {adminProfile.role}
-          </span>
         </header>
 
+        {!adminProfile && (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 lg:px-8">
+            <strong>Preview Notice:</strong> Admin login is temporarily bypassed as requested for UI inspection. Re-enable Supabase Auth protection before production deployment.
+          </div>
+        )}
+
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <Outlet />
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Outlet />
+          </motion.div>
         </main>
       </div>
     </div>

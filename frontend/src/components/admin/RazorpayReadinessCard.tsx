@@ -4,7 +4,9 @@ import { AlertCircle, CheckCircle2, ExternalLink, ShieldCheck } from 'lucide-rea
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/context/AuthContext';
+import { useStore } from '@/context/StoreContext';
 import { apiRequest } from '@/lib/api';
+import { isPlaceholderText } from '@/lib/utils';
 
 interface ReadinessResponse {
   pages: Array<{
@@ -23,16 +25,89 @@ interface ReadinessResponse {
 
 export function RazorpayReadinessCard() {
   const { session } = useAuth();
+  const { settings } = useStore();
   const [data, setData] = useState<ReadinessResponse | null>(null);
 
   useEffect(() => {
-    if (!session?.access_token) return;
+    if (!session?.access_token) {
+      setData({
+        pages: [
+          { key: 'about_us', label: 'About Us', route: '/about-us', publicAccessible: true },
+          { key: 'contact_us', label: 'Contact Us', route: '/contact-us', publicAccessible: true },
+          { key: 'pricing', label: 'Pricing Details', route: '/pricing', publicAccessible: true },
+          {
+            key: 'terms',
+            label: 'Terms & Conditions',
+            route: '/terms-and-conditions',
+            publicAccessible: true,
+          },
+          { key: 'privacy', label: 'Privacy Policy', route: '/privacy-policy', publicAccessible: true },
+          {
+            key: 'refund',
+            label: 'Refund & Cancellation Policy',
+            route: '/refund-policy',
+            publicAccessible: true,
+          },
+          {
+            key: 'delivery',
+            label: 'Digital Product Delivery Policy',
+            route: '/delivery-policy',
+            publicAccessible: true,
+          },
+        ],
+        checks: [
+          {
+            key: 'business_name',
+            label: 'Business / Store Name configured',
+            passed: !isPlaceholderText(settings.business_name),
+            hint: 'Set your real business name in Settings.',
+          },
+          {
+            key: 'contact_email',
+            label: 'Customer Support Email configured',
+            passed: !isPlaceholderText(settings.contact_email),
+            hint: 'Set your real support email.',
+          },
+          {
+            key: 'support_phone',
+            label: 'Contact Phone Number configured',
+            passed: Boolean(settings.support_phone?.trim()),
+            hint: 'Set your support phone number.',
+          },
+          {
+            key: 'business_address',
+            label: 'Business / Operating Address configured',
+            passed: Boolean(settings.business_address?.trim()),
+            hint: 'Set your operating business address.',
+          },
+          {
+            key: 'website_url',
+            label: 'Website URL configured',
+            passed: Boolean(settings.website_url?.trim()),
+            hint: 'Set your live domain URL.',
+          },
+          {
+            key: 'published_pricing',
+            label: 'At least one published product with live INR pricing',
+            passed: false,
+            hint: 'Configure real INR pricing & files in Products and publish.',
+          },
+          {
+            key: 'razorpay_key',
+            label: 'Razorpay Public Key ID configured',
+            passed: Boolean(settings.razorpay_key_id?.trim()),
+            hint: 'Add your Razorpay Key ID in Settings or environment variables.',
+          },
+        ],
+      });
+      return;
+    }
     apiRequest<ReadinessResponse>('/admin/razorpay-readiness', {
       token: session.access_token,
     })
       .then(setData)
       .catch(() => {});
-  }, [session?.access_token]);
+  }, [session?.access_token, settings]);
 
   if (!data) return null;
 

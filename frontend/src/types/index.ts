@@ -35,10 +35,12 @@ export interface ProductFileSummary {
 export interface ProductFAQ {
   id: string;
   product_id: string | null;
+  faq_group?: string;
   question: string;
   answer: string;
   display_order: number;
   is_active?: boolean;
+  product?: { id: string; name: string } | null;
 }
 
 export interface Testimonial {
@@ -46,12 +48,14 @@ export interface Testimonial {
   product_id: string | null;
   customer_name: string;
   customer_role: string | null;
+  title?: string | null;
   rating: number;
   content: string;
+  verified_order_id?: string | null;
   status?: 'pending' | 'approved' | 'rejected';
   is_featured?: boolean;
   created_at: string;
-  product?: { id: string; name: string } | null;
+  product?: { id: string; name: string; slug?: string } | null;
 }
 
 export interface Product {
@@ -107,6 +111,8 @@ export interface StoreSettings {
   website_url?: string | null;
   support_hours?: string | null;
   support_response_time?: string | null;
+  show_categories?: boolean;
+  policy_statuses?: Record<string, 'draft' | 'published'>;
   social_links: Record<string, string>;
   razorpay_key_id: string | null;
   email_from_name?: string;

@@ -20,9 +20,14 @@ export function AdminCustomersPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!session?.access_token) return;
+    if (!session?.access_token) {
+      setCustomers([]);
+      setLoading(false);
+      return;
+    }
     apiRequest<{ customers: AdminCustomer[] }>('/admin/customers', { token: session.access_token })
       .then((res) => setCustomers(res.customers || []))
+      .catch(() => setCustomers([]))
       .finally(() => setLoading(false));
   }, [session?.access_token]);
 

@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
-import { useStore } from '@/context/StoreContext';
+import { DEFAULT_SETTINGS, useStore } from '@/context/StoreContext';
 import { apiRequest } from '@/lib/api';
 import type { StoreSettings } from '@/types';
 
 export function AdminSettingsPage() {
   const { session } = useAuth();
-  const { refreshStore } = useStore();
+  const { settings: storeSettings, refreshStore } = useStore();
   const token = session?.access_token || '';
 
   const [form, setForm] = useState<StoreSettings | null>(null);
@@ -20,11 +20,14 @@ export function AdminSettingsPage() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token) return;
-    apiRequest<{ settings: StoreSettings }>('/admin/settings', { token }).then((res) =>
-      setForm(res.settings)
-    );
-  }, [token]);
+    if (!token) {
+      setForm(storeSettings || DEFAULT_SETTINGS);
+      return;
+    }
+    apiRequest<{ settings: StoreSettings }>('/admin/settings', { token })
+      .then((res) => setForm(res.settings || DEFAULT_SETTINGS))
+      .catch(() => setForm(storeSettings || DEFAULT_SETTINGS));
+  }, [token, storeSettings]);
 
   if (!form) {
     return <div className="text-sm text-slate-500">Loading store settings...</div>;
@@ -66,6 +69,8 @@ export function AdminSettingsPage() {
           website_url: form.website_url || null,
           support_hours: form.support_hours || null,
           support_response_time: form.support_response_time || null,
+          show_categories: Boolean(form.show_categories),
+          policy_statuses: form.policy_statuses || DEFAULT_SETTINGS.policy_statuses,
           social_links: form.social_links || {},
           razorpay_key_id: form.razorpay_key_id || null,
           email_from_name: form.email_from_name || form.business_name,
@@ -332,6 +337,26 @@ export function AdminSettingsPage() {
             </div>
           ))}
         </div>
+      </Card>
+
+      <Card className="p-6 space-y-4">
+        <h2 className="text-base font-bold text-slate-950">Navigation &amp; Storefront Visibility</h2>
+        <label className="flex items-start gap-3 cursor-pointer text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={Boolean(form.show_categories)}
+            onChange={(e) => setForm({ ...form, show_categories: e.target.checked })}
+            className="mt-1 h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+          />
+          <span>
+            <strong className="block text-slate-900">
+              Show Categories in Header Navigation, Homepage &amp; Shop Filters
+            </strong>
+            <span className="text-xs text-slate-500">
+              Keep this disabled while MegaSmartBundle focuses on 2 flagship bundles. Enable it later when expanding into more categories.
+            </span>
+          </span>
+        </label>
       </Card>
 
       <RazorpayReadinessCard />
