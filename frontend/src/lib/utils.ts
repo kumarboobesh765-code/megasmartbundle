@@ -49,3 +49,24 @@ export function slugify(text: string): string {
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-');
 }
+
+/**
+ * Ensures bracketed admin placeholders or example.com defaults are never
+ * exposed as real business metadata on public Razorpay compliance pages.
+ */
+export function isPlaceholderText(value: string | null | undefined): boolean {
+  if (!value) return true;
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  return /^\[.*\]$/.test(trimmed) || trimmed.includes('[Your') || trimmed.endsWith('@example.com');
+}
+
+export function getDisplayBusinessName(name: string | null | undefined): string {
+  return isPlaceholderText(name) ? 'Digital Learning Store' : name!.trim();
+}
+
+export function getDisplaySupportEmail(email: string | null | undefined): string | null {
+  if (isPlaceholderText(email)) return null;
+  return email!.trim();
+}
+

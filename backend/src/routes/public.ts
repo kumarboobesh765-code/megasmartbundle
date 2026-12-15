@@ -25,7 +25,7 @@ publicRouter.get('/settings', async (_req, res, next) => {
     const { data, error } = await supabase
       .from('store_settings')
       .select(
-        'business_name, tagline, logo_url, favicon_url, primary_color, secondary_color, accent_color, background_color, contact_email, support_phone, social_links, razorpay_key_id, download_expiry_minutes, default_download_limit, privacy_policy, terms_and_conditions, refund_policy, delivery_policy, about_content, seo_default_title, seo_default_description, ga4_measurement_id, gtm_container_id, meta_pixel_id'
+        'business_name, tagline, logo_url, favicon_url, primary_color, secondary_color, accent_color, background_color, business_email, contact_email, support_phone, business_address, website_url, support_hours, support_response_time, social_links, razorpay_key_id, download_expiry_minutes, default_download_limit, privacy_policy, terms_and_conditions, refund_policy, delivery_policy, about_content, seo_default_title, seo_default_description, ga4_measurement_id, gtm_container_id, meta_pixel_id'
       )
       .limit(1)
       .maybeSingle();
@@ -92,7 +92,7 @@ publicRouter.get('/products', async (req, res, next) => {
       .from('products')
       .select(
         `id, name, slug, subtitle, headline, short_description, price, sale_price, category_id,
-         thumbnail, file_formats, file_size_label, file_count, allow_multiple_quantity,
+         thumbnail, whats_included, file_formats, file_size_label, file_count, allow_multiple_quantity,
          cta_label, is_featured, is_best_seller, created_at,
          category:product_categories(id, name, slug)`,
         { count: 'exact' }
@@ -361,8 +361,9 @@ publicRouter.get('/sitemap.xml', async (_req, res, next) => {
     const staticRoutes = [
       '/',
       '/shop',
-      '/about',
-      '/contact',
+      '/pricing',
+      '/about-us',
+      '/contact-us',
       '/order-lookup',
       '/privacy-policy',
       '/terms-and-conditions',

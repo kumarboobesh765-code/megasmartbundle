@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Save, Upload } from 'lucide-react';
+import { RazorpayReadinessCard } from '@/components/admin/RazorpayReadinessCard';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
@@ -58,8 +59,13 @@ export function AdminSettingsPage() {
           secondary_color: form.secondary_color,
           accent_color: form.accent_color,
           background_color: form.background_color,
+          business_email: form.business_email || null,
           contact_email: form.contact_email,
           support_phone: form.support_phone || null,
+          business_address: form.business_address || null,
+          website_url: form.website_url || null,
+          support_hours: form.support_hours || null,
+          support_response_time: form.support_response_time || null,
           social_links: form.social_links || {},
           razorpay_key_id: form.razorpay_key_id || null,
           email_from_name: form.email_from_name || form.business_name,
@@ -199,22 +205,72 @@ export function AdminSettingsPage() {
       </Card>
 
       <Card className="p-6 space-y-4">
-        <h2 className="text-base font-bold text-slate-950">Contact, Email &amp; Delivery</h2>
+        <h2 className="text-base font-bold text-slate-950">Contact, Business Info &amp; Delivery</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Support Email</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Customer Support Email *
+            </label>
             <Input
               required
               type="email"
+              placeholder="support@yourdomain.com"
               value={form.contact_email}
               onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
             />
           </div>
           <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Business Email (Optional)
+            </label>
+            <Input
+              type="email"
+              placeholder="hello@yourdomain.com"
+              value={form.business_email || ''}
+              onChange={(e) => setForm({ ...form, business_email: e.target.value })}
+            />
+          </div>
+          <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">Support Phone</label>
             <Input
+              placeholder="+91 98XXXXXXXX"
               value={form.support_phone || ''}
               onChange={(e) => setForm({ ...form, support_phone: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Website URL</label>
+            <Input
+              placeholder="https://yourdomain.com"
+              value={form.website_url || ''}
+              onChange={(e) => setForm({ ...form, website_url: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Support Hours</label>
+            <Input
+              placeholder="Mon–Sat, 10 AM – 6 PM IST"
+              value={form.support_hours || ''}
+              onChange={(e) => setForm({ ...form, support_hours: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Response Time</label>
+            <Input
+              placeholder="Within 24 business hours"
+              value={form.support_response_time || ''}
+              onChange={(e) => setForm({ ...form, support_response_time: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Business Address (Shown on Contact Us &amp; Policy Pages when provided)
+            </label>
+            <Textarea
+              rows={2}
+              placeholder="[Optional: Enter your operating business address]"
+              value={form.business_address || ''}
+              onChange={(e) => setForm({ ...form, business_address: e.target.value })}
             />
           </div>
           <div>
@@ -254,7 +310,31 @@ export function AdminSettingsPage() {
             />
           </div>
         </div>
+        <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
+          {['instagram', 'facebook', 'youtube'].map((network) => (
+            <div key={network}>
+              <label className="mb-1 block text-xs font-semibold capitalize text-slate-700">
+                {network} URL
+              </label>
+              <Input
+                placeholder={`https://${network}.com/...`}
+                value={form.social_links?.[network] || ''}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    social_links: {
+                      ...(form.social_links || {}),
+                      [network]: e.target.value,
+                    },
+                  })
+                }
+              />
+            </div>
+          ))}
+        </div>
       </Card>
+
+      <RazorpayReadinessCard />
 
       <Card className="p-6 space-y-4">
         <h2 className="text-base font-bold text-slate-950">SEO &amp; Marketing Integrations</h2>

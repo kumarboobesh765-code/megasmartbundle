@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { useStore } from '@/context/StoreContext';
 import { apiRequest } from '@/lib/api';
+import { getDisplayBusinessName } from '@/lib/utils';
 import type { Product, ProductFAQ, Testimonial } from '@/types';
 
 const WHY_CHOOSE_US = [
@@ -184,7 +185,7 @@ export function HomePage() {
                 ))}
               </div>
               <div className="mt-5 flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-                <span className="font-medium">{settings.business_name}</span>
+                <span className="font-medium">{getDisplayBusinessName(settings.business_name)}</span>
                 <Link to="/shop" className="font-semibold text-indigo-600 hover:underline">
                   Browse Catalog →
                 </Link>

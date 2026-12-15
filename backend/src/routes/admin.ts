@@ -962,8 +962,13 @@ adminRouter.put('/settings', async (req, res, next) => {
       secondary_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
       accent_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
       background_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      business_email: z.string().trim().email().nullable().optional().or(z.literal('')),
       contact_email: z.string().trim().email(),
       support_phone: z.string().trim().max(40).nullable().optional(),
+      business_address: z.string().trim().max(500).nullable().optional(),
+      website_url: z.string().trim().max(300).nullable().optional(),
+      support_hours: z.string().trim().max(200).nullable().optional(),
+      support_response_time: z.string().trim().max(200).nullable().optional(),
       social_links: z.record(z.string()).default({}),
       razorpay_key_id: z.string().trim().max(100).nullable().optional(),
       email_from_name: z.string().trim().min(1).max(120),
@@ -984,12 +989,25 @@ adminRouter.put('/settings', async (req, res, next) => {
     });
 
     const body = schema.parse(req.body);
+    const sanitizedBody = {
+      ...body,
+      business_email: body.business_email ? body.business_email : null,
+      business_address: body.business_address || null,
+      website_url: body.website_url || null,
+      support_hours: body.support_hours || null,
+      support_response_time: body.support_response_time || null,
+    };
     const supabase = getSupabaseAdmin();
 
     const { data: existing } = await supabase.from('store_settings').select('id').limit(1).maybeSingle();
     const { data, error } = existing
-      ? await supabase.from('store_settings').update(body).eq('id', existing.id).select('*').single()
-      : await supabase.from('store_settings').insert(body).select('*').single();
+      ? await supabase
+          .from('store_settings')
+          .update(sanitizedBody)
+          .eq('id', existing.id)
+          .select('*')
+          .single()
+      : await supabase.from('store_settings').insert(sanitizedBody).select('*').single();
 
     if (error) throw new HttpError(400, error.message);
 
@@ -1052,6 +1070,100 @@ adminRouter.get('/audit-logs', async (_req, res, next) => {
       .limit(100);
     if (error) throw new HttpError(500, error.message);
     res.json({ logs: data ?? [] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.get('/razorpay-readiness', async (_req, res, next) => {
+  try {
+    const supabase = getSupabaseAdmin();
+    const [{ data: settings }, { count: publishedCount }] = await Promise.all([
+      supabase.from('store_settings').select('*').limit(1).maybeSingle(),
+      supabase
+        .from('products')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'published')
+        .gt('price', 0),
+    ]);
+
+    const isPlaceholder = (val?: string | null) =>
+      !val ||
+      !val.trim() ||
+      val.includes('[Your') ||
+      val.endsWith('@example.com');
+
+    const pages = [
+      { key: 'about_us', label: 'About Us', route: '/about-us', publicAccessible: true },
+      { key: 'contact_us', label: 'Contact Us', route: '/contact-us', publicAccessible: true },
+      { key: 'pricing', label: 'Pricing Details', route: '/pricing', publicAccessible: true },
+      {
+        key: 'terms',
+        label: 'Terms & Conditions',
+        route: '/terms-and-conditions',
+        publicAccessible: true,
+      },
+      { key: 'privacy', label: 'Privacy Policy', route: '/privacy-policy', publicAccessible: true },
+      {
+        key: 'refund',
+        label: 'Refund & Cancellation Policy',
+        route: '/refund-policy',
+        publicAccessible: true,
+      },
+      {
+        key: 'delivery',
+        label: 'Digital Product Delivery Policy',
+        route: '/delivery-policy',
+        publicAccessible: true,
+      },
+    ];
+
+    const checks = [
+      {
+        key: 'business_name',
+        label: 'Business / Store Name configured',
+        passed: !isPlaceholder(settings?.business_name),
+        hint: 'Set your real brand or legal business name in Settings (no bracketed placeholder).',
+      },
+      {
+        key: 'contact_email',
+        label: 'Customer Support Email configured',
+        passed: !isPlaceholder(settings?.contact_email),
+        hint: 'Replace example.com with your real support email address.',
+      },
+      {
+        key: 'support_phone',
+        label: 'Contact Phone Number configured',
+        passed: Boolean(settings?.support_phone?.trim()),
+        hint: 'Add a reachable support phone number for Razorpay KYC review.',
+      },
+      {
+        key: 'business_address',
+        label: 'Business / Operating Address configured',
+        passed: Boolean(settings?.business_address?.trim()),
+        hint: 'Add your operating business address in Settings.',
+      },
+      {
+        key: 'website_url',
+        label: 'Website URL configured',
+        passed: Boolean(settings?.website_url?.trim()),
+        hint: 'Set your live storefront URL (e.g. https://yourdomain.com).',
+      },
+      {
+        key: 'published_pricing',
+        label: 'At least one published product with live INR pricing',
+        passed: (publishedCount ?? 0) > 0,
+        hint: 'Configure price, upload files, and publish a product so /pricing displays live INR pricing.',
+      },
+      {
+        key: 'razorpay_key',
+        label: 'Razorpay Public Key ID configured',
+        passed: Boolean(settings?.razorpay_key_id?.trim() || env.RAZORPAY_KEY_ID),
+        hint: 'Add your Razorpay Key ID in Settings or backend environment variables.',
+      },
+    ];
+
+    res.json({ pages, checks });
   } catch (err) {
     next(err);
   }

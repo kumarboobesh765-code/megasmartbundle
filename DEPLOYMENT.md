@@ -7,6 +7,7 @@
    - `supabase/migrations/002_rls_policies.sql`
    - `supabase/migrations/003_storage_setup.sql`
    - `supabase/migrations/004_seed_initial_data.sql`
+   - `supabase/migrations/005_compliance_fields.sql`
 3. Verify in **Storage** that:
    - `product-files` exists and is **Private** (`public = false`).
    - `product-media` exists and is **Public** (`public = true`).

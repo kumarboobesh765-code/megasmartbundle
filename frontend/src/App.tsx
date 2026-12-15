@@ -16,6 +16,7 @@ import { OrderLookupPage } from '@/pages/OrderLookupPage';
 import { PaymentFailedPage } from '@/pages/PaymentFailedPage';
 import { PaymentSuccessPage } from '@/pages/PaymentSuccessPage';
 import { PolicyPage } from '@/pages/PolicyPage';
+import { PricingPage } from '@/pages/PricingPage';
 import { ProductDetailPage } from '@/pages/ProductDetailPage';
 import { ShopPage } from '@/pages/ShopPage';
 
@@ -94,7 +95,10 @@ export function App() {
                           <Route path="/my-downloads" element={<OrderLookupPage />} />
                           <Route path="/order/:secureToken" element={<OrderAccessPage />} />
                           <Route path="/about" element={<AboutPage />} />
+                          <Route path="/about-us" element={<AboutPage />} />
                           <Route path="/contact" element={<ContactPage />} />
+                          <Route path="/contact-us" element={<ContactPage />} />
+                          <Route path="/pricing" element={<PricingPage />} />
                           <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
                           <Route path="/terms-and-conditions" element={<PolicyPage type="terms" />} />
                           <Route path="/refund-policy" element={<PolicyPage type="refund" />} />

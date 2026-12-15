@@ -100,8 +100,13 @@ export interface StoreSettings {
   secondary_color: string;
   accent_color: string;
   background_color: string;
+  business_email?: string | null;
   contact_email: string;
   support_phone: string | null;
+  business_address?: string | null;
+  website_url?: string | null;
+  support_hours?: string | null;
+  support_response_time?: string | null;
   social_links: Record<string, string>;
   razorpay_key_id: string | null;
   email_from_name?: string;
