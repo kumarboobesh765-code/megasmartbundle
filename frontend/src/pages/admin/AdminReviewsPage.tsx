@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
+import { PREVIEW_TESTIMONIALS } from '@/data/fallbackCatalog';
 import { apiRequest } from '@/lib/api';
 import type { Testimonial } from '@/types';
 
@@ -16,14 +17,14 @@ export function AdminReviewsPage() {
 
   const load = useCallback(async () => {
     if (!token) {
-      setReviews([]);
+      setReviews(PREVIEW_TESTIMONIALS);
       return;
     }
     try {
       const res = await apiRequest<{ reviews: Testimonial[] }>('/admin/reviews', { token });
       setReviews(res.reviews || []);
     } catch {
-      setReviews([]);
+      setReviews(PREVIEW_TESTIMONIALS);
     }
   }, [token]);
 

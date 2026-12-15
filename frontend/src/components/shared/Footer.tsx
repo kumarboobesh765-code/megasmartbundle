@@ -175,9 +175,20 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-800 pt-8 text-xs text-slate-500 sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-slate-800 pt-8 text-center text-xs text-slate-500 md:flex-row md:text-left">
           <p>
             © {new Date().getFullYear()} {businessName}. All rights reserved.
+          </p>
+          <p>
+            Website crafted by{' '}
+            <a
+              href="https://www.clixhora.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-amber-400 transition-colors hover:text-amber-300 hover:underline"
+            >
+              Clixhora Digital Marketing Agency
+            </a>
           </p>
           <p>Digital Downloads Only — No physical items are shipped.</p>
         </div>

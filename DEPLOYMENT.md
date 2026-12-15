@@ -8,6 +8,8 @@
    - `supabase/migrations/003_storage_setup.sql`
    - `supabase/migrations/004_seed_initial_data.sql`
    - `supabase/migrations/005_compliance_fields.sql`
+   - `supabase/migrations/006_megasmartbundle_upgrade.sql`
+   - `supabase/migrations/007_thumbnails_reviews_refund.sql`
 3. Verify in **Storage** that:
    - `product-files` exists and is **Private** (`public = false`).
    - `product-media` exists and is **Public** (`public = true`).

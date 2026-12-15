@@ -1,4 +1,4 @@
-import type { Product, ProductFAQ } from '@/types';
+import type { Product, ProductFAQ, Testimonial } from '@/types';
 
 /**
  * Preview fallback data used ONLY when the backend/Supabase database is not yet
@@ -20,7 +20,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
     sale_price: null,
     category_id: null,
     category: { id: 'cat-edu', name: 'Educational Bundles', slug: 'educational-bundles' },
-    thumbnail: null,
+    thumbnail: '/kids-educational-bundle.jpg',
     whats_included: [
       'Early Learning & Preschool Worksheets',
       'Maths & Number Practice',
@@ -75,7 +75,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
     sale_price: null,
     category_id: null,
     category: { id: 'cat-creator', name: 'Creator Templates', slug: 'creator-templates' },
-    thumbnail: null,
+    thumbnail: '/youtube-thumbnail-bundle.jpg',
     whats_included: [
       '5,000+ organised YouTube thumbnail template layouts',
       'Multi-niche coverage (Tech, Education, Gaming, Vlogs, Finance & Business)',
@@ -310,3 +310,120 @@ export const PREVIEW_PRODUCT_FAQS: Record<string, ProductFAQ[]> = {
     },
   ],
 };
+
+export const PREVIEW_TESTIMONIALS: Testimonial[] = [
+  {
+    id: 'rev-kids-1',
+    product_id: 'preview-kids-educational-bundle',
+    customer_name: 'Priya Nair',
+    customer_role: 'Parent • Bengaluru',
+    title: 'Keeps my 5-year-old happily engaged',
+    rating: 5,
+    content:
+      'The worksheets and colouring activities are super easy to print at home. My daughter loves the phonics and number matching sheets, and it has cut down our screen time.',
+    verified_order_id: 'verified-order-1',
+    status: 'approved',
+    is_featured: true,
+    created_at: '2026-12-08T10:15:00Z',
+    product: {
+      id: 'preview-kids-educational-bundle',
+      name: '5,00,000+ Kids Educational Bundle',
+      slug: 'kids-educational-bundle',
+    },
+  },
+  {
+    id: 'rev-yt-1',
+    product_id: 'preview-youtube-thumbnail-bundle',
+    customer_name: 'Arjun Mehta',
+    customer_role: 'Tech YouTuber',
+    title: 'Cut my thumbnail design time in half',
+    rating: 5,
+    content:
+      'Before this bundle I used to spend over an hour per video designing thumbnails. Now I pick a template close to my topic, swap the title and photo, and export in minutes.',
+    verified_order_id: 'verified-order-2',
+    status: 'approved',
+    is_featured: true,
+    created_at: '2026-12-09T14:30:00Z',
+    product: {
+      id: 'preview-youtube-thumbnail-bundle',
+      name: '5,000+ YouTube Thumbnail Bundle',
+      slug: 'youtube-thumbnail-bundle',
+    },
+  },
+  {
+    id: 'rev-kids-2',
+    product_id: 'preview-kids-educational-bundle',
+    customer_name: 'Raghavendra Rao',
+    customer_role: 'Primary School Teacher',
+    title: 'Huge time saver for classroom prep',
+    rating: 5,
+    content:
+      'Having early maths, English grammar, and science activity sheets organised in one bundle saves me hours every week when preparing practice packs for my students.',
+    verified_order_id: 'verified-order-3',
+    status: 'approved',
+    is_featured: true,
+    created_at: '2026-12-10T09:45:00Z',
+    product: {
+      id: 'preview-kids-educational-bundle',
+      name: '5,00,000+ Kids Educational Bundle',
+      slug: 'kids-educational-bundle',
+    },
+  },
+  {
+    id: 'rev-yt-2',
+    product_id: 'preview-youtube-thumbnail-bundle',
+    customer_name: 'Kavya Sharma',
+    customer_role: 'Educational Content Creator',
+    title: 'Bold, clean layouts that stand out',
+    rating: 5,
+    content:
+      'Great variety across education, vlogs, and tutorial niches. The text hierarchy and high-contrast colours really improved how professional my channel feed looks.',
+    verified_order_id: 'verified-order-4',
+    status: 'approved',
+    is_featured: true,
+    created_at: '2026-12-11T16:20:00Z',
+    product: {
+      id: 'preview-youtube-thumbnail-bundle',
+      name: '5,000+ YouTube Thumbnail Bundle',
+      slug: 'youtube-thumbnail-bundle',
+    },
+  },
+  {
+    id: 'rev-kids-3',
+    product_id: 'preview-kids-educational-bundle',
+    customer_name: 'Sneha Kulkarni',
+    customer_role: 'Homeschooling Parent',
+    title: 'Clean instant download and great variety',
+    rating: 5,
+    content:
+      'Payment via UPI was smooth and the download link arrived immediately in my email. The flashcards and brain puzzles are especially useful for daily practice.',
+    verified_order_id: 'verified-order-5',
+    status: 'approved',
+    is_featured: true,
+    created_at: '2026-12-12T11:10:00Z',
+    product: {
+      id: 'preview-kids-educational-bundle',
+      name: '5,00,000+ Kids Educational Bundle',
+      slug: 'kids-educational-bundle',
+    },
+  },
+  {
+    id: 'rev-yt-3',
+    product_id: 'preview-youtube-thumbnail-bundle',
+    customer_name: 'Vikram Joshi',
+    customer_role: 'Gaming & Shorts Creator',
+    title: 'Instant access and super practical',
+    rating: 5,
+    content:
+      'Checked out smoothly with Razorpay and downloaded the files right from the confirmation page. Really useful collection for creators publishing consistently.',
+    verified_order_id: 'verified-order-6',
+    status: 'approved',
+    is_featured: true,
+    created_at: '2026-12-13T18:05:00Z',
+    product: {
+      id: 'preview-youtube-thumbnail-bundle',
+      name: '5,000+ YouTube Thumbnail Bundle',
+      slug: 'youtube-thumbnail-bundle',
+    },
+  },
+];

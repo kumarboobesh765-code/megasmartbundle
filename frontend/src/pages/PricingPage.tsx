@@ -106,7 +106,7 @@ export function PricingPage() {
                           <img
                             src={product.thumbnail}
                             alt={product.name}
-                            className="aspect-[4/3] w-full object-cover"
+                            className="aspect-square w-full object-cover"
                           />
                         ) : (
                           <div className="flex aspect-[4/3] w-full flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-indigo-50 p-6 text-center">

@@ -21,7 +21,7 @@ import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
-import { PREVIEW_PRODUCT_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
+import { PREVIEW_PRODUCT_FAQS, PREVIEW_PRODUCTS, PREVIEW_TESTIMONIALS } from '@/data/fallbackCatalog';
 import { trackProductView } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import {
@@ -88,11 +88,11 @@ export function ProductDetailPage() {
             product: fallback,
             images: [],
             faqs: PREVIEW_PRODUCT_FAQS[fallback.slug] || [],
-            reviews: [],
+            reviews: PREVIEW_TESTIMONIALS.filter((t) => t.product?.slug === fallback.slug),
             filesSummary: [],
             relatedProducts: PREVIEW_PRODUCTS.filter((p) => p.slug !== fallback.slug),
           });
-          setActiveImageUrl(null);
+          setActiveImageUrl(fallback.thumbnail || null);
         } else {
           setError(err instanceof Error ? err.message : 'Product not found');
         }
@@ -238,7 +238,7 @@ export function ProductDetailPage() {
                   <img
                     src={activeImageUrl}
                     alt={product.name}
-                    className="aspect-[4/3] w-full object-cover"
+                    className="aspect-square w-full object-cover"
                   />
                 ) : isYoutube ? (
                   <div className="flex aspect-[4/3] w-full flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-rose-950 p-10 text-center text-white">

@@ -39,7 +39,7 @@ export function ProductCard({
       <Card className="group flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated">
         <Link
           to={`/product/${product.slug}`}
-          className="relative block aspect-[4/3] w-full overflow-hidden bg-slate-100"
+          className="relative block aspect-square w-full overflow-hidden bg-slate-50"
         >
           {product.thumbnail ? (
             <img

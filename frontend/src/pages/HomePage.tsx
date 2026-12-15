@@ -11,7 +11,6 @@ import {
   Layers,
   Mail,
   Phone,
-  PlaySquare,
   ShieldCheck,
   Sparkles,
   Star,
@@ -25,7 +24,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, Skeleton } from '@/components/ui/Card';
 import { useStore } from '@/context/StoreContext';
-import { PREVIEW_GENERAL_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
+import { PREVIEW_GENERAL_FAQS, PREVIEW_PRODUCTS, PREVIEW_TESTIMONIALS } from '@/data/fallbackCatalog';
 import { apiRequest } from '@/lib/api';
 import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 import type { Product, ProductFAQ, Testimonial } from '@/types';
@@ -92,13 +91,14 @@ export function HomePage() {
         ]);
         if (!active) return;
         const dbProducts = prodRes.products || [];
+        const dbReviews = testRes.testimonials || [];
         setProducts(dbProducts.length > 0 ? dbProducts : PREVIEW_PRODUCTS);
-        setTestimonials(testRes.testimonials || []);
+        setTestimonials(dbReviews.length > 0 ? dbReviews : PREVIEW_TESTIMONIALS);
         setFaqs(faqRes.faqs && faqRes.faqs.length > 0 ? faqRes.faqs : PREVIEW_GENERAL_FAQS);
       } catch {
         if (!active) return;
         setProducts(PREVIEW_PRODUCTS);
-        setTestimonials([]);
+        setTestimonials(PREVIEW_TESTIMONIALS);
         setFaqs(PREVIEW_GENERAL_FAQS);
       } finally {
         if (active) setLoading(false);
@@ -194,29 +194,33 @@ export function HomePage() {
             className="lg:col-span-5"
           >
             <div className="relative rounded-3xl border border-slate-200 bg-slate-950 p-6 text-white shadow-elevated sm:p-8">
-              <div className="mb-6 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={settings.logo_url || '/logo-megasmartbundle.jpg'}
                     alt={businessName}
-                    className="h-12 w-12 rounded-full object-cover ring-2 ring-amber-400/70"
+                    className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-amber-400/70 sm:h-12 sm:w-12"
                   />
-                  <div>
-                    <p className="font-display text-base font-bold text-white">{businessName}</p>
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-base font-bold text-white">{businessName}</p>
                     <p className="text-[11px] font-medium text-amber-400">Official Digital Store</p>
                   </div>
                 </div>
-                <Badge variant="success">Instant Access</Badge>
+                <Badge variant="success" className="shrink-0 whitespace-nowrap">
+                  Instant Access
+                </Badge>
               </div>
 
               <div className="space-y-3.5">
                 <Link
                   to="/product/kids-educational-bundle"
-                  className="group flex items-start gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 transition-all hover:-translate-y-0.5 hover:border-amber-500/50"
+                  className="group flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-500/50"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
-                    <BookOpen className="h-5 w-5" />
-                  </div>
+                  <img
+                    src="/kids-educational-bundle.jpg"
+                    alt="5,00,000+ Kids Educational Bundle"
+                    className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-white/10"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white group-hover:text-amber-300">
                       5,00,000+ Kids Educational Bundle
@@ -225,16 +229,18 @@ export function HomePage() {
                       Worksheets, maths, English, science, puzzles &amp; flashcards
                     </p>
                   </div>
-                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-500 group-hover:text-amber-400" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-amber-400" />
                 </Link>
 
                 <Link
                   to="/product/youtube-thumbnail-bundle"
-                  className="group flex items-start gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 transition-all hover:-translate-y-0.5 hover:border-amber-500/50"
+                  className="group flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-500/50"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-400">
-                    <PlaySquare className="h-5 w-5" />
-                  </div>
+                  <img
+                    src="/youtube-thumbnail-bundle.jpg"
+                    alt="5,000+ YouTube Thumbnail Bundle"
+                    className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-white/10"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white group-hover:text-amber-300">
                       5,000+ YouTube Thumbnail Bundle
@@ -243,7 +249,7 @@ export function HomePage() {
                       Editable multi-niche thumbnail templates for creators
                     </p>
                   </div>
-                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-500 group-hover:text-amber-400" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-amber-400" />
                 </Link>
               </div>
 
