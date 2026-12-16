@@ -11,7 +11,7 @@ VALUES (
   'product-files',
   'product-files',
   false,
-  2147483648, -- 2 GB limit per file (configurable in Supabase dashboard / plan limits)
+  NULL, -- Uses your Supabase project tier's maximum file size limit automatically
   ARRAY[
     'application/zip',
     'application/x-zip-compressed',
