@@ -63,7 +63,7 @@ export function PricingPage() {
       <div className="space-y-8">
         <div className="flex items-start gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs text-indigo-950 sm:text-sm">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
-          <span>
+          <span className="min-w-0">
             All prices shown below are fetched directly from our live product catalog in{' '}
             <strong>INR (₹)</strong>. Because every product is delivered digitally,{' '}
             <strong>zero shipping fees</strong> apply.
@@ -97,7 +97,7 @@ export function PricingPage() {
                 <Card key={product.id} className="overflow-hidden p-6 sm:p-8">
                   <div className="grid gap-8 lg:grid-cols-12">
                     {/* Product Image */}
-                    <div className="lg:col-span-4">
+                    <div className="min-w-0 lg:col-span-4">
                       <Link
                         to={`/product/${product.slug}`}
                         className="block overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
@@ -120,7 +120,7 @@ export function PricingPage() {
                     </div>
 
                     {/* Product Info & What's Included */}
-                    <div className="flex flex-col justify-between lg:col-span-5">
+                    <div className="flex min-w-0 flex-col justify-between lg:col-span-4 xl:col-span-5">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           {product.category && <Badge>{product.category.name}</Badge>}
@@ -134,7 +134,7 @@ export function PricingPage() {
                         </div>
 
                         <Link to={`/product/${product.slug}`}>
-                          <h2 className="mt-2.5 font-display text-2xl font-extrabold text-slate-950 hover:text-indigo-700">
+                          <h2 className="mt-2.5 break-words font-display text-2xl font-extrabold text-slate-950 hover:text-indigo-700">
                             {product.name}
                           </h2>
                         </Link>
@@ -156,7 +156,7 @@ export function PricingPage() {
                                   className="flex items-start gap-2 text-xs text-slate-700"
                                 >
                                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                                  <span>{item}</span>
+                                  <span className="min-w-0">{item}</span>
                                 </li>
                               ))}
                             </ul>
@@ -166,40 +166,40 @@ export function PricingPage() {
                     </div>
 
                     {/* Pricing Breakdown & CTA */}
-                    <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 lg:col-span-3">
+                    <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 lg:col-span-4 xl:col-span-3">
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                           Price Breakdown
                         </p>
                         <dl className="mt-3 space-y-2 text-sm">
-                          <div className="flex justify-between">
+                          <div className="flex justify-between gap-2">
                             <dt className="text-slate-600">Original Price</dt>
                             <dd
-                              className={
+                              className={`shrink-0 ${
                                 hasDiscount
                                   ? 'text-slate-400 line-through'
                                   : 'font-semibold text-slate-900'
-                              }
+                              }`}
                             >
                               {formatINR(product.price)}
                             </dd>
                           </div>
 
                           {hasDiscount && (
-                            <div className="flex justify-between text-emerald-700">
+                            <div className="flex justify-between gap-2 text-emerald-700">
                               <dt>Discounted Price</dt>
-                              <dd className="font-bold">{formatINR(product.sale_price)}</dd>
+                              <dd className="shrink-0 font-bold">{formatINR(product.sale_price)}</dd>
                             </div>
                           )}
 
-                          <div className="flex justify-between">
+                          <div className="flex justify-between gap-2">
                             <dt className="text-slate-600">Delivery</dt>
-                            <dd className="font-semibold text-emerald-700">Instant (Free)</dd>
+                            <dd className="shrink-0 font-semibold text-emerald-700">Instant (Free)</dd>
                           </div>
 
-                          <div className="flex justify-between border-t border-slate-200 pt-2.5 text-base font-extrabold text-slate-950">
+                          <div className="flex justify-between gap-2 border-t border-slate-200 pt-2.5 text-base font-extrabold text-slate-950">
                             <dt>Final Payable</dt>
-                            <dd>{formatINR(payablePaise)}</dd>
+                            <dd className="shrink-0">{formatINR(payablePaise)}</dd>
                           </div>
                         </dl>
                       </div>
@@ -210,18 +210,18 @@ export function PricingPage() {
                           disabled={!product.price || product.price <= 0}
                           onClick={() => handleBuyNow(product)}
                         >
-                          <ShoppingBag className="h-4 w-4" />
+                          <ShoppingBag className="h-4 w-4 shrink-0" />
                           {product.cta_label || 'Buy Now'}
                         </Button>
                         <Button variant="outline" size="sm" className="w-full" asChild>
                           <Link to={`/product/${product.slug}`}>
                             View Full Details
-                            <ArrowRight className="h-3.5 w-3.5" />
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                           </Link>
                         </Button>
-                        <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-slate-500">
-                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                          UPI, Cards, Net Banking via Razorpay
+                        <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11px] text-slate-500">
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          <span>UPI, Cards, Net Banking via Razorpay</span>
                         </p>
                       </div>
                     </div>

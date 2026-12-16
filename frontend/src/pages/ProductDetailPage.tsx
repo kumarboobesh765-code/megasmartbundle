@@ -218,7 +218,7 @@ export function ProductDetailPage() {
         jsonLd={jsonLd}
       />
 
-      <div className="pb-24 pt-8 sm:pb-16 sm:pt-12">
+      <div className="pb-28 pt-8 lg:pb-16 sm:pt-12">
         <div className="container-page">
           {/* Breadcrumb */}
           <nav className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
@@ -226,13 +226,13 @@ export function ProductDetailPage() {
             <span>/</span>
             <Link to="/shop" className="hover:text-slate-900">Shop</Link>
             <span>/</span>
-            <span className="truncate text-slate-900">{product.name}</span>
+            <span className="min-w-0 max-w-full break-words text-slate-900 sm:truncate">{product.name}</span>
           </nav>
 
           {/* Main Product Split */}
           <div className="grid gap-10 lg:grid-cols-12">
             {/* Left: Gallery */}
-            <div className="lg:col-span-6">
+            <div className="min-w-0 lg:col-span-6">
               <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
                 {activeImageUrl ? (
                   <img
@@ -304,7 +304,7 @@ export function ProductDetailPage() {
             </div>
 
             {/* Right: Purchase & Summary */}
-            <div className="lg:col-span-6">
+            <div className="min-w-0 lg:col-span-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>Digital Download</Badge>
                 {product.is_best_seller && (
@@ -387,21 +387,21 @@ export function ProductDetailPage() {
 
                 {/* Specs strip */}
                 <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 text-xs sm:grid-cols-3">
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-slate-500">Formats</dt>
-                    <dd className="mt-0.5 font-semibold text-slate-900">
+                    <dd className="mt-0.5 break-words font-semibold text-slate-900">
                       {product.file_formats?.length ? product.file_formats.join(', ') : 'Configured in Admin'}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-slate-500">Total Size</dt>
-                    <dd className="mt-0.5 font-semibold text-slate-900">
+                    <dd className="mt-0.5 break-words font-semibold text-slate-900">
                       {product.file_size_label || 'Configured in Admin'}
                     </dd>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-slate-500">Files Included</dt>
-                    <dd className="mt-0.5 font-semibold text-slate-900">
+                    <dd className="mt-0.5 break-words font-semibold text-slate-900">
                       {product.file_count ?? (filesSummary.length > 0 ? filesSummary.length : 'Configured in Admin')}
                     </dd>
                   </div>
@@ -418,11 +418,11 @@ export function ProductDetailPage() {
           {/* About This Bundle + Specs/Delivery Sidebar */}
           <div className="mt-14 grid gap-10 lg:grid-cols-12 items-start">
             {product.full_description && (
-              <div className="lg:col-span-8">
+              <div className="min-w-0 lg:col-span-8">
                 <RevealSection>
                   <section>
                     <h2 className="font-display text-2xl font-bold text-slate-950">About This Bundle</h2>
-                    <div className="mt-3 whitespace-pre-line text-base leading-relaxed text-slate-600">
+                    <div className="mt-3 whitespace-pre-line break-words text-base leading-relaxed text-slate-600">
                       {product.full_description}
                     </div>
                   </section>
@@ -431,15 +431,15 @@ export function ProductDetailPage() {
             )}
 
             {/* Sidebar: Specifications, Included Files & Delivery Info */}
-            <aside className={`space-y-6 ${product.full_description ? 'lg:col-span-4' : 'lg:col-span-12 grid gap-6 md:grid-cols-3 md:space-y-0'}`}>
+            <aside className={product.full_description ? 'min-w-0 space-y-6 lg:col-span-4' : 'min-w-0 lg:col-span-12 grid gap-6 md:grid-cols-3'}>
               {product.specifications && product.specifications.length > 0 && (
-                <Card className="p-6">
+                <Card className="min-w-0 p-6">
                   <h3 className="text-base font-bold text-slate-950">Specifications</h3>
                   <dl className="mt-4 space-y-3 text-sm">
                     {product.specifications.map((spec, idx) => (
                       <div key={idx} className="flex justify-between gap-4 border-b border-slate-100 pb-2 last:border-0">
-                        <dt className="text-slate-500">{spec.label}</dt>
-                        <dd className="font-semibold text-slate-900 text-right">{spec.value}</dd>
+                        <dt className="min-w-0 break-words text-slate-500">{spec.label}</dt>
+                        <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{spec.value}</dd>
                       </div>
                     ))}
                   </dl>
@@ -447,7 +447,7 @@ export function ProductDetailPage() {
               )}
 
               {filesSummary.length > 0 && (
-                <Card className="p-6">
+                <Card className="min-w-0 p-6">
                   <h3 className="text-base font-bold text-slate-950">Downloadable Files</h3>
                   <p className="mt-1 text-xs text-slate-500">
                     Unlocked immediately after verified payment:
@@ -456,9 +456,9 @@ export function ProductDetailPage() {
                     {filesSummary.map((f) => (
                       <li
                         key={f.id}
-                        className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
                       >
-                        <span className="truncate font-semibold text-slate-800 pr-2">{f.name}</span>
+                        <span className="min-w-0 truncate font-semibold text-slate-800">{f.name}</span>
                         <span className="shrink-0 text-slate-500">
                           {f.file_format} • {formatBytes(f.file_size)}
                         </span>
@@ -492,7 +492,7 @@ export function ProductDetailPage() {
                     {product.whats_included.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>{item}</span>
+                        <span className="min-w-0 break-words">{item}</span>
                       </li>
                     ))}
                   </ul>
@@ -513,7 +513,7 @@ export function ProductDetailPage() {
                         className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700"
                       >
                         <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                        <span>{b}</span>
+                        <span className="min-w-0 break-words">{b}</span>
                       </li>
                     ))}
                   </ul>
@@ -531,7 +531,7 @@ export function ProductDetailPage() {
                     {product.features.map((f, idx) => (
                       <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                        <span>{f}</span>
+                        <span className="min-w-0 break-words">{f}</span>
                       </li>
                     ))}
                   </ul>
@@ -667,12 +667,12 @@ export function ProductDetailPage() {
 
       {/* Mobile Sticky CTA */}
       {product.price && product.price > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md lg:hidden">
-          <div>
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md lg:hidden">
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Instant Download</p>
-            <p className="text-lg font-extrabold text-slate-950">{formatINR(effectivePrice)}</p>
+            <p className="truncate text-lg font-extrabold text-slate-950">{formatINR(effectivePrice)}</p>
           </div>
-          <Button onClick={handleBuyNow}>{product.cta_label || 'Buy Now'}</Button>
+          <Button onClick={handleBuyNow} className="shrink-0">{product.cta_label || 'Buy Now'}</Button>
         </div>
       )}
     </>

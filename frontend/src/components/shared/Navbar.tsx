@@ -45,7 +45,7 @@ export function Navbar() {
     >
       <div className="container-page flex h-16 items-center justify-between gap-3">
         {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-2.5 shrink-0 min-w-0">
+        <Link to="/" className="flex min-w-0 items-center gap-2.5">
           <img
             src={settings.logo_url || '/logo-megasmartbundle.jpg'}
             alt={businessName}
@@ -110,13 +110,10 @@ export function Navbar() {
           <Link to="/contact-us" className="text-sm font-medium text-slate-700 transition-colors hover:text-slate-950">
             Contact
           </Link>
-          <Link to="/admin" className="text-xs font-semibold text-slate-500 transition-colors hover:text-amber-700">
-            Admin
-          </Link>
         </nav>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {searchOpen ? (
             <form onSubmit={handleSearchSubmit} className="hidden items-center gap-1.5 sm:flex">
               <input
@@ -125,7 +122,7 @@ export function Navbar() {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search bundles..."
                 autoFocus
-                className="h-9 w-44 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="h-9 w-36 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 md:w-44"
               />
               <Button type="button" variant="ghost" size="icon" onClick={() => setSearchOpen(false)} aria-label="Close search">
                 <X className="h-4 w-4" />
@@ -178,7 +175,7 @@ export function Navbar() {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 pb-6 pt-4 lg:hidden">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 pb-6 pt-4 lg:hidden">
           <form onSubmit={handleSearchSubmit} className="mb-4 flex gap-2">
             <input
               type="search"
@@ -245,13 +242,6 @@ export function Navbar() {
               className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
             >
               Contact Us
-            </Link>
-            <Link
-              to="/admin"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50"
-            >
-              Admin Dashboard (Preview)
             </Link>
           </div>
         </div>

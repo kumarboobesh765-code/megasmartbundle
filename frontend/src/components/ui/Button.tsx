@@ -17,9 +17,9 @@ const buttonVariants = cva(
         accent: 'bg-[var(--brand-accent,#F59E0B)] text-slate-950 hover:opacity-95',
       },
       size: {
-        sm: 'h-9 px-3.5 text-xs',
-        default: 'h-11 px-5 text-sm',
-        lg: 'h-12 px-7 text-base',
+        sm: 'h-9 px-3 sm:px-3.5 text-xs',
+        default: 'h-11 px-4 sm:px-5 text-sm',
+        lg: 'h-12 px-5 sm:px-7 text-sm sm:text-base',
         icon: 'h-10 w-10',
       },
     },

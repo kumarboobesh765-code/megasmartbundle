@@ -133,17 +133,17 @@ export function AdminOrdersPage() {
 
       {selectedOrder && (
         <Card className="p-6">
-          <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-lg font-bold text-slate-950">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div className="min-w-0">
+              <h2 className="break-all text-lg font-bold text-slate-950">
                 Order {selectedOrder.order.order_number}
               </h2>
-              <p className="text-xs text-slate-500">
-                {selectedOrder.order.customer?.full_name} ({selectedOrder.order.customer?.email}) •{' '}
+              <p className="break-words text-xs text-slate-500">
+                {selectedOrder.order.customer?.full_name} (<span className="break-all">{selectedOrder.order.customer?.email}</span>) •{' '}
                 {selectedOrder.order.customer?.mobile}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 shrink-0">
               {selectedOrder.order.payment_status !== 'paid' && (
                 <Button
                   size="sm"
@@ -168,37 +168,37 @@ export function AdminOrdersPage() {
           )}
 
           <div className="grid gap-6 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <h3 className="text-xs font-bold uppercase text-slate-500">Items &amp; Payment</h3>
               <ul className="mt-2 space-y-1.5 text-sm">
                 {selectedOrder.order.items.map((item) => (
-                  <li key={item.id} className="flex justify-between">
-                    <span>
+                  <li key={item.id} className="flex justify-between gap-2">
+                    <span className="min-w-0 break-words">
                       {item.product_name} (x{item.quantity})
                     </span>
-                    <span className="font-semibold">{formatINR(item.line_total)}</span>
+                    <span className="shrink-0 font-semibold">{formatINR(item.line_total)}</span>
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-600 space-y-1">
-                <p>Razorpay Order: {selectedOrder.order.razorpay_order_id || '—'}</p>
-                <p>
+              <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
+                <p className="break-all">Razorpay Order: {selectedOrder.order.razorpay_order_id || '—'}</p>
+                <p className="break-all">
                   Razorpay Payment:{' '}
                   {selectedOrder.order.payments[0]?.razorpay_payment_id || '—'}
                 </p>
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <h3 className="text-xs font-bold uppercase text-slate-500">Download Activity</h3>
               {selectedOrder.downloadLogs.length > 0 ? (
                 <ul className="mt-2 space-y-1.5 text-xs">
                   {selectedOrder.downloadLogs.map((log) => (
-                    <li key={log.id} className="flex justify-between rounded-lg bg-slate-50 px-3 py-1.5">
-                      <span className="truncate pr-2">
+                    <li key={log.id} className="flex justify-between gap-2 rounded-lg bg-slate-50 px-3 py-1.5">
+                      <span className="min-w-0 truncate">
                         {log.file?.original_filename || 'File'} ({log.status})
                       </span>
-                      <span className="text-slate-500">
+                      <span className="shrink-0 text-slate-500">
                         {new Date(log.downloaded_at).toLocaleString('en-IN')}
                       </span>
                     </li>
@@ -235,16 +235,16 @@ export function AdminOrdersPage() {
               ) : (
                 orders.map((o) => (
                   <tr key={o.id} className="hover:bg-slate-50/70">
-                    <td className="px-6 py-3.5 font-mono text-xs font-bold">{o.order_number}</td>
+                    <td className="whitespace-nowrap px-6 py-3.5 font-mono text-xs font-bold">{o.order_number}</td>
                     <td className="px-6 py-3.5">
                       <p className="font-medium text-slate-900">{o.customer?.full_name || '—'}</p>
-                      <p className="text-xs text-slate-500">{o.customer?.email}</p>
+                      <p className="break-all text-xs text-slate-500">{o.customer?.email}</p>
                     </td>
-                    <td className="px-6 py-3.5 text-xs text-slate-600">
+                    <td className="min-w-[160px] px-6 py-3.5 text-xs text-slate-600">
                       {o.items.map((i) => i.product_name).join(', ')}
                     </td>
-                    <td className="px-6 py-3.5 font-bold">{formatINR(o.total_amount)}</td>
-                    <td className="px-6 py-3.5">
+                    <td className="whitespace-nowrap px-6 py-3.5 font-bold">{formatINR(o.total_amount)}</td>
+                    <td className="whitespace-nowrap px-6 py-3.5">
                       <Badge
                         variant={
                           o.payment_status === 'paid'
@@ -257,7 +257,7 @@ export function AdminOrdersPage() {
                         {o.payment_status}
                       </Badge>
                     </td>
-                    <td className="px-6 py-3.5 text-right">
+                    <td className="whitespace-nowrap px-6 py-3.5 text-right">
                       <Button size="sm" variant="ghost" onClick={() => void viewOrderDetail(o.id)}>
                         <Eye className="h-4 w-4" />
                         Inspect

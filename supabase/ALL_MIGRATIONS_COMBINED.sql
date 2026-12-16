@@ -1,6 +1,6 @@
-﻿-- ==============================================================================
+-- ==============================================================================
 -- 001_initial_schema.sql
--- Digital Products E-Commerce Platform â€” Core PostgreSQL Schema
+-- Digital Products E-Commerce Platform — Core PostgreSQL Schema
 -- Currency: INR (integer paise for exact arithmetic with Razorpay)
 -- ==============================================================================
 
@@ -397,6 +397,8 @@ CREATE TABLE IF NOT EXISTS public.support_messages (
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'replied', 'closed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+
 -- ==============================================================================
 -- 002_rls_policies.sql
 -- Row Level Security Policies
@@ -422,6 +424,21 @@ AS $$
       AND is_active = true
   );
 $$;
+
+-- Explicit schema & table privileges (required when tables are created via SQL Editor)
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL ROUTINES IN SCHEMA public TO service_role;
+GRANT SELECT ON
+  public.store_settings,
+  public.product_categories,
+  public.products,
+  public.product_images,
+  public.testimonials,
+  public.product_faqs
+TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 
 -- Enable RLS on every table
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -577,6 +594,8 @@ CREATE POLICY "Admins update store settings"
   ON public.store_settings FOR UPDATE
   USING (public.is_active_admin())
   WITH CHECK (public.is_active_admin());
+
+
 -- ==============================================================================
 -- 003_storage_setup.sql
 -- Supabase Storage Buckets & Policies
@@ -590,7 +609,7 @@ VALUES (
   'product-files',
   'product-files',
   false,
-  2147483648, -- 2 GB limit per file (configurable in Supabase dashboard / plan limits)
+  NULL, -- Uses your Supabase project tier's maximum file size limit automatically
   ARRAY[
     'application/zip',
     'application/x-zip-compressed',
@@ -656,6 +675,8 @@ CREATE POLICY "Admins manage product media"
   ON storage.objects FOR ALL
   USING (bucket_id = 'product-media' AND public.is_active_admin())
   WITH CHECK (bucket_id = 'product-media' AND public.is_active_admin());
+
+
 -- ==============================================================================
 -- 004_seed_initial_data.sql
 -- Seeds default store settings, initial categories, global FAQs, and the
@@ -753,7 +774,7 @@ SELECT
   'Printable Worksheets, Flashcards, Activities & Learning Resources',
   'Give Your Child a World of Learning!',
   'Make learning fun, creative and engaging with our massive collection of educational resources for kids.',
-  'Make learning fun, creative and engaging with our massive collection of educational resources for kids. Explore an extensive collection of worksheets, activities, puzzles, flashcards, colouring resources and learning materials designed to make everyday learning enjoyable. Notice: This is a 100% digital downloadable product â€” no physical item will be shipped.',
+  'Make learning fun, creative and engaging with our massive collection of educational resources for kids. Explore an extensive collection of worksheets, activities, puzzles, flashcards, colouring resources and learning materials designed to make everyday learning enjoyable. Notice: This is a 100% digital downloadable product — no physical item will be shipped.',
   NULL, -- Admin sets actual price before publishing
   NULL, -- Admin sets optional discounted price
   (SELECT id FROM public.product_categories WHERE slug = 'educational-bundles' LIMIT 1),
@@ -818,6 +839,8 @@ FROM (VALUES
   ('How can I contact support?', 'You can reach us anytime via the Contact page or by emailing our support address listed in the footer with your Order ID.', 7)
 ) AS v(q, a, ord)
 WHERE NOT EXISTS (SELECT 1 FROM public.product_faqs WHERE product_id IS NULL);
+
+
 -- ==============================================================================
 -- 005_compliance_fields.sql
 -- Adds configurable business & Razorpay verification fields to store_settings
@@ -827,8 +850,10 @@ ALTER TABLE public.store_settings
   ADD COLUMN IF NOT EXISTS business_email TEXT,
   ADD COLUMN IF NOT EXISTS business_address TEXT,
   ADD COLUMN IF NOT EXISTS website_url TEXT,
-  ADD COLUMN IF NOT EXISTS support_hours TEXT DEFAULT 'Monday to Saturday, 10:00 AM â€“ 6:00 PM IST',
+  ADD COLUMN IF NOT EXISTS support_hours TEXT DEFAULT 'Monday to Saturday, 10:00 AM – 6:00 PM IST',
   ADD COLUMN IF NOT EXISTS support_response_time TEXT DEFAULT 'Within 24 business hours';
+
+
 -- ==============================================================================
 -- 006_megasmartbundle_upgrade.sql
 -- MegaSmartBundle Brand Config, 2-Product Catalog, Category Visibility Toggle,
@@ -860,7 +885,7 @@ ALTER TABLE public.product_faqs
 UPDATE public.store_settings
 SET
   business_name = 'MegaSmartBundle',
-  tagline = 'Smart Choices â€¢ Bigger Savings',
+  tagline = 'Smart Choices • Bigger Savings',
   logo_url = '/logo-megasmartbundle.jpg',
   favicon_url = '/logo-megasmartbundle.jpg',
   primary_color = '#0F172A',
@@ -872,12 +897,12 @@ SET
   support_phone = '+91 9731359085',
   business_address = 'H No. 9, Bangalore, Karnataka, India',
   website_url = 'https://megasmartbundle.com/',
-  support_hours = '9:00 AM â€“ 10:00 PM',
+  support_hours = '9:00 AM – 10:00 PM',
   support_response_time = 'We aim to respond to your queries as quickly as possible during our working hours.',
   email_from_name = 'MegaSmartBundle',
   show_categories = false,
   about_content = 'MegaSmartBundle offers curated downloadable digital bundles designed to make everyday learning and creative content production easier. Currently featuring our 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle, all products are delivered digitally after payment verification.',
-  seo_default_title = 'MegaSmartBundle â€” Smart Choices, Bigger Savings | Digital Bundles',
+  seo_default_title = 'MegaSmartBundle — Smart Choices, Bigger Savings | Digital Bundles',
   seo_default_description = 'Discover curated digital bundles at MegaSmartBundle, including the 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle with instant digital download.'
 WHERE id IS NOT NULL;
 
@@ -889,7 +914,7 @@ SET
   subtitle = 'Printable Worksheets, Flashcards, Puzzles & Creative Learning Pack',
   headline = 'Give Your Child a World of Creative & Engaging Learning!',
   short_description = 'A comprehensive digital collection of educational worksheets, maths activities, English learning resources, science activities, colouring pages, puzzles, flashcards and creative learning materials.',
-  full_description = 'Make learning fun, creative, and screen-balanced with the 5,00,000+ Kids Educational Bundle from MegaSmartBundle. Designed for home learning and classroom activities, this digital collection brings together printable worksheets, early learning packs, maths and English practice, science exploration, colouring pages, brain games, flashcards, and reward chartsâ€”delivered digitally after verified payment with no physical shipping.',
+  full_description = 'Make learning fun, creative, and screen-balanced with the 5,00,000+ Kids Educational Bundle from MegaSmartBundle. Designed for home learning and classroom activities, this digital collection brings together printable worksheets, early learning packs, maths and English practice, science exploration, colouring pages, brain games, flashcards, and reward charts—delivered digitally after verified payment with no physical shipping.',
   is_featured = true,
   is_best_seller = true,
   cta_label = 'Buy Now',
@@ -928,7 +953,7 @@ SELECT
   'Editable Creator Thumbnail Templates Across Multiple Niches',
   'Design High-Impact YouTube Thumbnails in Minutes',
   'A curated digital collection of 5,000+ YouTube thumbnail templates spanning multiple content niches to help creators save design time and maintain a consistent channel look.',
-  'Speed up your YouTube publishing workflow with the 5,000+ YouTube Thumbnail Bundle from MegaSmartBundle. Built for video creators, educators, vloggers, gamers, tech reviewers, and marketers, this digital bundle provides ready-to-customise thumbnail layouts across popular nichesâ€”delivered digitally right after verified payment with zero physical shipping.',
+  'Speed up your YouTube publishing workflow with the 5,000+ YouTube Thumbnail Bundle from MegaSmartBundle. Built for video creators, educators, vloggers, gamers, tech reviewers, and marketers, this digital bundle provides ready-to-customise thumbnail layouts across popular niches—delivered digitally right after verified payment with zero physical shipping.',
   NULL,
   NULL,
   (SELECT id FROM public.product_categories WHERE slug = 'other-digital-products' LIMIT 1),
@@ -945,7 +970,7 @@ SELECT
     "Reusable across your upcoming YouTube video releases"
   ]'::jsonb,
   '[
-    "100% digital download â€” no physical shipping involved",
+    "100% digital download — no physical shipping involved",
     "Organised by creator niche for quick browsing",
     "Customisable text, colours, and visual elements (supported software configured by admin)"
   ]'::jsonb,
@@ -981,7 +1006,7 @@ VALUES
   (NULL, 'general', 'Can I download my products again?', 'Yes. You can use the Order Access link in your confirmation email or visit the Order Lookup page to verify your email with a one-time code and download again within your order''s download limit.', 6, true),
   (NULL, 'general', 'What if my download link expires?', 'Temporary signed download links expire automatically for security. Revisit your order page and click Download again to generate a fresh link, or request a fresh link via Order Lookup.', 7, true),
   (NULL, 'general', 'What if payment succeeds but download access is missing?', 'Check your spam/promotions folder for the confirmation email, or try Order Lookup with the email used at checkout. If access is still missing, contact megasmartbundle@gmail.com or +91 9731359085 with your payment reference.', 8, true),
-  (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com, call +91 9731359085 during working hours (9:00 AM â€“ 10:00 PM), or submit an enquiry on our Contact Us page.', 9, true);
+  (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com, call +91 9731359085 during working hours (9:00 AM – 10:00 PM), or submit an enquiry on our Contact Us page.', 9, true);
 
 -- Kids Educational Bundle FAQs
 INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
@@ -1012,6 +1037,8 @@ FROM public.products,
 ) AS v(q, a, ord)
 WHERE slug = 'youtube-thumbnail-bundle'
 AND NOT EXISTS (SELECT 1 FROM public.product_faqs pf WHERE pf.product_id = public.products.id);
+
+
 -- ==============================================================================
 -- 007_thumbnails_reviews_refund.sql
 -- Sets product thumbnails, updates no-refund policy for digital products,
@@ -1053,7 +1080,7 @@ SELECT
   'approved',
   true
 FROM (VALUES
-  ('Priya Nair', 'Parent â€¢ Bengaluru', 'Keeps my 5-year-old happily engaged', 5, 'The worksheets and colouring activities are super easy to print at home. My daughter loves the phonics and number matching sheets, and it has cut down our screen time.'),
+  ('Priya Nair', 'Parent • Bengaluru', 'Keeps my 5-year-old happily engaged', 5, 'The worksheets and colouring activities are super easy to print at home. My daughter loves the phonics and number matching sheets, and it has cut down our screen time.'),
   ('Raghavendra Rao', 'Primary School Teacher', 'Huge time saver for classroom prep', 5, 'Having early maths, English grammar, and science activity sheets organised in one bundle saves me hours every week when preparing practice packs for my students.'),
   ('Sneha Kulkarni', 'Homeschooling Parent', 'Clean instant download and great variety', 5, 'Payment via UPI was smooth and the download link arrived immediately in my email. The flashcards and brain puzzles are especially useful for daily practice.')
 ) AS v(customer_name, customer_role, title, rating, content)

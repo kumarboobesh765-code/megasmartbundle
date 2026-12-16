@@ -128,13 +128,13 @@ export function AdminPoliciesPage() {
           return (
             <Card key={item.key} className="p-6 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <h2 className="text-base font-bold text-slate-950">{item.label}</h2>
+                <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                  <h2 className="break-words text-base font-bold text-slate-950">{item.label}</h2>
                   <Badge variant={status === 'published' ? 'success' : 'warning'}>
                     {status === 'published' ? 'Published' : 'Draft (Pending Approval)'}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     size="sm"

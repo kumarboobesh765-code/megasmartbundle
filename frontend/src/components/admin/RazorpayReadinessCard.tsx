@@ -118,11 +118,11 @@ export function RazorpayReadinessCard() {
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
             <ShieldCheck className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="font-display text-lg font-bold text-slate-950">
               Razorpay Website Verification Readiness
             </h2>
@@ -138,7 +138,7 @@ export function RazorpayReadinessCard() {
 
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         {/* Required Public Pages */}
-        <div>
+        <div className="min-w-0">
           <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
             Required Public Compliance Pages (No Login Required)
           </h3>
@@ -146,16 +146,16 @@ export function RazorpayReadinessCard() {
             {data.pages.map((page) => (
               <li
                 key={page.key}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm"
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span className="font-semibold text-slate-900">{page.label}</span>
+                  <span className="break-words font-semibold text-slate-900">{page.label}</span>
                 </div>
                 <Link
                   to={page.route}
                   target="_blank"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
                 >
                   {page.route}
                   <ExternalLink className="h-3 w-3" />
@@ -166,7 +166,7 @@ export function RazorpayReadinessCard() {
         </div>
 
         {/* Business Details Checklist */}
-        <div>
+        <div className="min-w-0">
           <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
             Business &amp; Pricing Readiness
           </h3>
@@ -186,7 +186,7 @@ export function RazorpayReadinessCard() {
                   ) : (
                     <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
                   )}
-                  <span>{check.label}</span>
+                  <span className="min-w-0 break-words">{check.label}</span>
                 </div>
                 {!check.passed && <p className="mt-1 pl-6 text-[11px] text-amber-800">{check.hint}</p>}
               </li>

@@ -100,14 +100,14 @@ export function AdminSettingsPage() {
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="font-display text-2xl font-extrabold text-slate-950">Store Settings</h1>
           <p className="text-sm text-slate-500">
             Configure branding, colors, delivery rules, policies, and analytics IDs.
           </p>
         </div>
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving} className="shrink-0">
           <Save className="h-4 w-4" />
           {saving ? 'Saving...' : 'Save Settings'}
         </Button>
@@ -141,8 +141,9 @@ export function AdminSettingsPage() {
                 placeholder="Logo URL"
                 value={form.logo_url || ''}
                 onChange={(e) => setForm({ ...form, logo_url: e.target.value })}
+                className="min-w-0 flex-1"
               />
-              <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50">
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50">
                 <Upload className="h-3.5 w-3.5" />
                 Upload
                 <input
@@ -164,8 +165,9 @@ export function AdminSettingsPage() {
                 placeholder="Favicon URL"
                 value={form.favicon_url || ''}
                 onChange={(e) => setForm({ ...form, favicon_url: e.target.value })}
+                className="min-w-0 flex-1"
               />
-              <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50">
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50">
                 <Upload className="h-3.5 w-3.5" />
                 Upload
                 <input
@@ -182,25 +184,26 @@ export function AdminSettingsPage() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { key: 'primary_color' as const, label: 'Primary Color' },
             { key: 'secondary_color' as const, label: 'Accent CTA Color' },
             { key: 'accent_color' as const, label: 'Highlight Color' },
             { key: 'background_color' as const, label: 'Background Color' },
           ].map((c) => (
-            <div key={c.key}>
+            <div key={c.key} className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-slate-700">{c.label}</label>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
                   value={form[c.key]}
                   onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
-                  className="h-10 w-12 rounded-lg border border-slate-200"
+                  className="h-10 w-12 shrink-0 rounded-lg border border-slate-200"
                 />
                 <Input
                   value={form[c.key]}
                   onChange={(e) => setForm({ ...form, [c.key]: e.target.value })}
+                  className="min-w-0"
                 />
               </div>
             </div>
@@ -345,9 +348,9 @@ export function AdminSettingsPage() {
             type="checkbox"
             checked={Boolean(form.show_categories)}
             onChange={(e) => setForm({ ...form, show_categories: e.target.checked })}
-            className="mt-1 h-4 w-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+            className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
           />
-          <span>
+          <span className="min-w-0 break-words">
             <strong className="block text-slate-900">
               Show Categories in Header Navigation, Homepage &amp; Shop Filters
             </strong>

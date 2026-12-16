@@ -119,8 +119,8 @@ export function OrderLookupPage() {
             )}
             <form onSubmit={handleVerifyOtp} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  6-Digit Verification Code sent to {email}
+                <label className="mb-1.5 block break-words text-xs font-semibold text-slate-700">
+                  6-Digit Verification Code sent to <span className="break-all">{email}</span>
                 </label>
                 <Input
                   required
@@ -152,8 +152,8 @@ export function OrderLookupPage() {
           <div className="space-y-4">
             {orders.length === 0 ? (
               <Card className="p-8 text-center">
-                <p className="text-sm text-slate-600">
-                  No completed paid orders were found for <strong>{email}</strong>.
+                <p className="break-words text-sm text-slate-600">
+                  No completed paid orders were found for <strong className="break-all">{email}</strong>.
                 </p>
                 <Button className="mt-4" variant="outline" onClick={() => setStep('email')}>
                   Try Another Email
@@ -162,8 +162,8 @@ export function OrderLookupPage() {
             ) : (
               orders.map((ord) => (
                 <Card key={ord.id} className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-sm font-bold text-slate-950">{ord.order_number}</p>
+                  <div className="min-w-0">
+                    <p className="break-all text-sm font-bold text-slate-950">{ord.order_number}</p>
                     <p className="mt-0.5 text-xs text-slate-500">
                       {new Date(ord.created_at).toLocaleDateString('en-IN', {
                         day: 'numeric',
@@ -172,11 +172,11 @@ export function OrderLookupPage() {
                       })}{' '}
                       • {formatINR(ord.total_amount)}
                     </p>
-                    <p className="mt-1.5 text-xs font-medium text-slate-700">
+                    <p className="mt-1.5 break-words text-xs font-medium text-slate-700">
                       {ord.items.map((i) => i.product_name).join(', ')}
                     </p>
                   </div>
-                  <Button asChild size="sm">
+                  <Button asChild size="sm" className="shrink-0">
                     <Link to={`/order/${ord.accessToken}`}>
                       Open Downloads
                       <ArrowRight className="h-3.5 w-3.5" />

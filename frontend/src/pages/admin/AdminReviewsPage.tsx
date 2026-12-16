@@ -111,10 +111,10 @@ export function AdminReviewsPage() {
 
       <div className="space-y-4">
         {reviews.map((r) => (
-          <Card key={r.id} className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="space-y-1">
+          <Card key={r.id} className="flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-slate-900">{r.customer_name}</span>
+                <span className="break-words font-bold text-slate-900">{r.customer_name}</span>
                 {r.customer_role && <span className="text-xs text-slate-500">• {r.customer_role}</span>}
                 {r.verified_order_id && <Badge variant="success">Verified Purchase</Badge>}
                 <Badge
@@ -133,11 +133,11 @@ export function AdminReviewsPage() {
               <p className="text-xs text-slate-500">
                 {r.rating}/5 stars {r.product?.name ? `• ${r.product.name}` : '• Store Review'}
               </p>
-              {r.title && <p className="text-sm font-semibold text-slate-900">{r.title}</p>}
-              <p className="text-sm text-slate-700">{r.content}</p>
+              {r.title && <p className="break-words text-sm font-semibold text-slate-900">{r.title}</p>}
+              <p className="break-words text-sm text-slate-700">{r.content}</p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
               <Button
                 size="sm"
                 variant="outline"

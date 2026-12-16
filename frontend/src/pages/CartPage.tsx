@@ -30,14 +30,14 @@ export function CartPage() {
           </div>
         ) : (
           <div className="mt-8 grid gap-8 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-8">
+            <div className="min-w-0 space-y-4 lg:col-span-8">
               {items.map(({ product, quantity }) => {
                 const effective = getEffectivePrice(product.price, product.sale_price);
                 return (
                   <Card key={product.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
                     <Link
                       to={`/product/${product.slug}`}
-                      className="h-24 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-100"
+                      className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-24 sm:w-32"
                     >
                       {product.thumbnail ? (
                         <img
@@ -55,7 +55,7 @@ export function CartPage() {
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/product/${product.slug}`}
-                        className="font-bold text-slate-900 hover:text-indigo-600"
+                        className="break-words font-bold text-slate-900 hover:text-indigo-600"
                       >
                         {product.name}
                       </Link>
@@ -72,7 +72,7 @@ export function CartPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
                       {product.allow_multiple_quantity ? (
                         <div className="flex items-center rounded-xl border border-slate-200">
                           <button
@@ -114,7 +114,7 @@ export function CartPage() {
               })}
             </div>
 
-            <div className="lg:col-span-4">
+            <div className="min-w-0 lg:col-span-4">
               <Card className="p-6">
                 <h2 className="text-lg font-bold text-slate-950">Order Summary</h2>
                 <dl className="mt-4 space-y-3 text-sm">

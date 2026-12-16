@@ -20,7 +20,7 @@ function SectionList({ sections }: { sections: PolicySection[] }) {
           <h2 className="font-display text-lg font-bold text-slate-950 sm:text-xl">
             {idx + 1}. {section.title}
           </h2>
-          <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-700">
+          <div className="mt-3 space-y-3 break-words text-sm leading-relaxed text-slate-700">
             {section.body}
           </div>
         </Card>
@@ -45,14 +45,14 @@ export function PolicyPage({ type }: { type: PolicyType }) {
       {supportEmail && (
         <p>
           Support Email:{' '}
-          <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">
+          <a href={`mailto:${supportEmail}`} className="break-all font-semibold text-indigo-600 hover:underline">
             {supportEmail}
           </a>
         </p>
       )}
       {settings.support_phone && <p>Phone: {settings.support_phone}</p>}
       {settings.business_address && (
-        <p className="whitespace-pre-line">Address: {settings.business_address}</p>
+        <p className="whitespace-pre-line break-words">Address: {settings.business_address}</p>
       )}
       <p>
         Enquiry Page:{' '}

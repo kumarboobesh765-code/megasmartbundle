@@ -19,7 +19,7 @@ export function PaymentFailedPage() {
           <h1 className="font-display text-2xl font-extrabold text-slate-950">
             Payment Not Completed
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          <p className="mt-2 break-words text-sm leading-relaxed text-slate-600">
             {reason || 'Your payment was cancelled or could not be verified. No digital files were charged or unlocked.'}
           </p>
           <p className="mt-3 text-xs text-slate-500">

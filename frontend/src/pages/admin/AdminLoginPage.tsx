@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Lock, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { SeoHead } from '@/components/shared/SeoHead';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -38,19 +38,23 @@ export function AdminLoginPage() {
       <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12">
         <Card className="w-full max-w-md p-8">
           <div className="mb-6 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
-              <Lock className="h-5 w-5" />
-            </div>
-            <h1 className="font-display text-2xl font-extrabold text-slate-950">Admin Console</h1>
+            <img
+              src="/logo-megasmartbundle.jpg"
+              alt="MegaSmartBundle"
+              className="mx-auto mb-3 h-14 w-14 rounded-full object-cover ring-2 ring-amber-400/70"
+            />
+            <h1 className="font-display text-2xl font-extrabold text-slate-950">
+              MegaSmartBundle Admin
+            </h1>
             <p className="mt-1 text-xs text-slate-500">
-              Sign in with an authorized administrator Supabase account.
+              Sign in with your authorized administrator Supabase account.
             </p>
           </div>
 
           {!isSupabaseClientConfigured() && (
             <div className="mb-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
+              <span className="min-w-0 break-words">
                 Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in{' '}
                 <code>frontend/.env</code> to enable admin authentication.
               </span>
@@ -58,8 +62,8 @@ export function AdminLoginPage() {
           )}
 
           {user && !adminProfile && !loading && (
-            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-              Signed in as <strong>{user.email}</strong>, but this account is not listed as an active administrator in <code>admin_users</code>.
+            <div className="mb-5 break-words rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              Signed in as <strong className="break-all">{user.email}</strong>, but this account is not listed as an active administrator in <code>admin_users</code>.
             </div>
           )}
 

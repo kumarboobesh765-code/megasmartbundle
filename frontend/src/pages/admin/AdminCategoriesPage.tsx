@@ -169,42 +169,44 @@ export function AdminCategoriesPage() {
       </Card>
 
       <Card className="overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-            <tr>
-              <th className="px-6 py-3">Category</th>
-              <th className="px-6 py-3">Slug</th>
-              <th className="px-6 py-3">Status</th>
-              <th className="px-6 py-3 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {categories.map((c) => (
-              <tr key={c.id}>
-                <td className="px-6 py-3.5 font-semibold text-slate-900">{c.name}</td>
-                <td className="px-6 py-3.5 text-xs text-slate-500">{c.slug}</td>
-                <td className="px-6 py-3.5">
-                  <Badge variant={c.is_active ? 'success' : 'secondary'}>
-                    {c.is_active ? 'Active' : 'Hidden'}
-                  </Badge>
-                </td>
-                <td className="px-6 py-3.5 text-right space-x-1">
-                  <Button size="icon" variant="ghost" onClick={() => startEdit(c)}>
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="text-red-600"
-                    onClick={() => void handleDelete(c.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+              <tr>
+                <th className="whitespace-nowrap px-6 py-3">Category</th>
+                <th className="whitespace-nowrap px-6 py-3">Slug</th>
+                <th className="whitespace-nowrap px-6 py-3">Status</th>
+                <th className="whitespace-nowrap px-6 py-3 text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {categories.map((c) => (
+                <tr key={c.id}>
+                  <td className="whitespace-nowrap px-6 py-3.5 font-semibold text-slate-900">{c.name}</td>
+                  <td className="whitespace-nowrap px-6 py-3.5 text-xs text-slate-500">{c.slug}</td>
+                  <td className="whitespace-nowrap px-6 py-3.5">
+                    <Badge variant={c.is_active ? 'success' : 'secondary'}>
+                      {c.is_active ? 'Active' : 'Hidden'}
+                    </Badge>
+                  </td>
+                  <td className="whitespace-nowrap px-6 py-3.5 text-right space-x-1">
+                    <Button size="icon" variant="ghost" onClick={() => startEdit(c)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="text-red-600"
+                      onClick={() => void handleDelete(c.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </div>
   );

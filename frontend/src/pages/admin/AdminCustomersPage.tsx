@@ -61,12 +61,12 @@ export function AdminCustomersPage() {
               ) : (
                 customers.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/70">
-                    <td className="px-6 py-3.5 font-semibold text-slate-900">{c.full_name}</td>
-                    <td className="px-6 py-3.5 text-slate-600">{c.email}</td>
-                    <td className="px-6 py-3.5 text-slate-600">{c.mobile}</td>
-                    <td className="px-6 py-3.5">{c.order_count}</td>
-                    <td className="px-6 py-3.5 font-bold">{formatINR(c.total_spent_paise)}</td>
-                    <td className="px-6 py-3.5 text-xs text-slate-500">
+                    <td className="whitespace-nowrap px-6 py-3.5 font-semibold text-slate-900">{c.full_name}</td>
+                    <td className="break-all px-6 py-3.5 text-slate-600">{c.email}</td>
+                    <td className="whitespace-nowrap px-6 py-3.5 text-slate-600">{c.mobile}</td>
+                    <td className="whitespace-nowrap px-6 py-3.5">{c.order_count}</td>
+                    <td className="whitespace-nowrap px-6 py-3.5 font-bold">{formatINR(c.total_spent_paise)}</td>
+                    <td className="whitespace-nowrap px-6 py-3.5 text-xs text-slate-500">
                       {c.last_purchase_at
                         ? new Date(c.last_purchase_at).toLocaleDateString('en-IN')
                         : '—'}

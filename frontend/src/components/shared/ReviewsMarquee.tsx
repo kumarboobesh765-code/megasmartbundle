@@ -20,14 +20,14 @@ function ReviewCard({ review }: { review: Testimonial }) {
         </div>
 
         {review.title && (
-          <h3 className="mb-1.5 text-sm font-bold text-slate-950">{review.title}</h3>
+          <h3 className="mb-1.5 break-words text-sm font-bold text-slate-950">{review.title}</h3>
         )}
-        <p className="text-sm leading-relaxed text-slate-700">“{review.content}”</p>
+        <p className="break-words text-sm leading-relaxed text-slate-700">“{review.content}”</p>
       </div>
 
       <div className="mt-5 border-t border-slate-100 pt-4 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-bold text-slate-900">{review.customer_name}</p>
+          <p className="min-w-0 truncate font-bold text-slate-900">{review.customer_name}</p>
           {review.customer_role && (
             <span className="truncate text-[11px] text-slate-500">{review.customer_role}</span>
           )}
