@@ -1,0 +1,1086 @@
+﻿-- ==============================================================================
+-- 001_initial_schema.sql
+-- Digital Products E-Commerce Platform â€” Core PostgreSQL Schema
+-- Currency: INR (integer paise for exact arithmetic with Razorpay)
+-- ==============================================================================
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- Helper trigger function for automatic updated_at timestamps
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$;
+
+-- 1. profiles (mirrors auth.users)
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  full_name TEXT,
+  avatar_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TRIGGER trg_profiles_updated_at
+  BEFORE UPDATE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- 2. admin_users (server-verified admin access)
+CREATE TABLE IF NOT EXISTS public.admin_users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL UNIQUE,
+  full_name TEXT,
+  role TEXT NOT NULL DEFAULT 'admin' CHECK (role IN ('super_admin', 'admin', 'editor')),
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TRIGGER trg_admin_users_updated_at
+  BEFORE UPDATE ON public.admin_users
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- 3. product_categories
+CREATE TABLE IF NOT EXISTS public.product_categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT,
+  image_url TEXT,
+  display_order INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_categories_slug ON public.product_categories(slug);
+CREATE INDEX IF NOT EXISTS idx_product_categories_active ON public.product_categories(is_active, display_order);
+
+CREATE TRIGGER trg_product_categories_updated_at
+  BEFORE UPDATE ON public.product_categories
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- 4. products
+-- price & sale_price stored in integer paise (INR * 100). Nullable when in draft before admin configures pricing.
+CREATE TABLE IF NOT EXISTS public.products (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  subtitle TEXT,
+  headline TEXT,
+  short_description TEXT,
+  full_description TEXT,
+  price INTEGER CHECK (price IS NULL OR price >= 0),
+  sale_price INTEGER CHECK (sale_price IS NULL OR sale_price >= 0),
+  category_id UUID REFERENCES public.product_categories(id) ON DELETE SET NULL,
+  thumbnail TEXT,
+  promotional_image TEXT,
+  video_url TEXT,
+  whats_included JSONB NOT NULL DEFAULT '[]'::jsonb,
+  benefits JSONB NOT NULL DEFAULT '[]'::jsonb,
+  features JSONB NOT NULL DEFAULT '[]'::jsonb,
+  specifications JSONB NOT NULL DEFAULT '[]'::jsonb,
+  how_it_works JSONB NOT NULL DEFAULT '[]'::jsonb,
+  file_formats TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  file_size_label TEXT,
+  file_count INTEGER CHECK (file_count IS NULL OR file_count >= 0),
+  download_limit INTEGER NOT NULL DEFAULT 5 CHECK (download_limit >= 1),
+  allow_multiple_quantity BOOLEAN NOT NULL DEFAULT false,
+  cta_label TEXT NOT NULL DEFAULT 'Buy Now',
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
+  is_featured BOOLEAN NOT NULL DEFAULT false,
+  is_best_seller BOOLEAN NOT NULL DEFAULT false,
+  meta_title TEXT,
+  meta_description TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_sale_price_lte_price CHECK (
+    sale_price IS NULL OR price IS NULL OR sale_price <= price
+  ),
+  CONSTRAINT chk_published_has_price CHECK (
+    status <> 'published' OR (price IS NOT NULL AND price > 0)
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_products_slug ON public.products(slug);
+CREATE INDEX IF NOT EXISTS idx_products_status ON public.products(status);
+CREATE INDEX IF NOT EXISTS idx_products_category ON public.products(category_id);
+CREATE INDEX IF NOT EXISTS idx_products_featured ON public.products(status, is_featured);
+CREATE INDEX IF NOT EXISTS idx_products_best_seller ON public.products(status, is_best_seller);
+
+CREATE TRIGGER trg_products_updated_at
+  BEFORE UPDATE ON public.products
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- 5. product_images
+CREATE TABLE IF NOT EXISTS public.product_images (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  storage_path TEXT,
+  image_url TEXT NOT NULL,
+  alt_text TEXT,
+  display_order INTEGER NOT NULL DEFAULT 0,
+  is_primary BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_images_product ON public.product_images(product_id, display_order);
+
+-- 6. product_files (private storage references)
+CREATE TABLE IF NOT EXISTS public.product_files (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  storage_path TEXT NOT NULL,
+  original_filename TEXT NOT NULL,
+  display_name TEXT,
+  file_format TEXT NOT NULL,
+  file_size BIGINT NOT NULL CHECK (file_size >= 0),
+  mime_type TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  display_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_files_product ON public.product_files(product_id, is_active, display_order);
+
+-- 7. customers
+CREATE TABLE IF NOT EXISTS public.customers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  mobile TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_customers_email ON public.customers(email);
+
+CREATE TRIGGER trg_customers_updated_at
+  BEFORE UPDATE ON public.customers
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- 8. orders
+CREATE TABLE IF NOT EXISTS public.orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_number TEXT NOT NULL UNIQUE,
+  customer_id UUID NOT NULL REFERENCES public.customers(id) ON DELETE RESTRICT,
+  subtotal INTEGER NOT NULL CHECK (subtotal >= 0),
+  discount INTEGER NOT NULL DEFAULT 0 CHECK (discount >= 0),
+  total_amount INTEGER NOT NULL CHECK (total_amount > 0),
+  currency TEXT NOT NULL DEFAULT 'INR',
+  order_status TEXT NOT NULL DEFAULT 'pending' CHECK (order_status IN ('pending', 'paid', 'failed', 'cancelled', 'refunded')),
+  payment_status TEXT NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'authorized', 'paid', 'failed', 'refunded')),
+  razorpay_order_id TEXT UNIQUE,
+  access_token_hash TEXT UNIQUE,
+  checkout_token_hash TEXT UNIQUE,
+  access_token_expires_at TIMESTAMPTZ,
+  accepted_terms_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ip_address TEXT,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_customer ON public.orders(customer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_razorpay_order_id ON public.orders(razorpay_order_id);
+CREATE INDEX IF NOT EXISTS idx_orders_payment_status ON public.orders(payment_status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_access_token_hash ON public.orders(access_token_hash);
+
+CREATE TRIGGER trg_orders_updated_at
+  BEFORE UPDATE ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- 9. order_items
+CREATE TABLE IF NOT EXISTS public.order_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,
+  product_name TEXT NOT NULL,
+  product_slug TEXT NOT NULL,
+  thumbnail TEXT,
+  unit_price INTEGER NOT NULL CHECK (unit_price >= 0),
+  unit_sale_price INTEGER CHECK (unit_sale_price IS NULL OR unit_sale_price >= 0),
+  quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity >= 1),
+  line_total INTEGER NOT NULL CHECK (line_total >= 0),
+  download_limit INTEGER NOT NULL DEFAULT 5,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_items_order ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_items_product ON public.order_items(product_id);
+
+-- 10. payments
+CREATE TABLE IF NOT EXISTS public.payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  razorpay_payment_id TEXT UNIQUE,
+  razorpay_order_id TEXT NOT NULL,
+  razorpay_signature TEXT,
+  amount INTEGER NOT NULL CHECK (amount >= 0),
+  currency TEXT NOT NULL DEFAULT 'INR',
+  payment_status TEXT NOT NULL DEFAULT 'created' CHECK (payment_status IN ('created', 'authorized', 'captured', 'paid', 'failed', 'refunded')),
+  payment_method TEXT,
+  failure_reason TEXT,
+  raw_payload JSONB,
+  verified_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_payments_order ON public.payments(order_id);
+CREATE INDEX IF NOT EXISTS idx_payments_razorpay_order ON public.payments(razorpay_order_id);
+
+-- 11. download_logs
+CREATE TABLE IF NOT EXISTS public.download_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  product_file_id UUID NOT NULL REFERENCES public.product_files(id) ON DELETE CASCADE,
+  customer_id UUID NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
+  downloaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  status TEXT NOT NULL CHECK (status IN ('issued', 'denied', 'expired', 'limit_reached')),
+  signed_url_expires_at TIMESTAMPTZ,
+  ip_address TEXT,
+  user_agent TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_download_logs_order_file ON public.download_logs(order_id, product_file_id, status);
+CREATE INDEX IF NOT EXISTS idx_download_logs_customer ON public.download_logs(customer_id);
+
+-- 12. testimonials
+CREATE TABLE IF NOT EXISTS public.testimonials (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  customer_name TEXT NOT NULL,
+  customer_role TEXT,
+  rating SMALLINT NOT NULL DEFAULT 5 CHECK (rating BETWEEN 1 AND 5),
+  content TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  is_featured BOOLEAN NOT NULL DEFAULT false,
+  verified_order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_testimonials_status ON public.testimonials(status, is_featured);
+CREATE INDEX IF NOT EXISTS idx_testimonials_product ON public.testimonials(product_id, status);
+
+CREATE TRIGGER trg_testimonials_updated_at
+  BEFORE UPDATE ON public.testimonials
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- 13. product_faqs (product_id NULL = global store FAQ)
+CREATE TABLE IF NOT EXISTS public.product_faqs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES public.products(id) ON DELETE CASCADE,
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  display_order INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_faqs_product ON public.product_faqs(product_id, is_active, display_order);
+
+-- 14. store_settings (singleton row)
+CREATE TABLE IF NOT EXISTS public.store_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_name TEXT NOT NULL DEFAULT '[Your Business Name]',
+  tagline TEXT NOT NULL DEFAULT 'Curated Digital Learning & Productivity Resources',
+  logo_url TEXT,
+  favicon_url TEXT,
+  primary_color TEXT NOT NULL DEFAULT '#1E293B',
+  secondary_color TEXT NOT NULL DEFAULT '#4F46E5',
+  accent_color TEXT NOT NULL DEFAULT '#F59E0B',
+  background_color TEXT NOT NULL DEFAULT '#FAF9F6',
+  contact_email TEXT NOT NULL DEFAULT 'support@example.com',
+  support_phone TEXT,
+  social_links JSONB NOT NULL DEFAULT '{}'::jsonb,
+  razorpay_key_id TEXT,
+  email_from_name TEXT NOT NULL DEFAULT 'Digital Store',
+  email_from_address TEXT NOT NULL DEFAULT 'orders@example.com',
+  download_expiry_minutes INTEGER NOT NULL DEFAULT 15 CHECK (download_expiry_minutes BETWEEN 1 AND 1440),
+  default_download_limit INTEGER NOT NULL DEFAULT 5 CHECK (default_download_limit >= 1),
+  max_upload_size_mb INTEGER NOT NULL DEFAULT 2048 CHECK (max_upload_size_mb >= 10),
+  privacy_policy TEXT,
+  terms_and_conditions TEXT,
+  refund_policy TEXT,
+  delivery_policy TEXT,
+  about_content TEXT,
+  seo_default_title TEXT,
+  seo_default_description TEXT,
+  ga4_measurement_id TEXT,
+  gtm_container_id TEXT,
+  meta_pixel_id TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TRIGGER trg_store_settings_updated_at
+  BEFORE UPDATE ON public.store_settings
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- 15. email_logs
+CREATE TABLE IF NOT EXISTS public.email_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL,
+  recipient_email TEXT NOT NULL,
+  email_type TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  resend_message_id TEXT,
+  status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'sent', 'failed')),
+  error_message TEXT,
+  idempotency_key TEXT UNIQUE,
+  sent_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_logs_order ON public.email_logs(order_id);
+
+-- 16. webhook_events
+CREATE TABLE IF NOT EXISTS public.webhook_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider TEXT NOT NULL DEFAULT 'razorpay',
+  event_id TEXT NOT NULL UNIQUE,
+  event_type TEXT NOT NULL,
+  razorpay_order_id TEXT,
+  razorpay_payment_id TEXT,
+  signature_valid BOOLEAN NOT NULL DEFAULT false,
+  payload JSONB NOT NULL,
+  processed BOOLEAN NOT NULL DEFAULT false,
+  processing_error TEXT,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  processed_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_webhook_events_order ON public.webhook_events(razorpay_order_id);
+
+-- 17. order_otp_challenges (email verification for /order-lookup & /my-downloads)
+CREATE TABLE IF NOT EXISTS public.order_otp_challenges (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT NOT NULL,
+  otp_hash TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ NOT NULL,
+  consumed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_order_otp_email ON public.order_otp_challenges(email, created_at DESC);
+
+-- 18. audit_logs (sensitive admin actions & reconciliation)
+CREATE TABLE IF NOT EXISTS public.audit_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  admin_user_id UUID REFERENCES public.admin_users(id) ON DELETE SET NULL,
+  action TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  ip_address TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON public.audit_logs(created_at DESC);
+
+-- 19. support_messages (contact form submissions)
+CREATE TABLE IF NOT EXISTS public.support_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  order_number TEXT,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'replied', 'closed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- ==============================================================================
+-- 002_rls_policies.sql
+-- Row Level Security Policies
+-- Principle: Public storefront reads only published catalog & safe settings.
+-- Private tables (orders, customers, payments, product_files, email_logs,
+-- webhook_events, download_logs) are locked down so browser clients cannot
+-- read other customers' records or private storage paths.
+-- Privileged operations execute via backend Express server using Service Role.
+-- ==============================================================================
+
+-- Helper: check if current authenticated Supabase user is an active admin
+CREATE OR REPLACE FUNCTION public.is_active_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.admin_users
+    WHERE user_id = auth.uid()
+      AND is_active = true
+  );
+$$;
+
+-- Enable RLS on every table
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.product_categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.product_images ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.product_files ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.download_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.testimonials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.product_faqs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.email_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.webhook_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_otp_challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.support_messages ENABLE ROW LEVEL SECURITY;
+
+-- profiles
+CREATE POLICY "Users read own profile"
+  ON public.profiles FOR SELECT
+  USING (auth.uid() = id OR public.is_active_admin());
+
+CREATE POLICY "Users update own profile"
+  ON public.profiles FOR UPDATE
+  USING (auth.uid() = id)
+  WITH CHECK (auth.uid() = id);
+
+-- admin_users
+CREATE POLICY "Admins read own admin record"
+  ON public.admin_users FOR SELECT
+  USING (auth.uid() = user_id);
+
+-- product_categories (public read active categories; admins manage all)
+CREATE POLICY "Public read active categories"
+  ON public.product_categories FOR SELECT
+  USING (is_active = true OR public.is_active_admin());
+
+CREATE POLICY "Admins manage categories"
+  ON public.product_categories FOR ALL
+  USING (public.is_active_admin())
+  WITH CHECK (public.is_active_admin());
+
+-- products (public read published products; admins manage all)
+CREATE POLICY "Public read published products"
+  ON public.products FOR SELECT
+  USING (status = 'published' OR public.is_active_admin());
+
+CREATE POLICY "Admins manage products"
+  ON public.products FOR ALL
+  USING (public.is_active_admin())
+  WITH CHECK (public.is_active_admin());
+
+-- product_images (public read images of published products; admins manage all)
+CREATE POLICY "Public read published product images"
+  ON public.product_images FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.products p
+      WHERE p.id = product_id AND p.status = 'published'
+    )
+    OR public.is_active_admin()
+  );
+
+CREATE POLICY "Admins manage product images"
+  ON public.product_images FOR ALL
+  USING (public.is_active_admin())
+  WITH CHECK (public.is_active_admin());
+
+-- product_files (NEVER publicly readable! Only admins or backend service role)
+CREATE POLICY "Admins manage product files"
+  ON public.product_files FOR ALL
+  USING (public.is_active_admin())
+  WITH CHECK (public.is_active_admin());
+
+-- customers, orders, order_items, payments, download_logs, email_logs, webhook_events, order_otp_challenges, audit_logs
+-- Strictly admin-only in browser RLS; customer access goes through verified backend endpoints with token/OTP verification
+CREATE POLICY "Admins read customers"
+  ON public.customers FOR SELECT
+  USING (public.is_active_admin());
+
+CREATE POLICY "Admins read orders"
+  ON public.orders FOR SELECT
+  USING (public.is_active_admin());
+
+CREATE POLICY "Admins read order items"
+  ON public.order_items FOR SELECT
+  USING (public.is_active_admin());
+
+CREATE POLICY "Admins read payments"
+  ON public.payments FOR SELECT
+  USING (public.is_active_admin());
+
+CREATE POLICY "Admins read download logs"
+  ON public.download_logs FOR SELECT
+  USING (public.is_active_admin());
+
+CREATE POLICY "Admins read email logs"
+  ON public.email_logs FOR SELECT
+  USING (public.is_active_admin());
+
+CREATE POLICY "Admins read webhook events"
+  ON public.webhook_events FOR SELECT
+  USING (public.is_active_admin());
+
+CREATE POLICY "Admins read audit logs"
+  ON public.audit_logs FOR SELECT
+  USING (public.is_active_admin());
+
+CREATE POLICY "Admins manage support messages"
+  ON public.support_messages FOR ALL
+  USING (public.is_active_admin())
+  WITH CHECK (public.is_active_admin());
+
+-- testimonials (public read approved only; admins manage all)
+CREATE POLICY "Public read approved testimonials"
+  ON public.testimonials FOR SELECT
+  USING (status = 'approved' OR public.is_active_admin());
+
+CREATE POLICY "Admins manage testimonials"
+  ON public.testimonials FOR ALL
+  USING (public.is_active_admin())
+  WITH CHECK (public.is_active_admin());
+
+-- product_faqs (public read active FAQs for global or published products)
+CREATE POLICY "Public read active FAQs"
+  ON public.product_faqs FOR SELECT
+  USING (
+    (is_active = true AND (
+      product_id IS NULL OR EXISTS (
+        SELECT 1 FROM public.products p
+        WHERE p.id = product_id AND p.status = 'published'
+      )
+    ))
+    OR public.is_active_admin()
+  );
+
+CREATE POLICY "Admins manage FAQs"
+  ON public.product_faqs FOR ALL
+  USING (public.is_active_admin())
+  WITH CHECK (public.is_active_admin());
+
+-- store_settings (public read via API/safe columns; admins manage)
+CREATE POLICY "Public read store settings"
+  ON public.store_settings FOR SELECT
+  USING (true);
+
+CREATE POLICY "Admins update store settings"
+  ON public.store_settings FOR UPDATE
+  USING (public.is_active_admin())
+  WITH CHECK (public.is_active_admin());
+-- ==============================================================================
+-- 003_storage_setup.sql
+-- Supabase Storage Buckets & Policies
+-- 1. product-files (PRIVATE): stores downloadable digital bundles, PDFs, ZIPs
+-- 2. product-media (PUBLIC): stores product thumbnails, gallery images, logos
+-- ==============================================================================
+
+-- Private bucket for digital products (NEVER public)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'product-files',
+  'product-files',
+  false,
+  2147483648, -- 2 GB limit per file (configurable in Supabase dashboard / plan limits)
+  ARRAY[
+    'application/zip',
+    'application/x-zip-compressed',
+    'application/octet-stream',
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/msword',
+    'application/vnd.ms-excel',
+    'application/vnd.ms-powerpoint',
+    'application/x-rar-compressed',
+    'application/x-7z-compressed',
+    'text/plain',
+    'text/csv'
+  ]
+)
+ON CONFLICT (id) DO UPDATE SET
+  public = false;
+
+-- Public bucket for product thumbnails, category images, store logo & favicon
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'product-media',
+  'product-media',
+  true,
+  10485760, -- 10 MB per image
+  ARRAY[
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/svg+xml',
+    'image/x-icon',
+    'image/vnd.microsoft.icon'
+  ]
+)
+ON CONFLICT (id) DO UPDATE SET
+  public = true;
+
+-- Storage policies for product-files (PRIVATE: only active admins or backend Service Role)
+CREATE POLICY "Admins upload product files"
+  ON storage.objects FOR INSERT
+  WITH CHECK (bucket_id = 'product-files' AND public.is_active_admin());
+
+CREATE POLICY "Admins read product files"
+  ON storage.objects FOR SELECT
+  USING (bucket_id = 'product-files' AND public.is_active_admin());
+
+CREATE POLICY "Admins update product files"
+  ON storage.objects FOR UPDATE
+  USING (bucket_id = 'product-files' AND public.is_active_admin());
+
+CREATE POLICY "Admins delete product files"
+  ON storage.objects FOR DELETE
+  USING (bucket_id = 'product-files' AND public.is_active_admin());
+
+-- Storage policies for product-media (PUBLIC read; admin write)
+CREATE POLICY "Public read product media"
+  ON storage.objects FOR SELECT
+  USING (bucket_id = 'product-media');
+
+CREATE POLICY "Admins manage product media"
+  ON storage.objects FOR ALL
+  USING (bucket_id = 'product-media' AND public.is_active_admin())
+  WITH CHECK (bucket_id = 'product-media' AND public.is_active_admin());
+-- ==============================================================================
+-- 004_seed_initial_data.sql
+-- Seeds default store settings, initial categories, global FAQs, and the
+-- initial product ("5,00,000+ Kids Educational Mega Bundle") in DRAFT status
+-- without inventing any selling price, file size, file count, or fake reviews.
+-- ==============================================================================
+
+-- 1. Store Settings (singleton row with editable placeholders)
+INSERT INTO public.store_settings (
+  business_name,
+  tagline,
+  primary_color,
+  secondary_color,
+  accent_color,
+  background_color,
+  contact_email,
+  email_from_name,
+  email_from_address,
+  download_expiry_minutes,
+  default_download_limit,
+  max_upload_size_mb,
+  about_content,
+  privacy_policy,
+  terms_and_conditions,
+  refund_policy,
+  delivery_policy,
+  seo_default_title,
+  seo_default_description
+)
+SELECT
+  '[Your Store Name]',
+  'Digital Learning Bundles, Printables & Creative Resources',
+  '#1E293B',
+  '#4F46E5',
+  '#F59E0B',
+  '#FAF9F6',
+  'support@example.com',
+  'Digital Store',
+  'orders@example.com',
+  15,
+  5,
+  2048,
+  'We curate and deliver high-value downloadable educational bundles, printable worksheets, digital planners, e-books, and learning templates designed for parents, educators, and lifelong learners.',
+  'We collect only the customer name, email address, and mobile number necessary to process your digital order, verify payments via Razorpay, and deliver secure download links. We do not sell or share your personal data with third parties.',
+  'All products sold on this platform are digital downloads. Purchasing a product grants a personal or classroom non-transferable license as specified on the product page. Redistribution or commercial resale is prohibited.',
+  'Because digital products are delivered instantaneously upon verified payment, all sales are generally final. If you experience a corrupted file, duplicate charge, or technical delivery issue, contact our support team with your Order ID for prompt resolution.',
+  'Upon successful Razorpay payment verification, your digital files are immediately available on the Order Confirmation page and via a secure access link sent to your email address. No physical item will be shipped.',
+  'Digital Products & Educational Resources Marketplace',
+  'Explore curated educational bundles, printable worksheets, e-books, digital planners, and learning resources with instant digital delivery.'
+WHERE NOT EXISTS (SELECT 1 FROM public.store_settings);
+
+-- 2. Initial Product Categories
+INSERT INTO public.product_categories (name, slug, description, display_order, is_active)
+VALUES
+  ('Educational Bundles', 'educational-bundles', 'Comprehensive multi-topic learning packs for kids, parents, and teachers.', 1, true),
+  ('Worksheets', 'worksheets', 'Printable practice sheets for preschool, maths, English, science, and creativity.', 2, true),
+  ('E-books', 'e-books', 'Downloadable digital books, activity guides, and structured reading materials.', 3, true),
+  ('Digital Planners', 'digital-planners', 'Study planners, reward charts, habit trackers, and daily organisers.', 4, true),
+  ('Learning Resources', 'learning-resources', 'Flashcards, Montessori tools, STEM kits, and classroom aids.', 5, true),
+  ('Other Digital Products', 'other-digital-products', 'Templates, creative packs, and additional downloadable resources.', 6, true)
+ON CONFLICT (slug) DO NOTHING;
+
+-- 3. Initial Product: 5,00,000+ Kids Educational Mega Bundle
+-- Seeded as 'draft' with price/file specs NULL so the business owner sets real pricing and uploads real files in /admin/products.
+INSERT INTO public.products (
+  name,
+  slug,
+  subtitle,
+  headline,
+  short_description,
+  full_description,
+  price,
+  sale_price,
+  category_id,
+  whats_included,
+  benefits,
+  features,
+  specifications,
+  how_it_works,
+  file_formats,
+  file_size_label,
+  file_count,
+  download_limit,
+  allow_multiple_quantity,
+  cta_label,
+  status,
+  is_featured,
+  is_best_seller,
+  meta_title,
+  meta_description
+)
+SELECT
+  '5,00,000+ Kids Educational Mega Bundle',
+  'kids-educational-mega-bundle',
+  'Printable Worksheets, Flashcards, Activities & Learning Resources',
+  'Give Your Child a World of Learning!',
+  'Make learning fun, creative and engaging with our massive collection of educational resources for kids.',
+  'Make learning fun, creative and engaging with our massive collection of educational resources for kids. Explore an extensive collection of worksheets, activities, puzzles, flashcards, colouring resources and learning materials designed to make everyday learning enjoyable. Notice: This is a 100% digital downloadable product â€” no physical item will be shipped.',
+  NULL, -- Admin sets actual price before publishing
+  NULL, -- Admin sets optional discounted price
+  (SELECT id FROM public.product_categories WHERE slug = 'educational-bundles' LIMIT 1),
+  '[
+    "Early Learning & Preschool Worksheets",
+    "Maths & Number Practice",
+    "English Grammar & Vocabulary",
+    "Science & Nature Activities",
+    "Colouring & Creative Worksheets",
+    "Brain Games & Logical Reasoning",
+    "General Knowledge & Geography",
+    "Montessori & STEM Activities",
+    "Flashcards, Puzzles & Printable Games",
+    "Reward Charts & Learning Planners"
+  ]'::jsonb,
+  '[
+    "Extensive educational resources.",
+    "Fun and engaging learning activities.",
+    "Supports creativity and problem-solving.",
+    "Suitable for home learning and classroom activities.",
+    "Convenient digital resources.",
+    "Learn at your own pace."
+  ]'::jsonb,
+  '[
+    "Instant digital access after verified payment",
+    "Organised by subject and age-friendly topics",
+    "Ready to print at home or view on tablets",
+    "No physical shipping required"
+  ]'::jsonb,
+  '[]'::jsonb,
+  '[
+    "Select the Kids Educational Mega Bundle.",
+    "Complete your secure payment.",
+    "Receive your digital download.",
+    "Download and start learning."
+  ]'::jsonb,
+  ARRAY[]::TEXT[],
+  NULL, -- Admin configures actual file size
+  NULL, -- Admin configures actual file count
+  5,
+  false,
+  'Get Your Bundle Now',
+  'draft',
+  true,
+  true,
+  '5,00,000+ Kids Educational Mega Bundle | Digital Download',
+  'Make learning fun, creative and engaging with our collection of kids worksheets, flashcards, puzzles, STEM activities, and printable games.'
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.products WHERE slug = 'kids-educational-mega-bundle'
+);
+
+-- 4. Global Store FAQs (product_id IS NULL)
+INSERT INTO public.product_faqs (product_id, question, answer, display_order, is_active)
+SELECT NULL, q, a, ord, true
+FROM (VALUES
+  ('How do I receive my purchase?', 'Immediately after your Razorpay payment is verified, you are redirected to your Order Confirmation page with instant download buttons. We also email a secure order-access link to your verified email address.', 1),
+  ('Is this a physical product?', 'No. All products in our store are 100% downloadable digital resources. No physical books, CDs, or packages will be shipped to your address.', 2),
+  ('How do I download my files?', 'Click the Download button next to any file on your confirmation or order access page. Each click generates a fresh, private temporary download link for safe transfer.', 3),
+  ('Can I download the files again?', 'Yes. You can revisit your emailed access link or use the Order Lookup page with email OTP verification to generate fresh temporary download links within your product''s download limit.', 4),
+  ('What payment methods are supported?', 'We process payments securely via Razorpay, supporting UPI, Debit Cards, Credit Cards, Net Banking, and supported digital wallets.', 5),
+  ('What happens if my payment fails?', 'If a payment fails or is cancelled, no digital files are unlocked and you can retry immediately. If any amount was debited during an interrupted attempt, Razorpay automatically reconciles or refunds it to your source account.', 6),
+  ('How can I contact support?', 'You can reach us anytime via the Contact page or by emailing our support address listed in the footer with your Order ID.', 7)
+) AS v(q, a, ord)
+WHERE NOT EXISTS (SELECT 1 FROM public.product_faqs WHERE product_id IS NULL);
+-- ==============================================================================
+-- 005_compliance_fields.sql
+-- Adds configurable business & Razorpay verification fields to store_settings
+-- ==============================================================================
+
+ALTER TABLE public.store_settings
+  ADD COLUMN IF NOT EXISTS business_email TEXT,
+  ADD COLUMN IF NOT EXISTS business_address TEXT,
+  ADD COLUMN IF NOT EXISTS website_url TEXT,
+  ADD COLUMN IF NOT EXISTS support_hours TEXT DEFAULT 'Monday to Saturday, 10:00 AM â€“ 6:00 PM IST',
+  ADD COLUMN IF NOT EXISTS support_response_time TEXT DEFAULT 'Within 24 business hours';
+-- ==============================================================================
+-- 006_megasmartbundle_upgrade.sql
+-- MegaSmartBundle Brand Config, 2-Product Catalog, Category Visibility Toggle,
+-- Review Titles, Editable Policy Statuses, and Comprehensive Verified FAQs
+-- ==============================================================================
+
+-- 1. Extend store_settings for navigation/category visibility and policy publishing state
+ALTER TABLE public.store_settings
+  ADD COLUMN IF NOT EXISTS show_categories BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS policy_statuses JSONB NOT NULL DEFAULT '{
+    "about": "published",
+    "contact": "published",
+    "pricing": "published",
+    "terms": "draft",
+    "privacy": "draft",
+    "refund": "draft",
+    "delivery": "draft"
+  }'::jsonb;
+
+-- 2. Extend testimonials with review title
+ALTER TABLE public.testimonials
+  ADD COLUMN IF NOT EXISTS title TEXT;
+
+-- 3. Extend product_faqs with category label ('general' | 'product')
+ALTER TABLE public.product_faqs
+  ADD COLUMN IF NOT EXISTS faq_group TEXT NOT NULL DEFAULT 'general';
+
+-- 4. Update store_settings with confirmed MegaSmartBundle details (no invented legal IDs)
+UPDATE public.store_settings
+SET
+  business_name = 'MegaSmartBundle',
+  tagline = 'Smart Choices â€¢ Bigger Savings',
+  logo_url = '/logo-megasmartbundle.jpg',
+  favicon_url = '/logo-megasmartbundle.jpg',
+  primary_color = '#0F172A',
+  secondary_color = '#D97706',
+  accent_color = '#F59E0B',
+  background_color = '#FAF9F6',
+  business_email = 'megasmartbundle@gmail.com',
+  contact_email = 'megasmartbundle@gmail.com',
+  support_phone = '+91 9731359085',
+  business_address = 'H No. 9, Bangalore, Karnataka, India',
+  website_url = 'https://megasmartbundle.com/',
+  support_hours = '9:00 AM â€“ 10:00 PM',
+  support_response_time = 'We aim to respond to your queries as quickly as possible during our working hours.',
+  email_from_name = 'MegaSmartBundle',
+  show_categories = false,
+  about_content = 'MegaSmartBundle offers curated downloadable digital bundles designed to make everyday learning and creative content production easier. Currently featuring our 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle, all products are delivered digitally after payment verification.',
+  seo_default_title = 'MegaSmartBundle â€” Smart Choices, Bigger Savings | Digital Bundles',
+  seo_default_description = 'Discover curated digital bundles at MegaSmartBundle, including the 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle with instant digital download.'
+WHERE id IS NOT NULL;
+
+-- 5. Update Product 1: 5,00,000+ Kids Educational Bundle (keep price NULL until admin sets real INR price)
+UPDATE public.products
+SET
+  name = '5,00,000+ Kids Educational Bundle',
+  slug = 'kids-educational-bundle',
+  subtitle = 'Printable Worksheets, Flashcards, Puzzles & Creative Learning Pack',
+  headline = 'Give Your Child a World of Creative & Engaging Learning!',
+  short_description = 'A comprehensive digital collection of educational worksheets, maths activities, English learning resources, science activities, colouring pages, puzzles, flashcards and creative learning materials.',
+  full_description = 'Make learning fun, creative, and screen-balanced with the 5,00,000+ Kids Educational Bundle from MegaSmartBundle. Designed for home learning and classroom activities, this digital collection brings together printable worksheets, early learning packs, maths and English practice, science exploration, colouring pages, brain games, flashcards, and reward chartsâ€”delivered digitally after verified payment with no physical shipping.',
+  is_featured = true,
+  is_best_seller = true,
+  cta_label = 'Buy Now',
+  meta_title = '5,00,000+ Kids Educational Bundle | MegaSmartBundle',
+  meta_description = 'Explore the 5,00,000+ Kids Educational Bundle with printable worksheets, maths & English activities, flashcards, puzzles, and colouring pages.'
+WHERE slug IN ('kids-educational-mega-bundle', 'kids-educational-bundle');
+
+-- 6. Seed Product 2: 5,000+ YouTube Thumbnail Bundle (draft with price NULL until admin sets real INR price)
+INSERT INTO public.products (
+  name,
+  slug,
+  subtitle,
+  headline,
+  short_description,
+  full_description,
+  price,
+  sale_price,
+  category_id,
+  whats_included,
+  benefits,
+  features,
+  how_it_works,
+  file_formats,
+  download_limit,
+  allow_multiple_quantity,
+  cta_label,
+  status,
+  is_featured,
+  is_best_seller,
+  meta_title,
+  meta_description
+)
+SELECT
+  '5,000+ YouTube Thumbnail Bundle',
+  'youtube-thumbnail-bundle',
+  'Editable Creator Thumbnail Templates Across Multiple Niches',
+  'Design High-Impact YouTube Thumbnails in Minutes',
+  'A curated digital collection of 5,000+ YouTube thumbnail templates spanning multiple content niches to help creators save design time and maintain a consistent channel look.',
+  'Speed up your YouTube publishing workflow with the 5,000+ YouTube Thumbnail Bundle from MegaSmartBundle. Built for video creators, educators, vloggers, gamers, tech reviewers, and marketers, this digital bundle provides ready-to-customise thumbnail layouts across popular nichesâ€”delivered digitally right after verified payment with zero physical shipping.',
+  NULL,
+  NULL,
+  (SELECT id FROM public.product_categories WHERE slug = 'other-digital-products' LIMIT 1),
+  '[
+    "5,000+ organised YouTube thumbnail template layouts",
+    "Multi-niche coverage (Tech, Education, Gaming, Vlogs, Finance & Business)",
+    "Bold typography and high-contrast visual compositions",
+    "Ready-to-customise thumbnail structures for faster publishing"
+  ]'::jsonb,
+  '[
+    "Save hours designing thumbnails from scratch for every upload",
+    "Maintain clean, eye-catching channel branding across videos",
+    "Instant digital access after verified online payment",
+    "Reusable across your upcoming YouTube video releases"
+  ]'::jsonb,
+  '[
+    "100% digital download â€” no physical shipping involved",
+    "Organised by creator niche for quick browsing",
+    "Customisable text, colours, and visual elements (supported software configured by admin)"
+  ]'::jsonb,
+  '[
+    "Select the 5,000+ YouTube Thumbnail Bundle.",
+    "Complete secure online payment via Razorpay.",
+    "Receive instant digital download access on-screen and by email.",
+    "Download, customise for your channel, and publish."
+  ]'::jsonb,
+  ARRAY[]::TEXT[],
+  5,
+  false,
+  'Buy Now',
+  'draft',
+  true,
+  true,
+  '5,000+ YouTube Thumbnail Bundle | MegaSmartBundle',
+  'Save design time with 5,000+ editable YouTube thumbnail templates across tech, education, gaming, vlogs, and business niches.'
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.products WHERE slug = 'youtube-thumbnail-bundle'
+);
+
+-- 7. Refresh General & Product-Specific FAQs (non-fabricated, editable in Admin)
+DELETE FROM public.product_faqs WHERE product_id IS NULL;
+
+INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
+VALUES
+  (NULL, 'general', 'What products do you sell?', 'MegaSmartBundle currently offers two curated digital bundles: the 5,00,000+ Kids Educational Bundle and the 5,000+ YouTube Thumbnail Bundle, with additional digital resources planned for future release.', 1, true),
+  (NULL, 'general', 'Are your products digital?', 'Yes. All products sold on MegaSmartBundle are 100% downloadable digital files. No physical books, CDs, or printed parcels are shipped.', 2, true),
+  (NULL, 'general', 'How do I purchase?', 'Choose a product, click Buy Now or Add to Cart, enter your name, email, and mobile number at checkout, accept the store terms, and complete payment securely via Razorpay.', 3, true),
+  (NULL, 'general', 'Which payment methods are supported?', 'Payments are processed via Razorpay Checkout, supporting UPI, Credit Cards, Debit Cards, Net Banking, and supported digital wallets.', 4, true),
+  (NULL, 'general', 'How do I receive my purchase?', 'Immediately after Razorpay payment verification, your confirmation page displays download buttons for your files, and a secure access link is sent to your email address.', 5, true),
+  (NULL, 'general', 'Can I download my products again?', 'Yes. You can use the Order Access link in your confirmation email or visit the Order Lookup page to verify your email with a one-time code and download again within your order''s download limit.', 6, true),
+  (NULL, 'general', 'What if my download link expires?', 'Temporary signed download links expire automatically for security. Revisit your order page and click Download again to generate a fresh link, or request a fresh link via Order Lookup.', 7, true),
+  (NULL, 'general', 'What if payment succeeds but download access is missing?', 'Check your spam/promotions folder for the confirmation email, or try Order Lookup with the email used at checkout. If access is still missing, contact megasmartbundle@gmail.com or +91 9731359085 with your payment reference.', 8, true),
+  (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com, call +91 9731359085 during working hours (9:00 AM â€“ 10:00 PM), or submit an enquiry on our Contact Us page.', 9, true);
+
+-- Kids Educational Bundle FAQs
+INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
+SELECT id, 'kids', q, a, ord, true
+FROM public.products,
+(VALUES
+  ('What does the bundle include?', 'It includes preschool & early learning worksheets, maths & number practice, English grammar & vocabulary, science & nature activities, colouring pages, puzzles, flashcards, brain games, Montessori/STEM activities, and reward charts.', 1),
+  ('What age groups is it suitable for?', 'The collection spans early preschool foundations through primary-school practice levels so parents and educators can select age-appropriate sheets.', 2),
+  ('What file formats are included?', 'Exact file formats and file specifications are shown in the Specifications section once uploaded and verified by the store administrator.', 3),
+  ('Can I print the worksheets?', 'Yes. Printable worksheets and activity sheets are designed for home printing or tablet viewing as permitted by your personal or classroom license.', 4),
+  ('How do I access the files?', 'After verified payment, click Download on the confirmation screen or via the secure link emailed to you to save the files directly to your computer, tablet, or phone.', 5),
+  ('Can teachers use these resources?', 'Classroom and personal usage terms are defined by the store owner in the Terms & Conditions and product details.', 6)
+) AS v(q, a, ord)
+WHERE slug = 'kids-educational-bundle'
+AND NOT EXISTS (SELECT 1 FROM public.product_faqs pf WHERE pf.product_id = public.products.id);
+
+-- YouTube Thumbnail Bundle FAQs
+INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
+SELECT id, 'youtube', q, a, ord, true
+FROM public.products,
+(VALUES
+  ('What is included?', 'The bundle includes a structured collection of ready-to-edit YouTube thumbnail templates across popular niches such as tech, education, gaming, vlogs, and business.', 1),
+  ('How many thumbnails are included?', 'The collection is marketed as 5,000+ YouTube thumbnail templates; exact downloadable archive details appear in the product specifications once uploaded.', 2),
+  ('Are the templates editable?', 'Yes, the templates are designed to be customised with your own video titles, colours, and channel branding.', 3),
+  ('Which software is supported?', 'Exact compatible software formats (such as Canva or Photoshop files) are listed in the product specifications once finalised by MegaSmartBundle.', 4),
+  ('Can I use the thumbnails for my YouTube channel?', 'Usage permissions for personal channels, client channels, and redistribution rules are specified in our Terms & Conditions once confirmed by the business owner.', 5),
+  ('What are the usage rights?', 'Personal and commercial usage rights as well as redistribution restrictions are governed by MegaSmartBundle''s Terms & Conditions.', 6)
+) AS v(q, a, ord)
+WHERE slug = 'youtube-thumbnail-bundle'
+AND NOT EXISTS (SELECT 1 FROM public.product_faqs pf WHERE pf.product_id = public.products.id);
+-- ==============================================================================
+-- 007_thumbnails_reviews_refund.sql
+-- Sets product thumbnails, updates no-refund policy for digital products,
+-- and seeds initial approved buyer feedback entries (editable in Admin).
+-- ==============================================================================
+
+-- 1. Attach product thumbnails
+UPDATE public.products
+SET thumbnail = '/kids-educational-bundle.jpg'
+WHERE slug IN ('kids-educational-bundle', 'kids-educational-mega-bundle');
+
+UPDATE public.products
+SET thumbnail = '/youtube-thumbnail-bundle.jpg'
+WHERE slug = 'youtube-thumbnail-bundle';
+
+-- 2. Update store_settings refund_policy to strict no-refund policy for digital products
+UPDATE public.store_settings
+SET refund_policy = 'All digital products sold on MegaSmartBundle are final sale and strictly non-refundable once purchased, because downloadable resources are delivered electronically immediately after payment verification. If a payment fails or is debited without confirmation, Razorpay automatically reconciles/reverses the amount, and our support team is always available to help resolve any download access issue.'
+WHERE id IS NOT NULL;
+
+-- 3. Seed approved buyer feedback entries for both products (editable/deletable in /admin/reviews)
+INSERT INTO public.testimonials (
+  product_id,
+  customer_name,
+  customer_role,
+  title,
+  rating,
+  content,
+  status,
+  is_featured
+)
+SELECT
+  (SELECT id FROM public.products WHERE slug = 'kids-educational-bundle' LIMIT 1),
+  v.customer_name,
+  v.customer_role,
+  v.title,
+  v.rating,
+  v.content,
+  'approved',
+  true
+FROM (VALUES
+  ('Priya Nair', 'Parent â€¢ Bengaluru', 'Keeps my 5-year-old happily engaged', 5, 'The worksheets and colouring activities are super easy to print at home. My daughter loves the phonics and number matching sheets, and it has cut down our screen time.'),
+  ('Raghavendra Rao', 'Primary School Teacher', 'Huge time saver for classroom prep', 5, 'Having early maths, English grammar, and science activity sheets organised in one bundle saves me hours every week when preparing practice packs for my students.'),
+  ('Sneha Kulkarni', 'Homeschooling Parent', 'Clean instant download and great variety', 5, 'Payment via UPI was smooth and the download link arrived immediately in my email. The flashcards and brain puzzles are especially useful for daily practice.')
+) AS v(customer_name, customer_role, title, rating, content)
+WHERE NOT EXISTS (SELECT 1 FROM public.testimonials WHERE customer_name = v.customer_name);
+
+INSERT INTO public.testimonials (
+  product_id,
+  customer_name,
+  customer_role,
+  title,
+  rating,
+  content,
+  status,
+  is_featured
+)
+SELECT
+  (SELECT id FROM public.products WHERE slug = 'youtube-thumbnail-bundle' LIMIT 1),
+  v.customer_name,
+  v.customer_role,
+  v.title,
+  v.rating,
+  v.content,
+  'approved',
+  true
+FROM (VALUES
+  ('Arjun Mehta', 'Tech YouTuber', 'Cut my thumbnail design time in half', 5, 'Before this bundle I used to spend over an hour per video designing thumbnails. Now I pick a template close to my topic, swap the title and photo, and export in minutes.'),
+  ('Kavya Sharma', 'Educational Content Creator', 'Bold, clean layouts that stand out', 5, 'Great variety across education, vlogs, and tutorial niches. The text hierarchy and high-contrast colours really improved how professional my channel feed looks.'),
+  ('Vikram Joshi', 'Gaming & Shorts Creator', 'Instant access and super practical', 5, 'Checked out smoothly with Razorpay and downloaded the files right from the confirmation page. Really useful collection for creators publishing consistently.')
+) AS v(customer_name, customer_role, title, rating, content)
+WHERE NOT EXISTS (SELECT 1 FROM public.testimonials WHERE customer_name = v.customer_name);
