@@ -58,7 +58,7 @@ export function AdminLayout() {
     exact ? location.pathname === to : location.pathname.startsWith(to);
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex min-h-full flex-col justify-between p-4">
       <div>
         <div className="mb-6 flex items-center justify-between px-2 pt-1">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -132,21 +132,23 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-100">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 bg-slate-950 lg:block">{sidebarContent}</aside>
+    <div className="flex h-screen overflow-hidden bg-slate-100">
+      {/* Desktop Sidebar (independent scroller, hidden scrollbar) */}
+      <aside className="no-scrollbar hidden h-full w-64 shrink-0 overflow-y-auto bg-slate-950 lg:block">
+        {sidebarContent}
+      </aside>
 
       {/* Mobile Sidebar */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-64 bg-slate-950">{sidebarContent}</div>
+          <div className="no-scrollbar h-full w-64 overflow-y-auto bg-slate-950">{sidebarContent}</div>
           <div className="flex-1 bg-black/50" onClick={() => setSidebarOpen(false)} />
         </div>
       )}
 
-      {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
+      {/* Main Content (independent scroller) */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
@@ -166,7 +168,7 @@ export function AdminLayout() {
           </Button>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="no-scrollbar flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 6 }}
