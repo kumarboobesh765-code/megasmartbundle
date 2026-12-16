@@ -9,10 +9,10 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
-  Star,
 } from 'lucide-react';
 import { RevealSection } from '@/components/shared/MotionPrimitives';
 import { ProductCard } from '@/components/shared/ProductCard';
+import { ReviewsMarquee } from '@/components/shared/ReviewsMarquee';
 import { SeoHead } from '@/components/shared/SeoHead';
 import { FaqAccordion } from '@/components/ui/Accordion';
 import { Badge } from '@/components/ui/Badge';
@@ -415,10 +415,10 @@ export function ProductDetailPage() {
             </div>
           </div>
 
-          {/* Detailed Sections */}
-          <div className="mt-14 grid gap-10 lg:grid-cols-12">
-            <div className="space-y-10 lg:col-span-8">
-              {product.full_description && (
+          {/* About This Bundle + Specs/Delivery Sidebar */}
+          <div className="mt-14 grid gap-10 lg:grid-cols-12 items-start">
+            {product.full_description && (
+              <div className="lg:col-span-8">
                 <RevealSection>
                   <section>
                     <h2 className="font-display text-2xl font-bold text-slate-950">About This Bundle</h2>
@@ -427,186 +427,11 @@ export function ProductDetailPage() {
                     </div>
                   </section>
                 </RevealSection>
-              )}
+              </div>
+            )}
 
-              {product.whats_included && product.whats_included.length > 0 && (
-                <RevealSection>
-                  <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-                    <h2 className="font-display text-2xl font-bold text-slate-950">What’s Included</h2>
-                    <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                      {product.whats_included.map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                </RevealSection>
-              )}
-
-              {product.benefits && product.benefits.length > 0 && (
-                <RevealSection>
-                  <section>
-                    <h2 className="font-display text-2xl font-bold text-slate-950">
-                      Key Benefits
-                    </h2>
-                    <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                      {product.benefits.map((b, idx) => (
-                        <li
-                          key={idx}
-                          className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700"
-                        >
-                          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                          <span>{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                </RevealSection>
-              )}
-
-              {product.features && product.features.length > 0 && (
-                <RevealSection>
-                  <section>
-                    <h2 className="font-display text-2xl font-bold text-slate-950">Delivery &amp; Features</h2>
-                    <ul className="mt-4 space-y-2.5">
-                      {product.features.map((f, idx) => (
-                        <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                          <span>{f}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                </RevealSection>
-              )}
-
-              {product.how_it_works && product.how_it_works.length > 0 && (
-                <RevealSection>
-                  <section>
-                    <h2 className="font-display text-2xl font-bold text-slate-950">How It Works</h2>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                      {product.how_it_works.map((step, idx) => (
-                        <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4">
-                          <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
-                            Step {idx + 1}
-                          </span>
-                          <p className="mt-1 text-sm font-medium text-slate-800">{step}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                </RevealSection>
-              )}
-
-              {faqs.length > 0 && (
-                <RevealSection>
-                  <section>
-                    <h2 className="mb-4 font-display text-2xl font-bold text-slate-950">Product FAQs</h2>
-                    <FaqAccordion items={faqs} />
-                  </section>
-                </RevealSection>
-              )}
-
-              {/* Verified Reviews & Submission */}
-              <RevealSection>
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-                  <h2 className="font-display text-2xl font-bold text-slate-950">Customer Reviews</h2>
-                  {reviews.length > 0 ? (
-                    <div className="mt-5 space-y-4">
-                      {reviews.map((rev) => (
-                        <div key={rev.id} className="border-b border-slate-100 pb-4 last:border-0">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-bold text-slate-900">{rev.customer_name}</span>
-                              {rev.verified_order_id && (
-                                <Badge variant="success">Verified Purchase</Badge>
-                              )}
-                            </div>
-                            <div className="flex gap-0.5 text-amber-500">
-                              {Array.from({ length: rev.rating }).map((_, idx) => (
-                                <Star key={idx} className="h-3.5 w-3.5 fill-current" />
-                              ))}
-                            </div>
-                          </div>
-                          {rev.title && (
-                            <p className="mt-1.5 text-sm font-semibold text-slate-900">{rev.title}</p>
-                          )}
-                          <p className="mt-1 text-sm text-slate-600">{rev.content}</p>
-                          <p className="mt-1.5 text-xs text-slate-400">
-                            {product.name} •{' '}
-                            {new Date(rev.created_at).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-3 text-sm text-slate-600">
-                      Be among the first to share your experience with {businessName}.
-                    </p>
-                  )}
-
-                  <form onSubmit={handleReviewSubmit} className="mt-6 space-y-3 border-t border-slate-100 pt-6">
-                    <h3 className="text-sm font-bold text-slate-900">Share Verified Feedback</h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Input
-                        required
-                        placeholder="Your name *"
-                        value={revName}
-                        onChange={(e) => setRevName(e.target.value)}
-                      />
-                      <Input
-                        placeholder="Order ID (for Verified Purchase badge)"
-                        value={revOrderNo}
-                        onChange={(e) => setRevOrderNo(e.target.value)}
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <Input
-                        placeholder="Review title (e.g. Great worksheets!)"
-                        value={revTitle}
-                        onChange={(e) => setRevTitle(e.target.value)}
-                        className="sm:col-span-2"
-                      />
-                      <select
-                        value={revRating}
-                        onChange={(e) => setRevRating(Number(e.target.value))}
-                        className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm"
-                      >
-                        {[5, 4, 3, 2, 1].map((r) => (
-                          <option key={r} value={r}>
-                            {r} Star{r > 1 ? 's' : ''}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <Input
-                      placeholder="Role (optional, e.g., Parent, YouTuber)"
-                      value={revRole}
-                      onChange={(e) => setRevRole(e.target.value)}
-                    />
-                    <Textarea
-                      required
-                      placeholder="Write your honest review..."
-                      value={revContent}
-                      onChange={(e) => setRevContent(e.target.value)}
-                    />
-                    {revStatus && <p className="text-xs font-medium text-amber-800">{revStatus}</p>}
-                    <Button type="submit" variant="outline" size="sm" disabled={revSubmitting}>
-                      {revSubmitting ? 'Submitting...' : 'Submit Review for Approval'}
-                    </Button>
-                  </form>
-                </section>
-              </RevealSection>
-            </div>
-
-            {/* Sidebar: Specifications & Included Files Summary */}
-            <aside className="space-y-6 lg:col-span-4">
+            {/* Sidebar: Specifications, Included Files & Delivery Info */}
+            <aside className={`space-y-6 ${product.full_description ? 'lg:col-span-4' : 'lg:col-span-12 grid gap-6 md:grid-cols-3 md:space-y-0'}`}>
               {product.specifications && product.specifications.length > 0 && (
                 <Card className="p-6">
                   <h3 className="text-base font-bold text-slate-950">Specifications</h3>
@@ -655,10 +480,179 @@ export function ProductDetailPage() {
             </aside>
           </div>
 
+          {/* Centered Detailed Sections (from What's Included onwards on PC) */}
+          <div className="mx-auto mt-14 max-w-4xl space-y-12">
+            {product.whats_included && product.whats_included.length > 0 && (
+              <RevealSection>
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                  <h2 className="font-display text-2xl font-bold text-slate-950 lg:text-center">
+                    What’s Included
+                  </h2>
+                  <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                    {product.whats_included.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </RevealSection>
+            )}
+
+            {product.benefits && product.benefits.length > 0 && (
+              <RevealSection>
+                <section>
+                  <h2 className="font-display text-2xl font-bold text-slate-950 lg:text-center">
+                    Key Benefits
+                  </h2>
+                  <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                    {product.benefits.map((b, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700"
+                      >
+                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </RevealSection>
+            )}
+
+            {product.features && product.features.length > 0 && (
+              <RevealSection>
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                  <h2 className="font-display text-2xl font-bold text-slate-950 lg:text-center">
+                    Delivery &amp; Features
+                  </h2>
+                  <ul className="mx-auto mt-5 max-w-2xl space-y-2.5">
+                    {product.features.map((f, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </RevealSection>
+            )}
+
+            {product.how_it_works && product.how_it_works.length > 0 && (
+              <RevealSection>
+                <section>
+                  <h2 className="font-display text-2xl font-bold text-slate-950 lg:text-center">
+                    How It Works
+                  </h2>
+                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                    {product.how_it_works.map((step, idx) => (
+                      <div key={idx} className="rounded-xl border border-slate-200 bg-white p-5">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
+                          Step {idx + 1}
+                        </span>
+                        <p className="mt-1 text-sm font-medium text-slate-800">{step}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </RevealSection>
+            )}
+
+            {faqs.length > 0 && (
+              <RevealSection>
+                <section>
+                  <h2 className="mb-6 font-display text-2xl font-bold text-slate-950 lg:text-center">
+                    Product FAQs
+                  </h2>
+                  <FaqAccordion items={faqs} />
+                </section>
+              </RevealSection>
+            )}
+
+            {/* Verified Reviews & Submission */}
+            <RevealSection>
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                <h2 className="font-display text-2xl font-bold text-slate-950 lg:text-center">
+                  Customer Reviews
+                </h2>
+                {reviews.length > 0 ? (
+                  <div className="mt-6">
+                    <ReviewsMarquee
+                      testimonials={reviews.map((rev) => ({
+                        ...rev,
+                        product: rev.product || {
+                          id: product.id,
+                          name: product.name,
+                          slug: product.slug,
+                        },
+                      }))}
+                    />
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-600 lg:text-center">
+                    Be among the first to share your experience with {businessName}.
+                  </p>
+                )}
+
+                <form onSubmit={handleReviewSubmit} className="mt-6 space-y-3 border-t border-slate-100 pt-6">
+                  <h3 className="text-sm font-bold text-slate-900">Share Verified Feedback</h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Input
+                      required
+                      placeholder="Your name *"
+                      value={revName}
+                      onChange={(e) => setRevName(e.target.value)}
+                    />
+                    <Input
+                      placeholder="Order ID (for Verified Purchase badge)"
+                      value={revOrderNo}
+                      onChange={(e) => setRevOrderNo(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Input
+                      placeholder="Review title (e.g. Great worksheets!)"
+                      value={revTitle}
+                      onChange={(e) => setRevTitle(e.target.value)}
+                      className="sm:col-span-2"
+                    />
+                    <select
+                      value={revRating}
+                      onChange={(e) => setRevRating(Number(e.target.value))}
+                      className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm"
+                    >
+                      {[5, 4, 3, 2, 1].map((r) => (
+                        <option key={r} value={r}>
+                          {r} Star{r > 1 ? 's' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Input
+                    placeholder="Role (optional, e.g., Parent, YouTuber)"
+                    value={revRole}
+                    onChange={(e) => setRevRole(e.target.value)}
+                  />
+                  <Textarea
+                    required
+                    placeholder="Write your honest review..."
+                    value={revContent}
+                    onChange={(e) => setRevContent(e.target.value)}
+                  />
+                  {revStatus && <p className="text-xs font-medium text-amber-800">{revStatus}</p>}
+                  <Button type="submit" variant="outline" size="sm" disabled={revSubmitting}>
+                    {revSubmitting ? 'Submitting...' : 'Submit Review for Approval'}
+                  </Button>
+                </form>
+              </section>
+            </RevealSection>
+          </div>
+
           {/* Related Product Recommendation */}
           {relatedProducts.length > 0 && (
-            <section className="mt-16 border-t border-slate-200 pt-12">
-              <h2 className="mb-6 font-display text-2xl font-bold text-slate-950">
+            <section className="mx-auto mt-16 max-w-4xl border-t border-slate-200 pt-12">
+              <h2 className="mb-6 font-display text-2xl font-bold text-slate-950 lg:text-center">
                 Also on {businessName}
               </h2>
               <div className="grid gap-6 md:grid-cols-2">
