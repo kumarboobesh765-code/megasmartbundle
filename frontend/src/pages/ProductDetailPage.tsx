@@ -9,10 +9,10 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
-  Star,
 } from 'lucide-react';
 import { RevealSection } from '@/components/shared/MotionPrimitives';
 import { ProductCard } from '@/components/shared/ProductCard';
+import { ReviewsMarquee } from '@/components/shared/ReviewsMarquee';
 import { SeoHead } from '@/components/shared/SeoHead';
 import { FaqAccordion } from '@/components/ui/Accordion';
 import { Badge } from '@/components/ui/Badge';
@@ -577,36 +577,17 @@ export function ProductDetailPage() {
                   Customer Reviews
                 </h2>
                 {reviews.length > 0 ? (
-                  <div className="mt-6 space-y-4">
-                    {reviews.map((rev) => (
-                      <div key={rev.id} className="border-b border-slate-100 pb-4 last:border-0">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-slate-900">{rev.customer_name}</span>
-                            {rev.verified_order_id && (
-                              <Badge variant="success">Verified Purchase</Badge>
-                            )}
-                          </div>
-                          <div className="flex gap-0.5 text-amber-500">
-                            {Array.from({ length: rev.rating }).map((_, idx) => (
-                              <Star key={idx} className="h-3.5 w-3.5 fill-current" />
-                            ))}
-                          </div>
-                        </div>
-                        {rev.title && (
-                          <p className="mt-1.5 text-sm font-semibold text-slate-900">{rev.title}</p>
-                        )}
-                        <p className="mt-1 text-sm text-slate-600">{rev.content}</p>
-                        <p className="mt-1.5 text-xs text-slate-400">
-                          {product.name} •{' '}
-                          {new Date(rev.created_at).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </p>
-                      </div>
-                    ))}
+                  <div className="mt-6">
+                    <ReviewsMarquee
+                      testimonials={reviews.map((rev) => ({
+                        ...rev,
+                        product: rev.product || {
+                          id: product.id,
+                          name: product.name,
+                          slug: product.slug,
+                        },
+                      }))}
+                    />
                   </div>
                 ) : (
                   <p className="mt-3 text-sm text-slate-600 lg:text-center">
