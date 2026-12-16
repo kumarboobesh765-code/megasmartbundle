@@ -136,38 +136,40 @@ export function AdminOverviewPage() {
 
       {/* 14-day Revenue Chart + Best Sellers */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="p-6 lg:col-span-8">
+        <Card className="min-w-0 p-6 lg:col-span-8">
           <h2 className="text-base font-bold text-slate-950">14-Day Revenue Trend</h2>
-          <div className="mt-6 flex h-52 items-end gap-2">
-            {(data?.revenueChart ?? []).map((day) => {
-              const heightPct = Math.max(4, Math.round((day.revenuePaise / maxDayRev) * 100));
-              return (
-                <div key={day.date} className="group flex flex-1 flex-col items-center gap-1.5">
-                  <div className="relative flex h-44 w-full items-end justify-center">
-                    <div
-                      title={`${day.date}: ${formatINR(day.revenuePaise)} (${day.orders} orders)`}
-                      style={{ height: `${heightPct}%` }}
-                      className="w-full max-w-[28px] rounded-t-lg bg-indigo-600/85 transition-colors group-hover:bg-indigo-600"
-                    />
+          <div className="overflow-x-auto pb-1">
+            <div className="mt-6 flex h-52 min-w-[460px] items-end gap-2">
+              {(data?.revenueChart ?? []).map((day) => {
+                const heightPct = Math.max(4, Math.round((day.revenuePaise / maxDayRev) * 100));
+                return (
+                  <div key={day.date} className="group flex flex-1 flex-col items-center gap-1.5">
+                    <div className="relative flex h-44 w-full items-end justify-center">
+                      <div
+                        title={`${day.date}: ${formatINR(day.revenuePaise)} (${day.orders} orders)`}
+                        style={{ height: `${heightPct}%` }}
+                        className="w-full max-w-[28px] rounded-t-lg bg-indigo-600/85 transition-colors group-hover:bg-indigo-600"
+                      />
+                    </div>
+                    <span className="text-[10px] text-slate-400">{day.date.slice(5)}</span>
                   </div>
-                  <span className="text-[10px] text-slate-400">{day.date.slice(5)}</span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </Card>
 
-        <Card className="p-6 lg:col-span-4">
+        <Card className="min-w-0 p-6 lg:col-span-4">
           <h2 className="text-base font-bold text-slate-950">Best-Selling Products</h2>
           {data?.bestSellingProducts && data.bestSellingProducts.length > 0 ? (
             <div className="mt-4 space-y-3">
               {data.bestSellingProducts.map((p) => (
-                <div key={p.product_id} className="flex items-center justify-between border-b border-slate-100 pb-2.5 last:border-0">
+                <div key={p.product_id} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 last:border-0">
                   <div className="min-w-0 pr-3">
                     <p className="truncate text-sm font-semibold text-slate-900">{p.product_name}</p>
                     <p className="text-xs text-slate-500">{p.units_sold} sold</p>
                   </div>
-                  <span className="text-sm font-bold text-slate-900">{formatINR(p.revenue_paise)}</span>
+                  <span className="shrink-0 text-sm font-bold text-slate-900">{formatINR(p.revenue_paise)}</span>
                 </div>
               ))}
             </div>
@@ -179,7 +181,7 @@ export function AdminOverviewPage() {
 
       {/* Recent Orders */}
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-6 py-4">
           <h2 className="text-base font-bold text-slate-950">Recent Orders</h2>
           <Link to="/admin/orders" className="text-xs font-semibold text-indigo-600 hover:underline">
             View all orders →
@@ -189,25 +191,25 @@ export function AdminOverviewPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
               <tr>
-                <th className="px-6 py-3">Order</th>
-                <th className="px-6 py-3">Customer</th>
-                <th className="px-6 py-3">Amount</th>
-                <th className="px-6 py-3">Status</th>
-                <th className="px-6 py-3">Date</th>
+                <th className="whitespace-nowrap px-6 py-3">Order</th>
+                <th className="whitespace-nowrap px-6 py-3">Customer</th>
+                <th className="whitespace-nowrap px-6 py-3">Amount</th>
+                <th className="whitespace-nowrap px-6 py-3">Status</th>
+                <th className="whitespace-nowrap px-6 py-3">Date</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {(data?.recentOrders ?? []).map((o) => (
                 <tr key={o.id} className="hover:bg-slate-50/70">
-                  <td className="px-6 py-3.5 font-mono text-xs font-bold text-slate-900">
+                  <td className="whitespace-nowrap px-6 py-3.5 font-mono text-xs font-bold text-slate-900">
                     {o.order_number}
                   </td>
                   <td className="px-6 py-3.5">
                     <p className="font-medium text-slate-900">{o.customer?.full_name || '—'}</p>
-                    <p className="text-xs text-slate-500">{o.customer?.email || ''}</p>
+                    <p className="break-all text-xs text-slate-500">{o.customer?.email || ''}</p>
                   </td>
-                  <td className="px-6 py-3.5 font-semibold">{formatINR(o.total_amount)}</td>
-                  <td className="px-6 py-3.5">
+                  <td className="whitespace-nowrap px-6 py-3.5 font-semibold">{formatINR(o.total_amount)}</td>
+                  <td className="whitespace-nowrap px-6 py-3.5">
                     <Badge
                       variant={
                         o.payment_status === 'paid'
@@ -220,7 +222,7 @@ export function AdminOverviewPage() {
                       {o.payment_status}
                     </Badge>
                   </td>
-                  <td className="px-6 py-3.5 text-xs text-slate-500">
+                  <td className="whitespace-nowrap px-6 py-3.5 text-xs text-slate-500">
                     {new Date(o.created_at).toLocaleDateString('en-IN')}
                   </td>
                 </tr>

@@ -179,7 +179,7 @@ export function AdminFaqsPage() {
             onChange={(e) => setAnswer(e.target.value)}
           />
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="submit">
               <Plus className="h-4 w-4" />
               {editingId ? 'Update FAQ' : 'Add FAQ'}
@@ -196,13 +196,13 @@ export function AdminFaqsPage() {
       <div className="space-y-3">
         {faqs.map((f) => (
           <Card key={f.id} className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-start">
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">{f.faq_group || 'general'}</Badge>
                 {f.product?.name && <Badge>{f.product.name}</Badge>}
               </div>
-              <p className="text-sm font-bold text-slate-950">{f.question}</p>
-              <p className="text-xs leading-relaxed text-slate-600">{f.answer}</p>
+              <p className="break-words text-sm font-bold text-slate-950">{f.question}</p>
+              <p className="break-words text-xs leading-relaxed text-slate-600">{f.answer}</p>
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <Button

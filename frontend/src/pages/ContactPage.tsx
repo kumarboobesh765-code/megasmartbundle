@@ -83,17 +83,17 @@ export function ContactPage() {
     >
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Business & Contact Details */}
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <Card className="p-6 space-y-5">
             <div className="flex items-start gap-3.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                 <Building2 className="h-5 w-5" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Store Name
                 </p>
-                <p className="mt-0.5 text-base font-bold text-slate-950">{businessName}</p>
+                <p className="mt-0.5 break-words text-base font-bold text-slate-950">{businessName}</p>
               </div>
             </div>
 
@@ -102,7 +102,7 @@ export function ContactPage() {
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                   <Mail className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Customer Support Email
                   </p>
@@ -115,7 +115,7 @@ export function ContactPage() {
                   {businessEmail && businessEmail !== supportEmail && (
                     <p className="mt-1 text-xs text-slate-500">
                       Business inquiries:{' '}
-                      <a href={`mailto:${businessEmail}`} className="font-semibold text-slate-700 hover:underline">
+                      <a href={`mailto:${businessEmail}`} className="break-all font-semibold text-slate-700 hover:underline">
                         {businessEmail}
                       </a>
                     </p>
@@ -129,7 +129,7 @@ export function ContactPage() {
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                   <Phone className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Contact Phone
                   </p>
@@ -148,11 +148,11 @@ export function ContactPage() {
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                   <MapPin className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Business Address
                   </p>
-                  <p className="mt-0.5 whitespace-pre-line text-sm text-slate-700">
+                  <p className="mt-0.5 whitespace-pre-line break-words text-sm text-slate-700">
                     {settings.business_address}
                   </p>
                 </div>
@@ -164,7 +164,7 @@ export function ContactPage() {
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                   <Globe className="h-5 w-5" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     Website
                   </p>
@@ -184,14 +184,14 @@ export function ContactPage() {
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <Clock className="h-5 w-5" />
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Support Availability &amp; Response Time
                 </p>
-                <p className="mt-0.5 text-sm font-semibold text-slate-900">
+                <p className="mt-0.5 break-words text-sm font-semibold text-slate-900">
                   {settings.support_hours || 'Monday to Saturday, 10:00 AM – 6:00 PM IST'}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-600">
+                <p className="mt-0.5 break-words text-xs text-slate-600">
                   Typical response time:{' '}
                   {settings.support_response_time || 'Within 24 business hours'}
                 </p>
@@ -209,7 +209,7 @@ export function ContactPage() {
         </div>
 
         {/* Customer Enquiry Form */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <Card className="p-6 sm:p-8">
             <h2 className="font-display text-xl font-bold text-slate-950">Send Us an Enquiry</h2>
             <p className="mt-1 text-xs text-slate-500">
@@ -290,7 +290,7 @@ export function ContactPage() {
 
               {feedback && (
                 <div
-                  className={`rounded-xl px-4 py-3 text-sm font-medium ${
+                  className={`break-words rounded-xl px-4 py-3 text-sm font-medium ${
                     feedback.type === 'success'
                       ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                       : 'bg-red-50 text-red-700 border border-red-200'

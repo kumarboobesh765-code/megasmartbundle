@@ -181,11 +181,11 @@ export function AboutPage() {
             <h2 className="font-display text-xl font-bold text-slate-950">
               Customer Support Information
             </h2>
-            <div className="mt-2.5 space-y-2 text-sm text-slate-600">
+            <div className="mt-2.5 space-y-2 break-words text-sm text-slate-600">
               {supportEmail && (
-                <p className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-indigo-600" />
-                  <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">
+                <p className="flex min-w-0 items-center gap-2">
+                  <Mail className="h-4 w-4 shrink-0 text-indigo-600" />
+                  <a href={`mailto:${supportEmail}`} className="min-w-0 break-all font-semibold text-indigo-600 hover:underline">
                     {supportEmail}
                   </a>
                 </p>

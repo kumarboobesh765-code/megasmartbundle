@@ -132,7 +132,7 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-100">
+    <div className="flex h-[100dvh] overflow-hidden bg-slate-100">
       {/* Desktop Sidebar (independent scroller, hidden scrollbar) */}
       <aside className="no-scrollbar hidden h-full w-64 shrink-0 overflow-y-auto bg-slate-950 lg:block">
         {sidebarContent}
@@ -148,32 +148,33 @@ export function AdminLayout() {
 
       {/* Main Content (independent scroller) */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-8">
-          <div className="flex items-center gap-3">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden"
+              className="shrink-0 lg:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span className="truncate text-xs font-semibold uppercase tracking-wider text-slate-500">
               Role: {adminProfile.role}
             </span>
           </div>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" asChild className="shrink-0">
             <Link to="/">Back to Storefront</Link>
           </Button>
         </header>
 
-        <main className="no-scrollbar flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="no-scrollbar min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
+            className="min-w-0"
           >
             <Outlet />
           </motion.div>

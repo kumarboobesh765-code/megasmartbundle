@@ -33,22 +33,22 @@ export function CompliancePageShell({
 
       <section className="border-b border-slate-200/80 bg-white py-10 sm:py-14">
         <div className={`container-page ${containerWidth}`}>
-          <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+          <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-500">
             <Link to="/" className="hover:text-slate-900">
               Home
             </Link>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-            <span className="text-slate-900">{title}</span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <span className="min-w-0 break-words text-slate-900">{title}</span>
           </nav>
 
           {badge && <Badge className="mb-3">{badge}</Badge>}
 
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+          <h1 className="break-words font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
             {title}
           </h1>
 
           {subtitle && (
-            <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600 sm:text-lg">
+            <p className="mt-3 max-w-3xl break-words text-base leading-relaxed text-slate-600 sm:text-lg">
               {subtitle}
             </p>
           )}

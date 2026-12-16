@@ -120,7 +120,7 @@ export function HomePage() {
       {/* Section 2: Existing Store Hero & Flagship Bundles Overview */}
       <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white via-white to-amber-50/30 py-14 sm:py-20">
         <div className="container-page grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <Badge variant="warning" className="mb-4 px-3 py-1">
               <Sparkles className="h-3.5 w-3.5 text-amber-600" />
               {businessName} • Smart Choices, Bigger Savings
@@ -163,7 +163,7 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <div className="rounded-3xl border border-slate-200 bg-slate-950 p-5 text-white shadow-elevated sm:p-6">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
@@ -224,7 +224,7 @@ export function HomePage() {
                 </Link>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-slate-800 pt-4 text-xs text-slate-400">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4 text-xs text-slate-400">
                 <span>No physical shipping</span>
                 <Link to="/shop" className="font-semibold text-amber-400 hover:underline">
                   View Both Bundles →
@@ -427,7 +427,7 @@ export function HomePage() {
         <div className="container-page">
           <RevealSection>
             <Card className="flex flex-col justify-between gap-6 bg-slate-50/80 p-6 sm:p-8 lg:flex-row lg:items-center">
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <h2 className="font-display text-2xl font-extrabold text-slate-950">
                   Need Help With an Order or Bundle?
                 </h2>
@@ -439,9 +439,9 @@ export function HomePage() {
                   {supportEmail && (
                     <a
                       href={`mailto:${supportEmail}`}
-                      className="inline-flex items-center gap-1.5 hover:text-amber-700"
+                      className="inline-flex min-w-0 items-center gap-1.5 break-all hover:text-amber-700"
                     >
-                      <Mail className="h-4 w-4 text-amber-600" />
+                      <Mail className="h-4 w-4 shrink-0 text-amber-600" />
                       {supportEmail}
                     </a>
                   )}
@@ -450,13 +450,13 @@ export function HomePage() {
                       href={`tel:${settings.support_phone.replace(/\s+/g, '')}`}
                       className="inline-flex items-center gap-1.5 hover:text-amber-700"
                     >
-                      <Phone className="h-4 w-4 text-amber-600" />
+                      <Phone className="h-4 w-4 shrink-0 text-amber-600" />
                       {settings.support_phone}
                     </a>
                   )}
                   {settings.support_hours && (
                     <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-4 w-4 text-amber-600" />
+                      <Clock className="h-4 w-4 shrink-0 text-amber-600" />
                       {settings.support_hours}
                     </span>
                   )}

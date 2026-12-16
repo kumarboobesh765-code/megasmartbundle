@@ -54,7 +54,7 @@ export function AdminLoginPage() {
           {!isSupabaseClientConfigured() && (
             <div className="mb-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
+              <span className="min-w-0 break-words">
                 Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in{' '}
                 <code>frontend/.env</code> to enable admin authentication.
               </span>
@@ -62,8 +62,8 @@ export function AdminLoginPage() {
           )}
 
           {user && !adminProfile && !loading && (
-            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-              Signed in as <strong>{user.email}</strong>, but this account is not listed as an active administrator in <code>admin_users</code>.
+            <div className="mb-5 break-words rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              Signed in as <strong className="break-all">{user.email}</strong>, but this account is not listed as an active administrator in <code>admin_users</code>.
             </div>
           )}
 

@@ -223,7 +223,7 @@ export function CheckoutPage() {
 
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Customer Details Form */}
-          <Card className="p-6 sm:p-8 lg:col-span-7">
+          <Card className="min-w-0 p-6 sm:p-8 lg:col-span-7">
             <h2 className="text-lg font-bold text-slate-950">Customer Delivery Details</h2>
             <p className="mt-1 text-xs text-slate-500">
               Your download access link and receipt will be sent to this email address.
@@ -294,22 +294,22 @@ export function CheckoutPage() {
                 </div>
               )}
 
-              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                <Lock className="h-4 w-4" />
+              <Button type="submit" size="lg" className="h-auto min-h-12 w-full whitespace-normal py-2.5 text-center" disabled={submitting}>
+                <Lock className="h-4 w-4 shrink-0" />
                 {submitting
-                  ? 'Opening Secure Razorpay Checkout...'
+                  ? 'Opening Razorpay Checkout...'
                   : `Pay ${formatINR(totalPaise)} Securely`}
               </Button>
 
-              <div className="flex items-center justify-center gap-2 pt-2 text-xs text-slate-500">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <div className="flex items-center justify-center gap-2 pt-2 text-center text-xs text-slate-500">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                 <span>UPI • Debit &amp; Credit Cards • Net Banking • Wallets via Razorpay</span>
               </div>
             </form>
           </Card>
 
           {/* Order Summary */}
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <Card className="p-6">
               <h2 className="text-lg font-bold text-slate-950">Order Summary</h2>
               <div className="mt-4 divide-y divide-slate-100">
@@ -334,7 +334,7 @@ export function CheckoutPage() {
                         <p className="truncate text-sm font-bold text-slate-900">{product.name}</p>
                         <p className="text-xs text-slate-500">Qty: {quantity}</p>
                       </div>
-                      <div className="text-right">
+                      <div className="shrink-0 text-right">
                         <p className="text-sm font-bold text-slate-900">
                           {formatINR(effective * quantity)}
                         </p>

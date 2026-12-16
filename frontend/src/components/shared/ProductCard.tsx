@@ -89,7 +89,7 @@ export function ProductCard({
           </div>
         </Link>
 
-        <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
           <span className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-amber-700">
             Instant Digital Download
           </span>
@@ -129,11 +129,11 @@ export function ProductCard({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
               <Button variant="outline" size="sm" asChild className="w-full">
                 <Link to={`/product/${product.slug}`}>
                   View Details
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </Link>
               </Button>
               <Button
@@ -142,7 +142,7 @@ export function ProductCard({
                 disabled={!product.price || product.price <= 0}
                 onClick={handleBuyNow}
               >
-                <ShoppingBag className="h-3.5 w-3.5" />
+                <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
                 Buy Now
               </Button>
             </div>

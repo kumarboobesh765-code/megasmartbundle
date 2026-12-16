@@ -14,7 +14,7 @@ export function NotFoundPage() {
           title="404 — Page Not Found"
           description="The page you are looking for does not exist or may have moved."
           action={
-            <div className="flex gap-3">
+            <div className="flex flex-wrap justify-center gap-3">
               <Button asChild>
                 <Link to="/">Go Home</Link>
               </Button>

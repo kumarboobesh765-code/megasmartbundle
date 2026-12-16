@@ -14,18 +14,18 @@ export function Footer() {
       <div className="container-page py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <div className="flex items-center gap-3">
               <img
                 src={settings.logo_url || '/logo-megasmartbundle.jpg'}
                 alt={businessName}
                 className="h-11 w-11 rounded-full object-cover ring-1 ring-amber-500/40 shrink-0"
               />
-              <div>
-                <span className="block font-display text-lg font-bold text-white">
+              <div className="min-w-0">
+                <span className="block break-words font-display text-lg font-bold text-white">
                   {businessName}
                 </span>
-                <span className="block text-[11px] font-medium text-amber-400">
+                <span className="block break-words text-[11px] font-medium text-amber-400">
                   {settings.tagline}
                 </span>
               </div>
@@ -34,7 +34,7 @@ export function Footer() {
             {supportEmail && (
               <div className="flex items-center gap-2 text-sm text-slate-300">
                 <Mail className="h-4 w-4 shrink-0 text-amber-400" />
-                <a href={`mailto:${supportEmail}`} className="hover:text-white break-all">
+                <a href={`mailto:${supportEmail}`} className="min-w-0 break-all hover:text-white">
                   {supportEmail}
                 </a>
               </div>
@@ -55,14 +55,14 @@ export function Footer() {
             {settings.business_address && (
               <div className="flex items-start gap-2 text-xs text-slate-400">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                <span className="whitespace-pre-line">{settings.business_address}</span>
+                <span className="min-w-0 whitespace-pre-line break-words">{settings.business_address}</span>
               </div>
             )}
 
             {settings.support_hours && (
               <div className="flex items-start gap-2 text-xs text-slate-400">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                <span>Working Hours: {settings.support_hours}</span>
+                <span className="min-w-0 break-words">Working Hours: {settings.support_hours}</span>
               </div>
             )}
 
