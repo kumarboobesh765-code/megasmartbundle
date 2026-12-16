@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Save, Upload } from 'lucide-react';
-import { RazorpayReadinessCard } from '@/components/admin/RazorpayReadinessCard';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
@@ -358,8 +357,6 @@ export function AdminSettingsPage() {
           </span>
         </label>
       </Card>
-
-      <RazorpayReadinessCard />
 
       <Card className="p-6 space-y-4">
         <h2 className="text-base font-bold text-slate-950">SEO &amp; Marketing Integrations</h2>

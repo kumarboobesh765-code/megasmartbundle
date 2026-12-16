@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IndianRupee, Package, ShoppingCart, Users } from 'lucide-react';
-import { RazorpayReadinessCard } from '@/components/admin/RazorpayReadinessCard';
 import { Badge } from '@/components/ui/Badge';
 import { Card, Skeleton } from '@/components/ui/Card';
 import { useAuth } from '@/context/AuthContext';
@@ -237,9 +236,6 @@ export function AdminOverviewPage() {
           </table>
         </div>
       </Card>
-
-      {/* Razorpay Website Verification Readiness */}
-      <RazorpayReadinessCard />
     </div>
   );
 }
