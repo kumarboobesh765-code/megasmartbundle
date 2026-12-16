@@ -24,6 +24,21 @@ AS $$
   );
 $$;
 
+-- Explicit schema & table privileges (required when tables are created via SQL Editor)
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL ROUTINES IN SCHEMA public TO service_role;
+GRANT SELECT ON
+  public.store_settings,
+  public.product_categories,
+  public.products,
+  public.product_images,
+  public.testimonials,
+  public.product_faqs
+TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+
 -- Enable RLS on every table
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
