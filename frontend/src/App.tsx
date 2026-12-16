@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { HelmetProvider } from 'react-helmet-async';
 import { Layout } from '@/components/shared/Layout';
@@ -22,6 +22,9 @@ import { ProductDetailPage } from '@/pages/ProductDetailPage';
 import { ShopPage } from '@/pages/ShopPage';
 
 // Lazy-load admin bundle for fast public storefront initial load
+const AdminLoginPage = lazy(() =>
+  import('@/pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
+);
 const AdminLayout = lazy(() =>
   import('@/pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
@@ -71,8 +74,8 @@ export function App() {
               <BrowserRouter>
                 <Suspense fallback={<PageFallback />}>
                   <Routes>
-                    {/* Admin Routes (Login temporarily removed for UI inspection) */}
-                    <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
+                    {/* Admin Routes */}
+                    <Route path="/admin/login" element={<AdminLoginPage />} />
                     <Route path="/admin" element={<AdminLayout />}>
                       <Route index element={<AdminOverviewPage />} />
                       <Route path="products" element={<AdminProductsPage />} />

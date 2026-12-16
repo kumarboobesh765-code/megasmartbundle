@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BarChart3,
@@ -7,6 +7,7 @@ import {
   FileText,
   FolderTree,
   HelpCircle,
+  LogOut,
   Menu,
   MessageSquareQuote,
   Package,
@@ -21,11 +22,23 @@ import { useStore } from '@/context/StoreContext';
 import { getDisplayBusinessName } from '@/lib/utils';
 
 export function AdminLayout() {
-  const { adminProfile } = useAuth();
+  const { adminProfile, loading, signOut } = useAuth();
   const { settings } = useStore();
   const businessName = getDisplayBusinessName(settings.business_name);
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+        Verifying administrator session...
+      </div>
+    );
+  }
+
+  if (!adminProfile) {
+    return <Navigate to="/admin/login" replace />;
+  }
 
   const navItems = [
     { to: '/admin', label: 'Overview', icon: BarChart3, exact: true },
@@ -104,8 +117,16 @@ export function AdminLayout() {
           <ExternalLink className="h-3.5 w-3.5" />
         </Link>
         <div className="px-3.5 py-1 text-[11px] text-slate-400 truncate">
-          {adminProfile?.email || 'UI Preview Mode (No Auth Gate)'}
+          {adminProfile.email}
         </div>
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-red-300 hover:bg-red-950/50 hover:text-red-200"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Sign Out
+        </button>
       </div>
     </div>
   );
@@ -137,19 +158,13 @@ export function AdminLayout() {
               <Menu className="h-5 w-5" />
             </Button>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              {adminProfile ? `Role: ${adminProfile.role}` : 'Admin UI Preview Mode'}
+              Role: {adminProfile.role}
             </span>
           </div>
           <Button variant="outline" size="sm" asChild>
             <Link to="/">Back to Storefront</Link>
           </Button>
         </header>
-
-        {!adminProfile && (
-          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 lg:px-8">
-            <strong>Preview Notice:</strong> Admin login is temporarily bypassed as requested for UI inspection. Re-enable Supabase Auth protection before production deployment.
-          </div>
-        )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <motion.div

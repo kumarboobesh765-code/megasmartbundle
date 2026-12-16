@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Lock, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { SeoHead } from '@/components/shared/SeoHead';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -38,12 +38,16 @@ export function AdminLoginPage() {
       <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12">
         <Card className="w-full max-w-md p-8">
           <div className="mb-6 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
-              <Lock className="h-5 w-5" />
-            </div>
-            <h1 className="font-display text-2xl font-extrabold text-slate-950">Admin Console</h1>
+            <img
+              src="/logo-megasmartbundle.jpg"
+              alt="MegaSmartBundle"
+              className="mx-auto mb-3 h-14 w-14 rounded-full object-cover ring-2 ring-amber-400/70"
+            />
+            <h1 className="font-display text-2xl font-extrabold text-slate-950">
+              MegaSmartBundle Admin
+            </h1>
             <p className="mt-1 text-xs text-slate-500">
-              Sign in with an authorized administrator Supabase account.
+              Sign in with your authorized administrator Supabase account.
             </p>
           </div>
 

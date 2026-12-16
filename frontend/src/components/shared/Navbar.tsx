@@ -110,9 +110,6 @@ export function Navbar() {
           <Link to="/contact-us" className="text-sm font-medium text-slate-700 transition-colors hover:text-slate-950">
             Contact
           </Link>
-          <Link to="/admin" className="text-xs font-semibold text-slate-500 transition-colors hover:text-amber-700">
-            Admin
-          </Link>
         </nav>
 
         {/* Right Actions */}
@@ -245,13 +242,6 @@ export function Navbar() {
               className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
             >
               Contact Us
-            </Link>
-            <Link
-              to="/admin"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50"
-            >
-              Admin Dashboard (Preview)
             </Link>
           </div>
         </div>
