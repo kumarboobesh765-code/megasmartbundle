@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   ArrowRight,
   BookOpen,
@@ -13,11 +12,12 @@ import {
   Phone,
   ShieldCheck,
   Sparkles,
-  Star,
   Zap,
 } from 'lucide-react';
+import { HeroBannerCarousel } from '@/components/shared/HeroBannerCarousel';
 import { RevealSection } from '@/components/shared/MotionPrimitives';
 import { ProductCard } from '@/components/shared/ProductCard';
+import { ReviewsMarquee } from '@/components/shared/ReviewsMarquee';
 import { SeoHead } from '@/components/shared/SeoHead';
 import { FaqAccordion } from '@/components/ui/Accordion';
 import { Badge } from '@/components/ui/Badge';
@@ -114,46 +114,28 @@ export function HomePage() {
     <>
       <SeoHead canonicalPath="/" />
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white via-white to-amber-50/30 py-14 sm:py-20 lg:py-24">
+      {/* Section 1: Auto-Scrolling Digital Product Showcase Banner */}
+      <HeroBannerCarousel />
+
+      {/* Section 2: Existing Store Hero & Flagship Bundles Overview */}
+      <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-white via-white to-amber-50/30 py-14 sm:py-20">
         <div className="container-page grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-7">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35 }}
-            >
-              <Badge variant="warning" className="mb-5 px-3 py-1">
-                <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                {businessName} • Smart Choices, Bigger Savings
-              </Badge>
-            </motion.div>
+          <div className="lg:col-span-6">
+            <Badge variant="warning" className="mb-4 px-3 py-1">
+              <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+              {businessName} • Smart Choices, Bigger Savings
+            </Badge>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.08 }}
-              className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-[3.2rem] lg:leading-[1.12]"
-            >
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.14]">
               Discover Amazing Digital Bundles at {businessName}
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.16 }}
-              className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg"
-            >
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
               Explore valuable educational resources and creative digital collections designed to
               make learning and content creation easier.
-            </motion.p>
+            </p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.24 }}
-              className="mt-8 flex flex-wrap items-center gap-3.5"
-            >
+            <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <Button size="lg" asChild>
                 <Link to="/shop">
                   Explore Products
@@ -163,14 +145,9 @@ export function HomePage() {
               <Button size="lg" variant="outline" asChild>
                 <Link to="/pricing">Shop Now</Link>
               </Button>
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.45, delay: 0.32 }}
-              className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600 sm:text-sm"
-            >
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600 sm:text-sm">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 100% Digital Downloads
@@ -183,32 +160,26 @@ export function HomePage() {
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 Instant Email Access
               </span>
-            </motion.div>
+            </div>
           </div>
 
-          {/* Dual-Bundle Visual Showcase */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.15 }}
-            className="lg:col-span-5"
-          >
-            <div className="relative rounded-3xl border border-slate-200 bg-slate-950 p-6 text-white shadow-elevated sm:p-8">
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="lg:col-span-6">
+            <div className="rounded-3xl border border-slate-200 bg-slate-950 p-5 text-white shadow-elevated sm:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={settings.logo_url || '/logo-megasmartbundle.jpg'}
                     alt={businessName}
-                    className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-amber-400/70 sm:h-12 sm:w-12"
+                    className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-amber-400/70"
                   />
                   <div className="min-w-0">
-                    <p className="truncate font-display text-base font-bold text-white">{businessName}</p>
+                    <p className="truncate font-display text-base font-bold text-white">
+                      {businessName}
+                    </p>
                     <p className="text-[11px] font-medium text-amber-400">Official Digital Store</p>
                   </div>
                 </div>
-                <Badge variant="success" className="shrink-0 whitespace-nowrap">
-                  Instant Access
-                </Badge>
+                <Badge variant="success">Instant Access</Badge>
               </div>
 
               <div className="space-y-3.5">
@@ -260,7 +231,7 @@ export function HomePage() {
                 </Link>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -405,10 +376,10 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Customer Reviews (Never fabricated) */}
+      {/* Scrolling Verified Buyer Reviews */}
       <section className="border-t border-slate-200/70 bg-white py-16 sm:py-20">
         <div className="container-page">
-          <RevealSection className="mb-10 text-center">
+          <RevealSection className="mb-8 text-center">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
               Customer Reviews
             </span>
@@ -416,44 +387,12 @@ export function HomePage() {
               Verified Buyer Feedback
             </h2>
           </RevealSection>
+        </div>
 
-          {testimonials.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-3">
-              {testimonials.map((t, idx) => (
-                <RevealSection key={t.id} delay={idx * 0.06}>
-                  <Card className="flex h-full flex-col justify-between p-6">
-                    <div>
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <div className="flex gap-1 text-amber-500">
-                          {Array.from({ length: t.rating }).map((_, starIdx) => (
-                            <Star key={starIdx} className="h-4 w-4 fill-current" />
-                          ))}
-                        </div>
-                        {t.verified_order_id && (
-                          <Badge variant="success">Verified Purchase</Badge>
-                        )}
-                      </div>
-                      {t.title && (
-                        <h3 className="mb-1.5 text-sm font-bold text-slate-950">{t.title}</h3>
-                      )}
-                      <p className="text-sm leading-relaxed text-slate-700">“{t.content}”</p>
-                    </div>
-                    <div className="mt-5 border-t border-slate-100 pt-4 text-xs">
-                      <p className="font-bold text-slate-900">{t.customer_name}</p>
-                      <p className="mt-0.5 text-slate-500">
-                        {t.product?.name ? `${t.product.name} • ` : ''}
-                        {new Date(t.created_at).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </p>
-                    </div>
-                  </Card>
-                </RevealSection>
-              ))}
-            </div>
-          ) : (
+        {testimonials.length > 0 ? (
+          <ReviewsMarquee testimonials={testimonials} />
+        ) : (
+          <div className="container-page">
             <RevealSection>
               <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center">
                 <p className="text-sm font-medium text-slate-700">
@@ -464,8 +403,8 @@ export function HomePage() {
                 </p>
               </div>
             </RevealSection>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* General FAQs */}
