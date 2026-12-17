@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Eye, RefreshCw, Search } from 'lucide-react';
+import { scrollAdminToTop } from '@/components/shared/ScrollToTop';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -83,6 +84,7 @@ export function AdminOrdersPage() {
     setFeedback(null);
     const res = await apiRequest<OrderDetailResponse>(`/admin/orders/${id}`, { token });
     setSelectedOrder(res);
+    scrollAdminToTop();
   };
 
   const handleReconcile = async (id: string) => {

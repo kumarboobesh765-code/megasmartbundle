@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
+import { scrollAdminToTop } from '@/components/shared/ScrollToTop';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -215,6 +216,7 @@ export function AdminFaqsPage() {
                   setQuestion(f.question);
                   setAnswer(f.answer);
                   setDisplayOrder(f.display_order || 0);
+                  scrollAdminToTop();
                 }}
               >
                 <Edit className="h-4 w-4" />

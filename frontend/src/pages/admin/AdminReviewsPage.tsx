@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Edit, Star, Trash2, X } from 'lucide-react';
+import { scrollAdminToTop } from '@/components/shared/ScrollToTop';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -154,7 +155,15 @@ export function AdminReviewsPage() {
                 <X className="h-3.5 w-3.5 text-red-600" />
                 Reject
               </Button>
-              <Button size="icon" variant="ghost" onClick={() => setEditing(r)} title="Edit">
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  setEditing(r);
+                  scrollAdminToTop();
+                }}
+                title="Edit"
+              >
                 <Edit className="h-4 w-4" />
               </Button>
               <Button

@@ -259,6 +259,7 @@ export function ShopPage() {
                       const next = new URLSearchParams(searchParams);
                       next.set('page', String(page - 1));
                       setSearchParams(next);
+                      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
                     }}
                   >
                     Previous
@@ -274,6 +275,7 @@ export function ShopPage() {
                       const next = new URLSearchParams(searchParams);
                       next.set('page', String(page + 1));
                       setSearchParams(next);
+                      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
                     }}
                   >
                     Next

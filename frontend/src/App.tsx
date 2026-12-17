@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { HelmetProvider } from 'react-helmet-async';
 import { Layout } from '@/components/shared/Layout';
+import { ScrollToTop } from '@/components/shared/ScrollToTop';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { StoreProvider } from '@/context/StoreContext';
@@ -72,6 +73,7 @@ export function App() {
           <AuthProvider>
             <CartProvider>
               <BrowserRouter>
+                <ScrollToTop />
                 <Suspense fallback={<PageFallback />}>
                   <Routes>
                     {/* Admin Routes */}

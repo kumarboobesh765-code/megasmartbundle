@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -27,6 +27,12 @@ export function AdminLayout() {
   const businessName = getDisplayBusinessName(settings.business_name);
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname]);
 
   if (loading) {
     return (
@@ -168,7 +174,11 @@ export function AdminLayout() {
           </Button>
         </header>
 
-        <main className="no-scrollbar min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main
+          id="admin-main-scroll"
+          ref={mainRef}
+          className="no-scrollbar min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8"
+        >
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 6 }}
