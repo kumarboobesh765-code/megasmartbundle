@@ -1,4 +1,10 @@
-import rateLimit from 'express-rate-limit';
+import * as rateLimitModule from 'express-rate-limit';
+
+type RateLimitFn = typeof rateLimitModule.default;
+const rateLimit: RateLimitFn =
+  typeof (rateLimitModule as unknown) === 'function'
+    ? (rateLimitModule as unknown as RateLimitFn)
+    : rateLimitModule.default;
 
 export const generalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
