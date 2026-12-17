@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express from 'express';
-import * as helmetModule from 'helmet';
+import helmet from 'helmet';
 import { allowedCorsOrigins } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { generalApiLimiter } from './middleware/rateLimit.js';
@@ -9,20 +9,14 @@ import { checkoutRouter, razorpayWebhookHandler } from './routes/checkout.js';
 import { ordersRouter } from './routes/orders.js';
 import { publicRouter } from './routes/public.js';
 
-type HelmetFn = typeof helmetModule.default;
-
 export function createApp() {
   const app = express();
-  const helmetMiddleware: HelmetFn =
-    typeof (helmetModule as unknown) === 'function'
-      ? (helmetModule as unknown as HelmetFn)
-      : helmetModule.default;
 
   // Trust proxy for accurate rate limiting behind Render/Railway/Vercel proxies
   app.set('trust proxy', 1);
 
   app.use(
-    helmetMiddleware({
+    helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
@@ -56,3 +50,6 @@ export function createApp() {
 
   return app;
 }
+
+const app = createApp();
+export default app;
