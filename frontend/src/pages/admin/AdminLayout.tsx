@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -29,8 +29,11 @@ export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  useLayoutEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+      mainRef.current.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
 
@@ -177,6 +180,7 @@ export function AdminLayout() {
         <main
           id="admin-main-scroll"
           ref={mainRef}
+          style={{ overflowAnchor: 'none' }}
           className="no-scrollbar min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8"
         >
           <motion.div
@@ -186,7 +190,15 @@ export function AdminLayout() {
             transition={{ duration: 0.2 }}
             className="min-w-0"
           >
-            <Outlet />
+            <Suspense
+              fallback={
+                <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">
+                  Loading...
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </motion.div>
         </main>
       </div>

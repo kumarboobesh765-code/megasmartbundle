@@ -69,6 +69,7 @@ export function ProductDetailPage() {
     async function load() {
       setLoading(true);
       setError(null);
+      setActiveImageUrl(null);
       try {
         const res = await apiRequest<ProductDetailPayload>(`/products/${slug}`);
         if (!active) return;

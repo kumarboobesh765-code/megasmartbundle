@@ -123,6 +123,7 @@ export function AdminProductsPage() {
     if (!p) {
       setEditingProduct(null);
       setForm({ ...EMPTY_FORM, category_id: categories[0]?.id || '' });
+      scrollAdminToTop();
       return;
     }
     setEditingProduct(p);
