@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Copy, Edit, Plus, Trash2, Upload } from 'lucide-react';
+import { scrollAdminToTop } from '@/components/shared/ScrollToTop';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -122,6 +123,7 @@ export function AdminProductsPage() {
     if (!p) {
       setEditingProduct(null);
       setForm({ ...EMPTY_FORM, category_id: categories[0]?.id || '' });
+      scrollAdminToTop();
       return;
     }
     setEditingProduct(p);
@@ -161,6 +163,7 @@ export function AdminProductsPage() {
       meta_title: p.meta_title || '',
       meta_description: p.meta_description || '',
     });
+    scrollAdminToTop();
   };
 
   const handleSave = async (e: React.FormEvent) => {

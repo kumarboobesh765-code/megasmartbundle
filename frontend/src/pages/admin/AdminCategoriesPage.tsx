@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Edit, Plus, Trash2 } from 'lucide-react';
+import { scrollAdminToTop } from '@/components/shared/ScrollToTop';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -51,6 +52,7 @@ export function AdminCategoriesPage() {
     setImageUrl(c.image_url || '');
     setDisplayOrder(c.display_order || 0);
     setIsActive(c.is_active !== false);
+    scrollAdminToTop();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
