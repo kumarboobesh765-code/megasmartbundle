@@ -1,4 +1,4 @@
-import { createApp } from '../src/app.js';
+import app from '../dist/app.js';
 
 // Preserve the raw request stream so Razorpay webhook HMAC verification
 // (express.raw in src/routes/checkout.ts) receives the exact unparsed body.
@@ -7,7 +7,5 @@ export const config = {
     bodyParser: false,
   },
 };
-
-const app = createApp();
 
 export default app;
