@@ -128,6 +128,7 @@ function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: strin
 async function sendAndLogEmail(params: {
   orderId?: string | null;
   to: string;
+  replyTo?: string;
   emailType: string;
   subject: string;
   html: string;
@@ -183,6 +184,7 @@ async function sendAndLogEmail(params: {
     const result = await resend.emails.send({
       from: branding.emailFrom,
       to: params.to,
+      ...(params.replyTo ? { replyTo: params.replyTo } : {}),
       subject: params.subject,
       html: params.html,
     });
@@ -373,6 +375,50 @@ export async function sendSupportConfirmationEmail(params: {
   return sendAndLogEmail({
     to: params.email,
     emailType: 'support_confirmation',
+    subject: emailSubject,
+    html: wrapEmailLayout(branding, emailSubject, body),
+  });
+}
+
+export async function sendAdminSupportAlertEmail(params: {
+  name: string;
+  email: string;
+  subject: string;
+  orderNumber?: string | null;
+  message: string;
+}) {
+  const branding = await getStoreBranding();
+  if (!branding.contactEmail) return { sent: false };
+
+  const adminUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/admin/enquiries`;
+  const emailSubject = `[New Enquiry] ${params.subject}`;
+  const body = `
+    <h1 style="margin:0 0 12px;font-size:20px;color:#18181b;">New Customer Support Enquiry</h1>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#3f3f46;">
+      A customer submitted a support enquiry on ${escapeHtml(branding.businessName)}. Hit Reply to respond directly to the customer.
+    </p>
+    <div style="background:#f9fafb;border:1px solid #e4e4e7;border-radius:8px;padding:16px;margin-bottom:20px;font-size:14px;color:#27272a;">
+      <p style="margin:0 0 6px;"><strong>From:</strong> ${escapeHtml(params.name)} (<a href="mailto:${escapeHtml(params.email)}" style="color:#d97706;">${escapeHtml(params.email)}</a>)</p>
+      <p style="margin:0 0 6px;"><strong>Subject:</strong> ${escapeHtml(params.subject)}</p>
+      ${
+        params.orderNumber
+          ? `<p style="margin:0 0 6px;"><strong>Order ID:</strong> ${escapeHtml(params.orderNumber)}</p>`
+          : ''
+      }
+      <p style="margin:12px 0 4px;"><strong>Message:</strong></p>
+      <p style="margin:0;white-space:pre-line;line-height:1.6;">${escapeHtml(params.message)}</p>
+    </div>
+    <div style="text-align:center;margin:20px 0;">
+      <a href="${escapeHtml(adminUrl)}" style="display:inline-block;background-color:#18181b;color:#ffffff;font-weight:600;font-size:13px;padding:10px 20px;border-radius:8px;text-decoration:none;">
+        View in Admin Enquiries
+      </a>
+    </div>
+  `;
+
+  return sendAndLogEmail({
+    to: branding.contactEmail,
+    replyTo: params.email,
+    emailType: 'admin_support_alert',
     subject: emailSubject,
     html: wrapEmailLayout(branding, emailSubject, body),
   });

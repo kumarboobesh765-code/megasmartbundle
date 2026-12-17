@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { sendSupportConfirmationEmail } from '../lib/resend.js';
+import { sendAdminSupportAlertEmail, sendSupportConfirmationEmail } from '../lib/resend.js';
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabase.js';
 import { HttpError } from '../middleware/errorHandler.js';
 
@@ -337,11 +337,20 @@ publicRouter.post('/contact', async (req, res, next) => {
 
     if (error) throw new HttpError(500, error.message);
 
-    await sendSupportConfirmationEmail({
-      name: body.name,
-      email: body.email.toLowerCase(),
-      subject: body.subject,
-    });
+    await Promise.allSettled([
+      sendSupportConfirmationEmail({
+        name: body.name,
+        email: body.email.toLowerCase(),
+        subject: body.subject,
+      }),
+      sendAdminSupportAlertEmail({
+        name: body.name,
+        email: body.email.toLowerCase(),
+        subject: body.subject,
+        orderNumber: body.orderNumber || null,
+        message: body.message,
+      }),
+    ]);
 
     res.status(201).json({ message: 'Your support request has been received.' });
   } catch (err) {
