@@ -5,6 +5,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { getRazorpayClient } from '../lib/razorpay.js';
+import { sendOrderConfirmationEmail } from '../lib/resend.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errorHandler.js';
@@ -1136,6 +1137,66 @@ adminRouter.delete('/support-messages/:id', async (req, res, next) => {
     });
 
     res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const testOrderEmailSchema = z.object({
+  toEmail: z.string().trim().email('Enter a valid recipient email').max(180),
+});
+
+adminRouter.post('/test-order-email', async (req, res, next) => {
+  try {
+    const { toEmail } = testOrderEmailSchema.parse(req.body);
+    const supabase = getSupabaseAdmin();
+
+    const { data: products } = await supabase
+      .from('products')
+      .select('name, price, sale_price')
+      .eq('status', 'published')
+      .order('is_featured', { ascending: false })
+      .limit(1);
+
+    const sampleProduct = products?.[0];
+    const unitPrice =
+      sampleProduct?.sale_price && sampleProduct.sale_price > 0
+        ? sampleProduct.sale_price
+        : sampleProduct?.price && sampleProduct.price > 0
+          ? sampleProduct.price
+          : 49900;
+
+    const sampleItems = [
+      {
+        product_name: sampleProduct?.name || '5,00,000+ Kids Educational Bundle',
+        quantity: 1,
+        line_total: unitPrice,
+      },
+    ];
+
+    const result = await sendOrderConfirmationEmail({
+      orderId: null,
+      orderNumber: 'ORD-TEST-PREVIEW',
+      customerName: req.adminUser?.full_name || 'Customer',
+      customerEmail: toEmail.toLowerCase(),
+      totalAmountPaise: unitPrice,
+      items: sampleItems,
+      accessUrl: `${env.FRONTEND_URL.replace(/\/$/, '')}/order-lookup`,
+      isPreview: true,
+    });
+
+    if (!result.sent) {
+      throw new HttpError(
+        400,
+        'Test email could not be sent. Verify RESEND_API_KEY and EMAIL_FROM in backend environment variables.'
+      );
+    }
+
+    res.json({
+      sent: true,
+      toEmail: toEmail.toLowerCase(),
+      messageId: result.messageId || null,
+    });
   } catch (err) {
     next(err);
   }

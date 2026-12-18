@@ -40,6 +40,14 @@ interface StoreBranding {
   emailFrom: string;
 }
 
+function isValidStoreValue(val: string | null | undefined): val is string {
+  if (!val) return false;
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  if (trimmed.includes('[Your') || trimmed.endsWith('@example.com')) return false;
+  return true;
+}
+
 async function getStoreBranding(): Promise<StoreBranding> {
   const defaultLogo = `${env.FRONTEND_URL.replace(/\/$/, '')}/logo-megasmartbundle.jpg`;
   try {
@@ -47,25 +55,37 @@ async function getStoreBranding(): Promise<StoreBranding> {
     const { data } = await supabase
       .from('store_settings')
       .select(
-        'business_name, logo_url, primary_color, contact_email, support_phone, business_address, email_from_name, email_from_address'
+        'business_name, logo_url, primary_color, business_email, contact_email, support_phone, business_address, email_from_name, email_from_address'
       )
       .limit(1)
       .maybeSingle();
 
-    const fromName = data?.email_from_name || data?.business_name || 'MegaSmartBundle';
+    const businessName = isValidStoreValue(data?.business_name)
+      ? data.business_name
+      : 'MegaSmartBundle';
+    const fromName = isValidStoreValue(data?.email_from_name)
+      ? data.email_from_name
+      : businessName;
     const fromAddr = data?.email_from_address;
-    const computedFrom =
-      fromAddr && !fromAddr.endsWith('@example.com')
-        ? `${fromName} <${fromAddr}>`
-        : env.EMAIL_FROM;
+    const computedFrom = isValidStoreValue(fromAddr) ? `${fromName} <${fromAddr}>` : env.EMAIL_FROM;
+
+    const contactEmail = isValidStoreValue(data?.contact_email)
+      ? data.contact_email
+      : isValidStoreValue(data?.business_email)
+        ? data.business_email
+        : 'megasmartbundle@gmail.com';
 
     return {
-      businessName: data?.business_name || 'MegaSmartBundle',
+      businessName,
       logoUrl: data?.logo_url || defaultLogo,
       primaryColor: data?.primary_color || '#0F172A',
-      contactEmail: data?.contact_email || 'megasmartbundle@gmail.com',
-      supportPhone: data?.support_phone || '+91 9731359085',
-      businessAddress: data?.business_address || 'H No. 9, Bangalore, Karnataka, India',
+      contactEmail,
+      supportPhone: isValidStoreValue(data?.support_phone)
+        ? data.support_phone
+        : '+91 9731359085',
+      businessAddress: isValidStoreValue(data?.business_address)
+        ? data.business_address
+        : 'H No. 9, Bangalore, Karnataka, India',
       emailFrom: computedFrom,
     };
   } catch {
@@ -207,6 +227,9 @@ async function sendAndLogEmail(params: {
     return { sent: true, messageId: result.data?.id };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown email error';
+    if (env.NODE_ENV !== 'test') {
+      console.error('[Resend Email Error]', params.emailType, params.to, message);
+    }
     if (logRow?.id) {
       await supabase
         .from('email_logs')
@@ -221,7 +244,7 @@ async function sendAndLogEmail(params: {
 }
 
 export async function sendOrderConfirmationEmail(params: {
-  orderId: string;
+  orderId?: string | null;
   orderNumber: string;
   customerName: string;
   customerEmail: string;
@@ -229,17 +252,19 @@ export async function sendOrderConfirmationEmail(params: {
   items: Array<{ product_name: string; quantity: number; line_total: number }>;
   accessUrl: string;
   isRegeneration?: boolean;
+  isPreview?: boolean;
 }) {
   const branding = await getStoreBranding();
   const hasMegaBundle = params.items.some((item) =>
-    item.product_name.toLowerCase().includes('kids educational mega bundle')
+    item.product_name.toLowerCase().includes('kids educational')
   );
 
-  const subject = params.isRegeneration
+  const baseSubject = params.isRegeneration
     ? `Your Fresh Download Link — Order ${params.orderNumber}`
     : hasMegaBundle
       ? 'Your Kids Educational Mega Bundle Is Ready!'
       : `Your Digital Purchase Is Ready — Order ${params.orderNumber}`;
+  const subject = params.isPreview ? `[Test Preview] ${baseSubject}` : baseSubject;
 
   const itemRows = params.items
     .map(
@@ -283,14 +308,19 @@ export async function sendOrderConfirmationEmail(params: {
   `;
 
   return sendAndLogEmail({
-    orderId: params.orderId,
+    orderId: params.isPreview ? null : (params.orderId ?? null),
     to: params.customerEmail,
-    emailType: params.isRegeneration ? 'download_link_regeneration' : 'order_confirmation',
+    emailType: params.isPreview
+      ? 'order_confirmation_preview'
+      : params.isRegeneration
+        ? 'download_link_regeneration'
+        : 'order_confirmation',
     subject,
     html: wrapEmailLayout(branding, subject, body),
-    idempotencyKey: params.isRegeneration
-      ? undefined
-      : `order-paid-${params.orderId}`,
+    idempotencyKey:
+      params.isPreview || params.isRegeneration || !params.orderId
+        ? undefined
+        : `order-paid-${params.orderId}`,
   });
 }
 

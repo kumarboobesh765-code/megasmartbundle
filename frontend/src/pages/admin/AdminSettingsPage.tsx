@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Save, Upload } from 'lucide-react';
+import { Mail, Save, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
@@ -17,6 +17,9 @@ export function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [testEmail, setTestEmail] = useState('');
+  const [sendingTest, setSendingTest] = useState(false);
+  const [testMsg, setTestMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     if (!token) {
@@ -24,7 +27,11 @@ export function AdminSettingsPage() {
       return;
     }
     apiRequest<{ settings: StoreSettings }>('/admin/settings', { token })
-      .then((res) => setForm(res.settings || DEFAULT_SETTINGS))
+      .then((res) => {
+        const nextSettings = res.settings || DEFAULT_SETTINGS;
+        setForm(nextSettings);
+        setTestEmail((prev) => prev || nextSettings.contact_email || '');
+      })
       .catch(() => setForm(storeSettings || DEFAULT_SETTINGS));
   }, [token, storeSettings]);
 
@@ -98,7 +105,32 @@ export function AdminSettingsPage() {
     }
   };
 
+  const handleSendTestOrderEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTestMsg(null);
+    setSendingTest(true);
+    try {
+      const res = await apiRequest<{ toEmail: string }>('/admin/test-order-email', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ toEmail: testEmail.trim() }),
+      });
+      setTestMsg({
+        type: 'success',
+        text: `Sample order confirmation email sent to ${res.toEmail}. Check your inbox (and spam folder).`,
+      });
+    } catch (e2) {
+      setTestMsg({
+        type: 'error',
+        text: e2 instanceof Error ? e2.message : 'Failed to send test order email',
+      });
+    } finally {
+      setSendingTest(false);
+    }
+  };
+
   return (
+    <div className="space-y-6">
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
@@ -425,5 +457,42 @@ export function AdminSettingsPage() {
         </div>
       </Card>
     </form>
+
+      <Card className="p-6 space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-slate-950">Test Order Confirmation Email</h2>
+          <p className="text-xs text-slate-500">
+            Preview the exact purchase confirmation email template in your inbox without creating an order or payment.
+          </p>
+        </div>
+
+        <form onSubmit={handleSendTestOrderEmail} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Input
+            required
+            type="email"
+            value={testEmail}
+            onChange={(e) => setTestEmail(e.target.value)}
+            placeholder="recipient@example.com"
+            className="min-w-0 flex-1 max-w-md"
+          />
+          <Button type="submit" variant="outline" disabled={sendingTest} className="shrink-0">
+            <Mail className="h-4 w-4" />
+            {sendingTest ? 'Sending...' : 'Send Test Order Email'}
+          </Button>
+        </form>
+
+        {testMsg && (
+          <div
+            className={`break-words rounded-xl px-4 py-3 text-xs font-medium ${
+              testMsg.type === 'success'
+                ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border border-red-200 bg-red-50 text-red-700'
+            }`}
+          >
+            {testMsg.text}
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }
