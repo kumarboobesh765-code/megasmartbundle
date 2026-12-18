@@ -7,6 +7,7 @@ import {
   FileText,
   FolderTree,
   HelpCircle,
+  Inbox,
   LogOut,
   Menu,
   MessageSquareQuote,
@@ -53,6 +54,7 @@ export function AdminLayout() {
     { to: '/admin', label: 'Overview', icon: BarChart3, exact: true },
     { to: '/admin/products', label: 'Products', icon: Package },
     { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },
+    { to: '/admin/enquiries', label: 'Enquiries', icon: Inbox },
     { to: '/admin/customers', label: 'Customers', icon: Users },
     ...(settings.show_categories
       ? [{ to: '/admin/categories', label: 'Categories', icon: FolderTree }]

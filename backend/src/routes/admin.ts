@@ -1085,6 +1085,62 @@ adminRouter.get('/support-messages', async (_req, res, next) => {
   }
 });
 
+const supportStatusSchema = z.object({
+  status: z.enum(['open', 'replied', 'closed']),
+});
+
+adminRouter.patch('/support-messages/:id', async (req, res, next) => {
+  try {
+    const { status } = supportStatusSchema.parse(req.body);
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('support_messages')
+      .update({ status })
+      .eq('id', req.params.id)
+      .select('*')
+      .single();
+
+    if (error) throw new HttpError(400, error.message);
+
+    await logAdminAudit({
+      adminUserId: req.adminUser!.id,
+      action: 'support_message.update_status',
+      entityType: 'support_message',
+      entityId: req.params.id,
+      metadata: { status },
+      ip: req.ip,
+    });
+
+    res.json({ message: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.delete('/support-messages/:id', async (req, res, next) => {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { error } = await supabase
+      .from('support_messages')
+      .delete()
+      .eq('id', req.params.id);
+
+    if (error) throw new HttpError(400, error.message);
+
+    await logAdminAudit({
+      adminUserId: req.adminUser!.id,
+      action: 'support_message.delete',
+      entityType: 'support_message',
+      entityId: req.params.id,
+      ip: req.ip,
+    });
+
+    res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 adminRouter.get('/audit-logs', async (_req, res, next) => {
   try {
     const supabase = getSupabaseAdmin();
