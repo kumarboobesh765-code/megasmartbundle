@@ -23,7 +23,7 @@ import { useStore } from '@/context/StoreContext';
 import { getDisplayBusinessName } from '@/lib/utils';
 
 export function AdminLayout() {
-  const { adminProfile, loading, signOut } = useAuth();
+  const { adminProfile, adminStatus, loading, signOut } = useAuth();
   const { settings } = useStore();
   const businessName = getDisplayBusinessName(settings.business_name);
   const location = useLocation();
@@ -38,7 +38,7 @@ export function AdminLayout() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
 
-  if (loading) {
+  if (loading || (adminStatus === 'checking' && !adminProfile)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
         Verifying administrator session...

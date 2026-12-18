@@ -9,7 +9,16 @@ import { useAuth } from '@/context/AuthContext';
 import { isSupabaseClientConfigured } from '@/lib/supabase';
 
 export function AdminLoginPage() {
-  const { adminProfile, loading, signInWithPassword, user } = useAuth();
+  const {
+    adminProfile,
+    adminStatus,
+    adminError,
+    loading,
+    signInWithPassword,
+    retryAdminCheck,
+    signOut,
+    user,
+  } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -61,9 +70,37 @@ export function AdminLoginPage() {
             </div>
           )}
 
-          {user && !adminProfile && !loading && (
+          {user && !adminProfile && adminStatus === 'checking' && (
+            <div className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-800">
+              Verifying administrator permissions for <strong className="break-all">{user.email}</strong>...
+            </div>
+          )}
+
+          {user && !adminProfile && !loading && adminStatus === 'not_admin' && (
             <div className="mb-5 break-words rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
               Signed in as <strong className="break-all">{user.email}</strong>, but this account is not listed as an active administrator in <code>admin_users</code>.
+            </div>
+          )}
+
+          {user && !adminProfile && !loading && adminStatus === 'error' && (
+            <div className="mb-5 space-y-2 break-words rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <p>
+                Signed in as <strong className="break-all">{user.email}</strong>, but verification failed: {adminError}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => void retryAdminCheck()}>
+                  Retry Verification
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => void signOut()}>
+                  Sign Out
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {!adminProfile && !loading && adminStatus === 'idle' && adminError && (
+            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              {adminError}
             </div>
           )}
 
