@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { isRazorpayConfigured } from '../lib/razorpay.js';
 import { sendAdminSupportAlertEmail, sendSupportConfirmationEmail } from '../lib/resend.js';
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabase.js';
 import { HttpError } from '../middleware/errorHandler.js';
@@ -12,6 +13,7 @@ publicRouter.get('/health', (_req, res) => {
     ok: true,
     timestamp: new Date().toISOString(),
     supabaseConfigured: isSupabaseConfigured(),
+    razorpayConfigured: isRazorpayConfigured(),
   });
 });
 

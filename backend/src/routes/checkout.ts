@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { generateOrderNumber } from '../lib/crypto.js';
 import {
+  extractRazorpayErrorMessage,
   getRazorpayClient,
+  getRazorpayCredentials,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
 } from '../lib/razorpay.js';
@@ -120,16 +122,25 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
 
     // Create Razorpay order exclusively on the backend (amount in integer paise)
     const razorpay = getRazorpayClient();
-    const rzpOrder = await razorpay.orders.create({
-      amount: totals.totalAmount,
-      currency: 'INR',
-      receipt: order.order_number,
-      notes: {
-        internal_order_id: order.id,
-        order_number: order.order_number,
-        customer_email: customer.email,
-      },
-    });
+    let rzpOrder: { id: string };
+    try {
+      rzpOrder = await razorpay.orders.create({
+        amount: totals.totalAmount,
+        currency: 'INR',
+        receipt: order.order_number,
+        notes: {
+          internal_order_id: order.id,
+          order_number: order.order_number,
+          customer_email: customer.email,
+        },
+      });
+    } catch (rzpErr) {
+      await supabase
+        .from('orders')
+        .update({ order_status: 'failed', payment_status: 'failed' })
+        .eq('id', order.id);
+      throw new HttpError(502, `Razorpay error: ${extractRazorpayErrorMessage(rzpErr)}`);
+    }
 
     await supabase
       .from('orders')
@@ -149,7 +160,7 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
       razorpayOrderId: rzpOrder.id,
       amount: totals.totalAmount,
       currency: 'INR',
-      keyId: settings?.razorpay_key_id || env.RAZORPAY_KEY_ID,
+      keyId: (settings?.razorpay_key_id || getRazorpayCredentials().keyId).trim(),
       businessName: settings?.business_name || 'Digital Store',
       prefill: {
         name: customer.full_name,
@@ -205,7 +216,9 @@ checkoutRouter.post('/verify-payment', checkoutLimiter, async (req, res, next) =
 
     // Fetch authoritative payment state from Razorpay server-side
     const razorpay = getRazorpayClient();
-    const rzpPayment = await razorpay.payments.fetch(body.razorpay_payment_id);
+    const rzpPayment = await razorpay.payments.fetch(body.razorpay_payment_id).catch((rzpErr) => {
+      throw new HttpError(502, `Razorpay verification error: ${extractRazorpayErrorMessage(rzpErr)}`);
+    });
 
     if (rzpPayment.order_id !== body.razorpay_order_id) {
       throw new HttpError(400, 'Payment does not belong to this order');
