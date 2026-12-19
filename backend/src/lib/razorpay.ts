@@ -1,25 +1,53 @@
 import crypto from 'node:crypto';
 import Razorpay from 'razorpay';
 import { env } from '../config/env.js';
+import { HttpError } from '../middleware/errorHandler.js';
 import { safeEqualHex } from './crypto.js';
 
 let razorpayInstance: Razorpay | null = null;
+let cachedKeyPair: string | null = null;
+
+export function getRazorpayCredentials() {
+  return {
+    keyId: env.RAZORPAY_KEY_ID.trim(),
+    keySecret: env.RAZORPAY_KEY_SECRET.trim(),
+    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET.trim(),
+  };
+}
 
 export function isRazorpayConfigured(): boolean {
-  return Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
+  const { keyId, keySecret } = getRazorpayCredentials();
+  return Boolean(keyId && keySecret);
 }
 
 export function getRazorpayClient(): Razorpay {
-  if (!isRazorpayConfigured()) {
-    throw new Error('Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.');
+  const { keyId, keySecret } = getRazorpayCredentials();
+  if (!keyId || !keySecret) {
+    throw new HttpError(
+      503,
+      'Razorpay payment gateway is not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend environment variables and redeploy.'
+    );
   }
-  if (!razorpayInstance) {
+  const keyPair = `${keyId}:${keySecret}`;
+  if (!razorpayInstance || cachedKeyPair !== keyPair) {
     razorpayInstance = new Razorpay({
-      key_id: env.RAZORPAY_KEY_ID,
-      key_secret: env.RAZORPAY_KEY_SECRET,
+      key_id: keyId,
+      key_secret: keySecret,
     });
+    cachedKeyPair = keyPair;
   }
   return razorpayInstance;
+}
+
+export function extractRazorpayErrorMessage(err: unknown): string {
+  if (err instanceof HttpError) return err.message;
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && err !== null) {
+    const record = err as { error?: { description?: string; code?: string }; description?: string; message?: string };
+    const desc = record.error?.description || record.description || record.message;
+    if (desc) return String(desc);
+  }
+  return 'Razorpay gateway request failed';
 }
 
 /**
@@ -32,7 +60,7 @@ export function verifyRazorpayPaymentSignature(params: {
   razorpaySignature: string;
   secret?: string;
 }): boolean {
-  const keySecret = params.secret ?? env.RAZORPAY_KEY_SECRET;
+  const keySecret = (params.secret ?? getRazorpayCredentials().keySecret).trim();
   if (!keySecret || !params.razorpayOrderId || !params.razorpayPaymentId || !params.razorpaySignature) {
     return false;
   }
@@ -49,7 +77,7 @@ export function verifyRazorpayWebhookSignature(params: {
   signatureHeader: string;
   webhookSecret?: string;
 }): boolean {
-  const secret = params.webhookSecret ?? env.RAZORPAY_WEBHOOK_SECRET;
+  const secret = (params.webhookSecret ?? getRazorpayCredentials().webhookSecret).trim();
   if (!secret || !params.signatureHeader) {
     return false;
   }

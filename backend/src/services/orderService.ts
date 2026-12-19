@@ -2,6 +2,7 @@ import { env } from '../config/env.js';
 import { generateAccessToken } from '../lib/crypto.js';
 import { sendOrderConfirmationEmail, sendPaymentFailedEmail } from '../lib/resend.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
+import { HttpError } from '../middleware/errorHandler.js';
 
 export interface CartCalculationItem {
   productId: string;
@@ -42,7 +43,7 @@ export async function calculateAuthoritativeOrderTotals(
     .eq('status', 'published');
 
   if (error) {
-    throw new Error(`Failed to load products: ${error.message}`);
+    throw new HttpError(500, `Failed to load products: ${error.message}`);
   }
 
   const productMap = new Map((products ?? []).map((p) => [p.id, p]));
@@ -53,10 +54,10 @@ export async function calculateAuthoritativeOrderTotals(
   for (const reqItem of requestedItems) {
     const product = productMap.get(reqItem.productId);
     if (!product) {
-      throw new Error('One or more selected products are unavailable for purchase.');
+      throw new HttpError(400, 'One or more selected products are unavailable for purchase.');
     }
     if (product.price === null || product.price <= 0) {
-      throw new Error(`Pricing is not yet configured for ${product.name}.`);
+      throw new HttpError(400, `Pricing is not yet configured for ${product.name}.`);
     }
 
     const quantity = product.allow_multiple_quantity ? Math.max(1, Math.min(reqItem.quantity, 50)) : 1;
@@ -87,7 +88,7 @@ export async function calculateAuthoritativeOrderTotals(
 
   const discount = Math.max(0, subtotal - totalAmount);
   if (totalAmount <= 0) {
-    throw new Error('Order total must be greater than zero.');
+    throw new HttpError(400, 'Order total must be greater than zero.');
   }
 
   return {
