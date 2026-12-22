@@ -1,10 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, BookOpen, PlaySquare, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, PlaySquare, ShoppingBag } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useCart } from '@/context/CartContext';
+import { useStore } from '@/context/StoreContext';
 import { calculateDiscountPercent, formatINR, getEffectivePrice } from '@/lib/utils';
 import type { Product } from '@/types';
 
@@ -17,10 +18,12 @@ export function ProductCard({
 }) {
   const navigate = useNavigate();
   const { addItem } = useCart();
+  const { settings } = useStore();
 
   const discountPct = calculateDiscountPercent(product.price, product.sale_price);
   const effectivePrice = getEffectivePrice(product.price, product.sale_price);
-  const hasDiscount = discountPct > 0 && product.price !== null;
+  const showComparePrice = settings.show_compare_price !== false;
+  const hasDiscount = showComparePrice && discountPct > 0 && product.price !== null;
   const isYoutube = product.slug.includes('youtube') || product.name.toLowerCase().includes('youtube');
 
   const handleBuyNow = () => {
@@ -38,7 +41,7 @@ export function ProductCard({
     >
       <Card className="group flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated">
         <Link
-          to={`/product/${product.slug}`}
+          to={`/products/${product.slug}`}
           className="relative block aspect-square w-full overflow-hidden bg-slate-50"
         >
           {product.thumbnail ? (
@@ -66,7 +69,7 @@ export function ProductCard({
                 <BookOpen className="h-7 w-7" />
               </div>
               <span className="rounded-full bg-indigo-50 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700">
-                5,00,000+ Resources
+                10 Learning Categories
               </span>
               <p className="mt-2 font-display text-sm font-bold text-slate-800">
                 Worksheets, Flashcards &amp; Activities
@@ -74,19 +77,13 @@ export function ProductCard({
             </div>
           )}
 
-          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-            {product.is_best_seller && (
-              <Badge variant="dark" className="shadow-sm">
-                <Sparkles className="h-3 w-3 text-amber-400" />
-                Best Seller
-              </Badge>
-            )}
-            {hasDiscount && (
+          {hasDiscount && (
+            <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
               <Badge variant="success" className="shadow-sm">
-                {discountPct}% OFF
+                {discountPct}% off
               </Badge>
-            )}
-          </div>
+            </div>
+          )}
         </Link>
 
         <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
@@ -95,7 +92,7 @@ export function ProductCard({
           </span>
 
           <Link
-            to={`/product/${product.slug}`}
+            to={`/products/${product.slug}`}
             className="transition-colors group-hover:text-amber-700"
           >
             <h3 className="line-clamp-2 text-lg font-bold leading-snug text-slate-950 sm:text-xl">
@@ -110,28 +107,31 @@ export function ProductCard({
           )}
 
           <div className="mt-auto pt-5">
-            <div className="mb-4 flex items-baseline gap-2.5">
+            <div className="mb-1 flex flex-wrap items-baseline gap-2">
               {product.price && product.price > 0 ? (
                 <>
                   <span className="text-xl font-extrabold text-slate-950">
                     {formatINR(effectivePrice)}
                   </span>
                   {hasDiscount && (
-                    <span className="text-sm font-medium text-slate-400 line-through">
-                      {formatINR(product.price)}
+                    <span className="text-xs font-medium text-slate-400">
+                      MRP <span className="line-through">{formatINR(product.price)}</span>
                     </span>
                   )}
                 </>
               ) : (
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Price configured in Admin
+                <span className="text-xs font-semibold text-slate-500">
+                  Pricing unavailable
                 </span>
               )}
             </div>
+            {product.price && product.price > 0 && (
+              <p className="mb-3 text-[11px] text-slate-500">Final price · No hidden charges</p>
+            )}
 
             <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
               <Button variant="outline" size="sm" asChild className="w-full">
-                <Link to={`/product/${product.slug}`}>
+                <Link to={`/products/${product.slug}`}>
                   View Details
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </Link>

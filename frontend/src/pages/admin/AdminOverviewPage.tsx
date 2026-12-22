@@ -134,7 +134,7 @@ export function AdminOverviewPage() {
         </Card>
       </div>
 
-      {/* 14-day Revenue Chart + Best Sellers */}
+      {/* 14-day Revenue Chart + Top Products */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="min-w-0 p-6 lg:col-span-8">
           <h2 className="text-base font-bold text-slate-950">14-Day Revenue Trend</h2>

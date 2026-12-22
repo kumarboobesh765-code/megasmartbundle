@@ -60,8 +60,15 @@ export function AdminPoliciesPage() {
       .catch(() => setForm(settings));
   }, [token, settings]);
 
+  const getStatusLabel = (key: string): 'draft' | 'published' => {
+    const raw = form.policy_statuses?.[key];
+    if (raw === 'published') return 'published';
+    if (typeof raw === 'object' && raw !== null && raw.published) return 'published';
+    return 'draft';
+  };
+
   const toggleStatus = (key: string) => {
-    const current = form.policy_statuses?.[key] || 'draft';
+    const current = getStatusLabel(key);
     setForm({
       ...form,
       policy_statuses: {
@@ -124,7 +131,7 @@ export function AdminPoliciesPage() {
 
       <div className="space-y-4">
         {POLICY_ITEMS.map((item) => {
-          const status = form.policy_statuses?.[item.key] || 'draft';
+          const status = getStatusLabel(item.key);
           return (
             <Card key={item.key} className="p-6 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">

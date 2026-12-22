@@ -61,6 +61,7 @@ export function AdminSettingsPage() {
         token,
         body: JSON.stringify({
           business_name: form.business_name,
+          owner_name: form.owner_name || 'Guruprasad',
           tagline: form.tagline,
           logo_url: form.logo_url || null,
           favicon_url: form.favicon_url || null,
@@ -75,7 +76,12 @@ export function AdminSettingsPage() {
           website_url: form.website_url || null,
           support_hours: form.support_hours || null,
           support_response_time: form.support_response_time || null,
+          grievance_officer_name: form.grievance_officer_name || null,
+          grievance_officer_email: form.grievance_officer_email || null,
+          grievance_officer_phone: form.grievance_officer_phone || null,
           show_categories: Boolean(form.show_categories),
+          show_compare_price: form.show_compare_price !== false,
+          policies_last_updated: form.policies_last_updated || null,
           policy_statuses: form.policy_statuses || DEFAULT_SETTINGS.policy_statuses,
           social_links: form.social_links || {},
           razorpay_key_id: form.razorpay_key_id || null,
@@ -150,7 +156,7 @@ export function AdminSettingsPage() {
 
       <Card className="p-6 space-y-4">
         <h2 className="text-base font-bold text-slate-950">Brand Identity &amp; Colors</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">Business Name</label>
             <Input
@@ -160,12 +166,24 @@ export function AdminSettingsPage() {
             />
           </div>
           <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Owned &amp; Operated By
+            </label>
+            <Input
+              value={form.owner_name || ''}
+              placeholder="Guruprasad"
+              onChange={(e) => setForm({ ...form, owner_name: e.target.value })}
+            />
+          </div>
+          <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">Tagline</label>
             <Input
               value={form.tagline}
               onChange={(e) => setForm({ ...form, tagline: e.target.value })}
             />
           </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">Logo</label>
             <div className="flex gap-2">
@@ -301,6 +319,39 @@ export function AdminSettingsPage() {
               onChange={(e) => setForm({ ...form, support_response_time: e.target.value })}
             />
           </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Grievance Officer Name</label>
+            <Input
+              value={form.grievance_officer_name || ''}
+              placeholder="Guruprasad"
+              onChange={(e) => setForm({ ...form, grievance_officer_name: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Grievance Officer Email</label>
+            <Input
+              type="email"
+              value={form.grievance_officer_email || ''}
+              onChange={(e) => setForm({ ...form, grievance_officer_email: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Grievance Officer Phone</label>
+            <Input
+              value={form.grievance_officer_phone || ''}
+              onChange={(e) => setForm({ ...form, grievance_officer_phone: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Policies Last Updated Date
+            </label>
+            <Input
+              value={form.policies_last_updated || ''}
+              placeholder="22 December 2026"
+              onChange={(e) => setForm({ ...form, policies_last_updated: e.target.value })}
+            />
+          </div>
           <div className="sm:col-span-3">
             <label className="mb-1 block text-xs font-semibold text-slate-700">
               Business Address (Shown on Contact Us &amp; Policy Pages when provided)
@@ -391,6 +442,22 @@ export function AdminSettingsPage() {
             </span>
           </span>
         </label>
+        <label className="flex items-start gap-3 cursor-pointer text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={form.show_compare_price !== false}
+            onChange={(e) => setForm({ ...form, show_compare_price: e.target.checked })}
+            className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
+          />
+          <span className="min-w-0 break-words">
+            <strong className="block text-slate-900">
+              Show MRP Strike-Through Comparison Price &amp; Discount Badge
+            </strong>
+            <span className="text-xs text-slate-500">
+              Displays MRP before the struck price alongside discount percentage on product cards, product pages, and pricing details.
+            </span>
+          </span>
+        </label>
       </Card>
 
       <Card className="p-6 space-y-4">
@@ -472,7 +539,7 @@ export function AdminSettingsPage() {
             type="email"
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
-            placeholder="recipient@example.com"
+            placeholder="Enter recipient email address"
             className="min-w-0 flex-1 max-w-md"
           />
           <Button type="submit" variant="outline" disabled={sendingTest} className="shrink-0">

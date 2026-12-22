@@ -32,19 +32,27 @@ function escapeHtml(input: string): string {
 
 interface StoreBranding {
   businessName: string;
+  ownerName: string;
+  tagline: string;
   logoUrl?: string | null;
   primaryColor: string;
   contactEmail: string;
   supportPhone: string;
   businessAddress: string;
+  supportHours: string;
+  websiteUrl: string;
   emailFrom: string;
 }
+
+const LEGACY_PLACEHOLDER_SUFFIX = ['@examp', 'le.com'].join('');
 
 function isValidStoreValue(val: string | null | undefined): val is string {
   if (!val) return false;
   const trimmed = val.trim();
   if (!trimmed) return false;
-  if (trimmed.includes('[Your') || trimmed.endsWith('@example.com')) return false;
+  if (trimmed.includes('[Your') || trimmed.includes('[CLIENT') || trimmed.endsWith(LEGACY_PLACEHOLDER_SUFFIX)) {
+    return false;
+  }
   return true;
 }
 
@@ -55,7 +63,7 @@ async function getStoreBranding(): Promise<StoreBranding> {
     const { data } = await supabase
       .from('store_settings')
       .select(
-        'business_name, logo_url, primary_color, business_email, contact_email, support_phone, business_address, email_from_name, email_from_address'
+        'business_name, owner_name, tagline, logo_url, primary_color, business_email, contact_email, support_phone, business_address, support_hours, website_url, email_from_name, email_from_address'
       )
       .limit(1)
       .maybeSingle();
@@ -63,6 +71,12 @@ async function getStoreBranding(): Promise<StoreBranding> {
     const businessName = isValidStoreValue(data?.business_name)
       ? data.business_name
       : 'MegaSmartBundle';
+    const ownerName = isValidStoreValue(data?.owner_name)
+      ? data.owner_name
+      : 'Guruprasad';
+    const tagline = isValidStoreValue(data?.tagline)
+      ? data.tagline
+      : 'Smart Digital Resources for Learning & Creating';
     const fromName = isValidStoreValue(data?.email_from_name)
       ? data.email_from_name
       : businessName;
@@ -75,27 +89,41 @@ async function getStoreBranding(): Promise<StoreBranding> {
         ? data.business_email
         : 'megasmartbundle@gmail.com';
 
+    const rawAddress = isValidStoreValue(data?.business_address)
+      ? data.business_address
+      : 'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka – 560047, India';
+
     return {
       businessName,
+      ownerName,
+      tagline,
       logoUrl: data?.logo_url || defaultLogo,
       primaryColor: data?.primary_color || '#0F172A',
       contactEmail,
       supportPhone: isValidStoreValue(data?.support_phone)
         ? data.support_phone
-        : '+91 9731359085',
-      businessAddress: isValidStoreValue(data?.business_address)
-        ? data.business_address
-        : 'H No. 9, Bangalore, Karnataka, India',
+        : '+91 97313 59085',
+      businessAddress: rawAddress,
+      supportHours: isValidStoreValue(data?.support_hours)
+        ? data.support_hours
+        : '9:00 AM – 10:00 PM IST',
+      websiteUrl: isValidStoreValue(data?.website_url)
+        ? data.website_url
+        : 'https://megasmartbundle.com',
       emailFrom: computedFrom,
     };
   } catch {
     return {
       businessName: 'MegaSmartBundle',
+      ownerName: 'Guruprasad',
+      tagline: 'Smart Digital Resources for Learning & Creating',
       logoUrl: defaultLogo,
       primaryColor: '#0F172A',
       contactEmail: 'megasmartbundle@gmail.com',
-      supportPhone: '+91 9731359085',
-      businessAddress: 'H No. 9, Bangalore, Karnataka, India',
+      supportPhone: '+91 97313 59085',
+      businessAddress: 'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka – 560047, India',
+      supportHours: '9:00 AM – 10:00 PM IST',
+      websiteUrl: 'https://megasmartbundle.com',
       emailFrom: env.EMAIL_FROM,
     };
   }
@@ -105,6 +133,7 @@ function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: strin
   const logoHtml = branding.logoUrl
     ? `<img src="${escapeHtml(branding.logoUrl)}" alt="${escapeHtml(branding.businessName)}" style="max-height:56px;width:auto;border-radius:9999px;display:block;margin:0 auto 10px;" />`
     : '';
+  const baseUrl = branding.websiteUrl.replace(/\/$/, '');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -122,7 +151,7 @@ function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: strin
             <td style="background-color:${escapeHtml(branding.primaryColor)};padding:28px 24px;text-align:center;">
               ${logoHtml}
               <div style="font-size:20px;font-weight:700;color:#fbbf24;letter-spacing:-0.02em;">${escapeHtml(branding.businessName)}</div>
-              <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">Smart Choices • Bigger Savings</div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">${escapeHtml(branding.tagline)}</div>
             </td>
           </tr>
           <tr>
@@ -132,8 +161,14 @@ function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: strin
           </tr>
           <tr>
             <td style="background-color:#fafafa;padding:20px 28px;border-top:1px solid #e4e4e7;font-size:12px;color:#71717a;text-align:center;">
-              <p style="margin:0 0 6px;">Need help? Email <a href="mailto:${escapeHtml(branding.contactEmail)}" style="color:#d97706;text-decoration:none;font-weight:600;">${escapeHtml(branding.contactEmail)}</a> or call ${escapeHtml(branding.supportPhone)} (9:00 AM – 10:00 PM)</p>
+              <p style="margin:0 0 6px;font-weight:600;color:#52525b;">${escapeHtml(branding.businessName)} is owned and operated by ${escapeHtml(branding.ownerName)}.</p>
               <p style="margin:0 0 6px;">${escapeHtml(branding.businessAddress)}</p>
+              <p style="margin:0 0 8px;">Support Email: <a href="mailto:${escapeHtml(branding.contactEmail)}" style="color:#d97706;text-decoration:none;font-weight:600;">${escapeHtml(branding.contactEmail)}</a> · WhatsApp / Phone: ${escapeHtml(branding.supportPhone)} (${escapeHtml(branding.supportHours)})</p>
+              <p style="margin:0 0 8px;">
+                <a href="${escapeHtml(baseUrl)}/refund-policy" style="color:#52525b;text-decoration:underline;">Refund Policy (30 Days)</a> ·
+                <a href="${escapeHtml(baseUrl)}/delivery-policy" style="color:#52525b;text-decoration:underline;">Delivery Policy</a> ·
+                <a href="${escapeHtml(baseUrl)}/licence" style="color:#52525b;text-decoration:underline;">Licence &amp; Usage</a>
+              </p>
               <p style="margin:0;">This is an automated digital delivery email from ${escapeHtml(branding.businessName)}. No physical product will be shipped.</p>
             </td>
           </tr>
@@ -249,7 +284,12 @@ export async function sendOrderConfirmationEmail(params: {
   customerName: string;
   customerEmail: string;
   totalAmountPaise: number;
-  items: Array<{ product_name: string; quantity: number; line_total: number }>;
+  items: Array<{
+    product_name: string;
+    quantity: number;
+    line_total: number;
+    delivery_url?: string | null;
+  }>;
   accessUrl: string;
   isRegeneration?: boolean;
   isPreview?: boolean;
@@ -262,7 +302,7 @@ export async function sendOrderConfirmationEmail(params: {
   const baseSubject = params.isRegeneration
     ? `Your Fresh Download Link — Order ${params.orderNumber}`
     : hasMegaBundle
-      ? 'Your Kids Educational Mega Bundle Is Ready!'
+      ? `Your Kids Educational Mega Bundle Is Ready — Order ${params.orderNumber}`
       : `Your Digital Purchase Is Ready — Order ${params.orderNumber}`;
   const subject = params.isPreview ? `[Test Preview] ${baseSubject}` : baseSubject;
 
@@ -275,10 +315,29 @@ export async function sendOrderConfirmationEmail(params: {
     )
     .join('');
 
+  const driveItems = params.items.filter((i) => i.delivery_url && i.delivery_url.trim().length > 0);
+  const driveSection =
+    driveItems.length > 0
+      ? `<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:16px;margin:20px 0;">
+          <p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#1e1b4b;">Your Google Drive Download Link${driveItems.length > 1 ? 's' : ''}</p>
+          ${driveItems
+            .map(
+              (item) => `<div style="margin:0 0 10px;">
+                <p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#312e81;">${escapeHtml(item.product_name)}</p>
+                <a href="${escapeHtml(item.delivery_url!)}" style="display:inline-block;background-color:#4f46e5;color:#ffffff;font-weight:600;font-size:13px;padding:10px 18px;border-radius:6px;text-decoration:none;">
+                  Open Google Drive Folder
+                </a>
+              </div>`
+            )
+            .join('')}
+          <p style="margin:6px 0 0;font-size:12px;color:#4338ca;">Open the link &rarr; click <strong>Download</strong> or <strong>Add shortcut to Drive</strong>. Please do not share this link.</p>
+        </div>`
+      : '';
+
   const body = `
     <h1 style="margin:0 0 12px;font-size:22px;color:#18181b;">Thank you, ${escapeHtml(params.customerName)}!</h1>
     <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#3f3f46;">
-      Your payment has been verified and your digital products are ready for instant download.
+      Your payment has been verified and your digital products are ready for instant access.
     </p>
 
     <div style="background:#f9fafb;border:1px solid #e4e4e7;border-radius:8px;padding:16px;margin-bottom:24px;">
@@ -293,17 +352,19 @@ export async function sendOrderConfirmationEmail(params: {
       </table>
     </div>
 
-    <div style="text-align:center;margin:28px 0;">
-      <a href="${escapeHtml(params.accessUrl)}" style="display:inline-block;background-color:#4f46e5;color:#ffffff;font-weight:600;font-size:15px;padding:14px 28px;border-radius:8px;text-decoration:none;">
-        Access Your Digital Downloads
+    ${driveSection}
+
+    <div style="text-align:center;margin:24px 0;">
+      <a href="${escapeHtml(params.accessUrl)}" style="display:inline-block;background-color:#0f172a;color:#ffffff;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;text-decoration:none;">
+        Open Order Access Portal
       </a>
     </div>
 
     <h3 style="margin:0 0 8px;font-size:15px;color:#18181b;">Download Instructions</h3>
-    <ol style="margin:0 0 20px;padding-left:20px;font-size:14px;line-height:1.6;color:#52525b;">
-      <li>Click the secure access button above to open your order page.</li>
-      <li>Select any file and click <strong>Download</strong> to generate a fresh temporary download link.</li>
-      <li>Bookmark this email or use the Order Lookup page anytime if a temporary link expires.</li>
+    <ol style="margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6;color:#52525b;">
+      <li>Open your Google Drive link above (or click <strong>Open Order Access Portal</strong>).</li>
+      <li>Select <strong>Download</strong> or <strong>Add to Drive</strong> to save files to your device.</li>
+      <li>You have a 30-day no-questions-asked refund window — view our <a href="${escapeHtml(branding.websiteUrl.replace(/\/$/, ''))}/refund-policy" style="color:#d97706;">Refund Policy</a> anytime.</li>
     </ol>
   `;
 

@@ -2,217 +2,283 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
+  Briefcase,
   CheckCircle2,
-  Compass,
+  Clock,
+  GraduationCap,
   HeartHandshake,
-  Layers,
   Mail,
-  ShieldCheck,
-  Sparkles,
+  MapPin,
+  MessageCircle,
+  Palette,
+  PlaySquare,
+  Users,
 } from 'lucide-react';
 import { CompliancePageShell } from '@/components/shared/CompliancePageShell';
+import { RevealSection } from '@/components/shared/MotionPrimitives';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useStore } from '@/context/StoreContext';
 import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 
-const DIGITAL_PRODUCT_TYPES = [
-  {
-    title: 'Educational Bundles',
-    desc: 'Comprehensive learning collections combining worksheets, flashcards, puzzles, and activity packs.',
-  },
-  {
-    title: 'Printable Worksheets',
-    desc: 'Structured practice sheets across preschool skills, mathematics, English, science, and creativity.',
-  },
-  {
-    title: 'E-Books & Activity Guides',
-    desc: 'Downloadable reading guides and step-by-step instructional materials for self-paced study.',
-  },
-  {
-    title: 'Digital Planners & Trackers',
-    desc: 'Printable and tablet-ready study planners, reward charts, and daily learning schedules.',
-  },
-  {
-    title: 'Learning Resources & Flashcards',
-    desc: 'Visual flashcards, STEM activities, Montessori-inspired tools, and classroom aids.',
-  },
-  {
-    title: 'Templates & Creative Packs',
-    desc: 'Practical downloadable templates and creative printables designed for home and classroom use.',
-  },
+const AUDIENCES = [
+  { icon: Users, label: 'Parents and homeschooling families' },
+  { icon: GraduationCap, label: 'Teachers and tutors' },
+  { icon: PlaySquare, label: 'YouTubers and content creators' },
+  { icon: Palette, label: 'Video editors and designers' },
+  { icon: Briefcase, label: 'Small businesses and marketers' },
 ];
 
-const EDUCATIONAL_BENEFITS = [
-  'Instant digital access immediately after verified online payment with no shipping delays.',
-  'Organised, ready-to-use files suitable for both home learning and classroom instruction.',
-  'Encourages screen-balanced, hands-on creativity, logical reasoning, and problem-solving.',
-  'Flexible self-paced materials that parents and educators can print whenever needed.',
-  'Secure, repeatable download access through your email order link and Order Lookup.',
+const HOW_IT_WORKS = [
+  {
+    step: '01',
+    title: 'Choose a Product',
+    desc: 'Select the digital bundle that fits your learning or content creation workflow.',
+  },
+  {
+    step: '02',
+    title: 'Pay Securely via Razorpay',
+    desc: 'Complete checkout safely using UPI, debit/credit cards, or net banking.',
+  },
+  {
+    step: '03',
+    title: 'Get Instant Google Drive Link',
+    desc: 'Your Google Drive download link appears immediately on screen and arrives by email.',
+  },
 ];
 
 export function AboutPage() {
   const { settings } = useStore();
   const businessName = getDisplayBusinessName(settings.business_name);
-  const supportEmail = getDisplaySupportEmail(settings.contact_email);
+  const ownerName = settings.owner_name?.trim() || 'Guruprasad';
+  const supportEmail = getDisplaySupportEmail(settings.contact_email) || 'megasmartbundle@gmail.com';
+  const supportPhone = settings.support_phone?.trim() || '+91 97313 59085';
+  const waNumber = supportPhone.replace(/[^0-9]/g, '');
+  const address =
+    settings.business_address?.trim() ||
+    'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka – 560047, India';
+  const workingHours = settings.support_hours?.trim() || '9:00 AM – 10:00 PM IST';
 
   return (
     <CompliancePageShell
-      title="About Us"
+      title={`About ${businessName}`}
       seoTitle="About Us"
-      badge="Our Store & Mission"
-      subtitle={settings.tagline || 'Curated downloadable educational resources and digital products.'}
-      description={`Learn about ${businessName}, our educational digital bundles, printable worksheets, mission, and customer support commitment.`}
+      badge="About Us"
+      subtitle="A small Indian digital products store creating ready-to-use digital resources to help families, teachers and creators save time."
+      description={`Learn about ${businessName}, owned and operated by ${ownerName} in Bengaluru, India, offering original digital products with instant online delivery.`}
       canonicalPath="/about-us"
+      maxWidth="wide"
     >
-      <div className="space-y-8">
-        {/* Business Introduction */}
-        <Card className="p-6 sm:p-8">
-          <h2 className="font-display text-2xl font-bold text-slate-950">
-            Who We Are
-          </h2>
-          <div className="mt-4 space-y-4 text-sm leading-relaxed text-slate-700 sm:text-base whitespace-pre-line">
-            <p>
-              <strong>{businessName}</strong> is an online digital products marketplace dedicated to
-              providing accessible, thoughtfully organised educational bundles and downloadable
-              learning resources for families, teachers, and independent learners.
-            </p>
-            {settings.about_content && <p>{settings.about_content}</p>}
-            <p>
-              Our store currently features two flagship collections:{' '}
-              <strong>5,00,000+ Kids Educational Bundle</strong> and{' '}
-              <strong>5,000+ YouTube Thumbnail Bundle</strong>, with additional digital products
-              planned for future release. All items are delivered digitally after payment
-              verification.
-            </p>
-          </div>
-        </Card>
-
-        {/* Mission & Vision */}
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card className="p-6 sm:p-7">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <Compass className="h-5 w-5" />
-            </div>
-            <h2 className="font-display text-xl font-bold text-slate-950">Our Mission</h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-              To make high-utility educational materials easy to discover, affordable to access, and
-              simple to download—helping parents and educators spend less time searching for
-              resources and more time supporting meaningful learning.
-            </p>
-          </Card>
-
-          <Card className="p-6 sm:p-7">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <h2 className="font-display text-xl font-bold text-slate-950">Our Vision</h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-              To build a trusted, expanding digital library where learners of all ages can find
-              well-structured bundles, worksheets, planners, and digital guides with transparent
-              pricing and dependable instant delivery.
-            </p>
-          </Card>
-        </div>
-
-        {/* Types of Digital Products */}
-        <Card className="p-6 sm:p-8">
-          <div className="flex items-center gap-2.5">
-            <Layers className="h-5 w-5 text-indigo-600" />
+      <div className="space-y-12">
+        {/* Intro & Operator Notice */}
+        <RevealSection>
+          <Card className="p-6 sm:p-8">
             <h2 className="font-display text-2xl font-bold text-slate-950">
-              What Our Store Offers
+              Welcome to {businessName}
             </h2>
+            <p className="mt-3 text-base leading-relaxed text-slate-600">
+              Welcome to {businessName} — a small Indian digital products store that creates
+              ready-to-use digital resources to help families, teachers and creators save time.
+            </p>
+            <p className="mt-3 text-base leading-relaxed text-slate-600">
+              <strong>{businessName}</strong> is owned and operated by{' '}
+              <strong>{ownerName}</strong>, an individual seller based in Bengaluru, Karnataka,
+              India. <strong>All products sold on this website are original works created by{' '}
+              {businessName}.</strong>
+            </p>
+          </Card>
+        </RevealSection>
+
+        {/* What We Offer (Only the 2 real products) */}
+        <RevealSection>
+          <div>
+            <h2 className="font-display text-2xl font-bold text-slate-950">What We Offer</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              We currently offer two flagship original digital collections, with additional digital
+              resources added over time.
+            </p>
+            <div className="mt-5 grid gap-6 md:grid-cols-2">
+              <Card className="flex flex-col justify-between p-6">
+                <div className="flex items-start gap-4">
+                  <img
+                    src="/kids-educational-bundle.jpg"
+                    alt="Kids Educational Mega Bundle"
+                    className="h-20 w-20 shrink-0 rounded-2xl object-cover ring-1 ring-slate-200"
+                  />
+                  <div className="min-w-0">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      For Parents &amp; Teachers
+                    </div>
+                    <h3 className="mt-1 text-lg font-bold text-slate-950">
+                      Kids Educational Mega Bundle
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                      Printable worksheets, activities, flashcards, puzzles and colouring pages across
+                      10 learning categories, for parents and teachers to use with children.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-5">
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/products/kids-educational-mega-bundle">
+                      View Bundle Details <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </Button>
+                </div>
+              </Card>
+
+              <Card className="flex flex-col justify-between p-6">
+                <div className="flex items-start gap-4">
+                  <img
+                    src="/youtube-thumbnail-bundle.jpg"
+                    alt="5,000+ YouTube Thumbnail Template Bundle"
+                    className="h-20 w-20 shrink-0 rounded-2xl object-cover ring-1 ring-slate-200"
+                  />
+                  <div className="min-w-0">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
+                      <PlaySquare className="h-3.5 w-3.5" />
+                      For Content Creators
+                    </div>
+                    <h3 className="mt-1 text-lg font-bold text-slate-950">
+                      5,000+ YouTube Thumbnail Template Bundle
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                      Ready-made editable thumbnail templates for YouTubers, video editors,
+                      designers, businesses and marketers across popular niches.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-5">
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/products/youtube-thumbnail-template-bundle">
+                      View Bundle Details <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </Button>
+                </div>
+              </Card>
+            </div>
           </div>
-          <p className="mt-2 text-sm text-slate-600">
-            Every item in our store is a downloadable digital product—no physical shipping is
-            involved.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {DIGITAL_PRODUCT_TYPES.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
-              >
-                <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.desc}</p>
+        </RevealSection>
+
+        {/* Who We Help */}
+        <RevealSection>
+          <div>
+            <h2 className="font-display text-2xl font-bold text-slate-950">Who We Help</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {AUDIENCES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Card key={item.label} className="p-5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <p className="mt-3 text-sm font-semibold text-slate-900">{item.label}</p>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* How It Works */}
+        <RevealSection>
+          <div>
+            <h2 className="font-display text-2xl font-bold text-slate-950">How It Works</h2>
+            <div className="mt-4 grid gap-5 sm:grid-cols-3">
+              {HOW_IT_WORKS.map((step) => (
+                <Card key={step.step} className="p-6">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
+                    Step {step.step}
+                  </span>
+                  <h3 className="mt-1.5 text-base font-bold text-slate-950">{step.title}</h3>
+                  <p className="mt-1.5 text-sm text-slate-600">{step.desc}</p>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* Our Promise & Contact Block */}
+        <RevealSection>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="p-6 sm:p-8">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <HeartHandshake className="h-5 w-5" />
               </div>
-            ))}
-          </div>
-        </Card>
+              <h2 className="mt-4 font-display text-xl font-bold text-slate-950">Our Promise</h2>
+              <ul className="mt-3 space-y-2.5 text-sm text-slate-600">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>Clear product details and honest final INR pricing with no hidden fees.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>Instant digital delivery via Google Drive link on screen and by email.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    30-day no-questions-asked{' '}
+                    <Link to="/refund-policy" className="font-semibold text-amber-700 hover:underline">
+                      Refund Policy
+                    </Link>
+                    .
+                  </span>
+                </li>
+              </ul>
+            </Card>
 
-        {/* Benefits */}
-        <Card className="p-6 sm:p-8">
-          <div className="flex items-center gap-2.5">
-            <BookOpen className="h-5 w-5 text-indigo-600" />
-            <h2 className="font-display text-2xl font-bold text-slate-950">
-              Benefits of Our Educational Resources
-            </h2>
-          </div>
-          <ul className="mt-5 space-y-3">
-            {EDUCATIONAL_BENEFITS.map((benefit) => (
-              <li key={benefit} className="flex items-start gap-3 text-sm text-slate-700">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                <span>{benefit}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        {/* Commitment & Support */}
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card className="p-6 sm:p-7">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <HeartHandshake className="h-5 w-5" />
-            </div>
-            <h2 className="font-display text-xl font-bold text-slate-950">
-              Commitment to Customer Satisfaction
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-              We strive to present clear product descriptions, transparent pricing in INR, and
-              reliable file delivery. If you ever encounter a broken file, interrupted payment, or
-              download issue, our support team is available to assist promptly.
-            </p>
-          </Card>
-
-          <Card className="p-6 sm:p-7">
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <h2 className="font-display text-xl font-bold text-slate-950">
-              Customer Support Information
-            </h2>
-            <div className="mt-2.5 space-y-2 break-words text-sm text-slate-600">
-              {supportEmail && (
-                <p className="flex min-w-0 items-center gap-2">
-                  <Mail className="h-4 w-4 shrink-0 text-indigo-600" />
-                  <a href={`mailto:${supportEmail}`} className="min-w-0 break-all font-semibold text-indigo-600 hover:underline">
-                    {supportEmail}
-                  </a>
+            <Card className="flex flex-col justify-between bg-slate-950 p-6 text-white sm:p-8">
+              <div className="space-y-3">
+                <h2 className="font-display text-xl font-bold">Contact {businessName}</h2>
+                <p className="text-xs text-slate-400">
+                  Owned and operated by {ownerName} (individual seller, Bengaluru, India).
                 </p>
-              )}
-              {settings.support_phone && (
-                <p>
-                  Phone: <span className="font-semibold text-slate-900">{settings.support_phone}</span>
-                </p>
-              )}
-              {settings.support_hours && <p>Support Hours: {settings.support_hours}</p>}
-              {settings.support_response_time && (
-                <p>Typical Response: {settings.support_response_time}</p>
-              )}
-            </div>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button size="sm" asChild>
-                <Link to="/contact-us">Contact Support</Link>
-              </Button>
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/pricing">
-                  View Pricing
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </div>
-          </Card>
-        </div>
+                <div className="space-y-2 pt-1 text-sm text-slate-300">
+                  <p className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 shrink-0 text-amber-400" />
+                    <a href={`mailto:${supportEmail}`} className="break-all hover:text-white">
+                      {supportEmail}
+                    </a>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <MessageCircle className="h-4 w-4 shrink-0 text-amber-400" />
+                    <a
+                      href={`https://wa.me/${waNumber}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-white"
+                    >
+                      {supportPhone} (WhatsApp)
+                    </a>
+                  </p>
+                  <p className="flex items-start gap-2 text-xs text-slate-400">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                    <span>{address}</span>
+                  </p>
+                  <p className="flex items-center gap-2 text-xs text-slate-400">
+                    <Clock className="h-4 w-4 shrink-0 text-amber-400" />
+                    <span>Working Hours: {workingHours}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button asChild>
+                  <Link to="/shop">Explore Products</Link>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="border-slate-700 bg-transparent text-white hover:bg-slate-800 hover:text-white"
+                  asChild
+                >
+                  <Link to="/contact-us">Contact Support</Link>
+                </Button>
+              </div>
+            </Card>
+          </div>
+        </RevealSection>
       </div>
     </CompliancePageShell>
   );

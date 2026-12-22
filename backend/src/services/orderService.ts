@@ -132,6 +132,10 @@ export async function markOrderPaidIdempotent(params: {
     throw new Error('Order not found');
   }
 
+  if (order.order_status === 'refunded' || order.payment_status === 'refunded') {
+    throw new Error('Order has been refunded and cannot be marked paid.');
+  }
+
   // Verify amount matches if provided by Razorpay payload
   if (typeof params.amountPaise === 'number' && params.amountPaise !== order.total_amount) {
     throw new Error(
@@ -195,19 +199,35 @@ export async function markOrderPaidIdempotent(params: {
         .single(),
       supabase
         .from('order_items')
-        .select('product_name, quantity, line_total')
+        .select('product_id, product_name, quantity, line_total, product:products(delivery_url)')
         .eq('order_id', order.id),
     ]);
 
     if (customer?.email) {
       const accessUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/order/${emailRawToken}`;
+      const enrichedEmailItems = (items ?? []).map((item) => {
+        const prodRelation = item.product as
+          | { delivery_url?: string | null }
+          | Array<{ delivery_url?: string | null }>
+          | null;
+        const deliveryUrl = Array.isArray(prodRelation)
+          ? prodRelation[0]?.delivery_url ?? null
+          : prodRelation?.delivery_url ?? null;
+        return {
+          product_name: item.product_name,
+          quantity: item.quantity,
+          line_total: item.line_total,
+          delivery_url: deliveryUrl,
+        };
+      });
+
       await sendOrderConfirmationEmail({
         orderId: order.id,
         orderNumber: order.order_number,
         customerName: customer.full_name,
         customerEmail: customer.email,
         totalAmountPaise: order.total_amount,
-        items: items ?? [],
+        items: enrichedEmailItems,
         accessUrl,
       });
     }

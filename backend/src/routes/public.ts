@@ -5,8 +5,14 @@ import { isRazorpayConfigured } from '../lib/razorpay.js';
 import { sendAdminSupportAlertEmail, sendSupportConfirmationEmail } from '../lib/resend.js';
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabase.js';
 import { HttpError } from '../middleware/errorHandler.js';
+import { otpLimiter } from '../middleware/rateLimit.js';
 
 export const publicRouter = Router();
+
+const SLUG_ALIASES: Record<string, string> = {
+  'kids-educational-bundle': 'kids-educational-mega-bundle',
+  'youtube-thumbnail-bundle': 'youtube-thumbnail-template-bundle',
+};
 
 publicRouter.get('/health', (_req, res) => {
   res.json({
@@ -27,7 +33,7 @@ publicRouter.get('/settings', async (_req, res, next) => {
     const { data, error } = await supabase
       .from('store_settings')
       .select(
-        'business_name, tagline, logo_url, favicon_url, primary_color, secondary_color, accent_color, background_color, business_email, contact_email, support_phone, business_address, website_url, support_hours, support_response_time, show_categories, policy_statuses, social_links, razorpay_key_id, download_expiry_minutes, default_download_limit, privacy_policy, terms_and_conditions, refund_policy, delivery_policy, about_content, seo_default_title, seo_default_description, ga4_measurement_id, gtm_container_id, meta_pixel_id'
+        'business_name, owner_name, tagline, logo_url, favicon_url, primary_color, secondary_color, accent_color, background_color, business_email, contact_email, support_phone, business_address, website_url, support_hours, support_response_time, grievance_officer_name, grievance_officer_email, grievance_officer_phone, show_categories, show_compare_price, policies_last_updated, policy_statuses, social_links, razorpay_key_id, download_expiry_minutes, default_download_limit, privacy_policy, terms_and_conditions, refund_policy, delivery_policy, about_content, seo_default_title, seo_default_description, ga4_measurement_id, gtm_container_id, meta_pixel_id'
       )
       .limit(1)
       .maybeSingle();
@@ -151,19 +157,20 @@ publicRouter.get('/products/:slug', async (req, res, next) => {
   try {
     const supabase = getSupabaseAdmin();
     const { slug } = req.params;
+    const resolvedSlug = SLUG_ALIASES[slug] || slug;
 
     const { data: product, error } = await supabase
       .from('products')
       .select(
         `id, name, slug, subtitle, headline, short_description, full_description,
-         price, sale_price, category_id, thumbnail, promotional_image, video_url,
+         price, sale_price, category_id, thumbnail, promotional_image, video_url, sample_file_url,
          whats_included, benefits, features, specifications, how_it_works,
          file_formats, file_size_label, file_count, download_limit,
          allow_multiple_quantity, cta_label, is_featured, is_best_seller,
          meta_title, meta_description, created_at, updated_at,
          category:product_categories(id, name, slug)`
       )
-      .eq('slug', slug)
+      .eq('slug', resolvedSlug)
       .eq('status', 'published')
       .maybeSingle();
 
@@ -193,11 +200,12 @@ publicRouter.get('/products/:slug', async (req, res, next) => {
         .select('id, customer_name, customer_role, title, rating, content, verified_order_id, created_at')
         .eq('product_id', product.id)
         .eq('status', 'approved')
+        .not('verified_order_id', 'is', null)
         .order('created_at', { ascending: false }),
-      // Only expose file metadata (NO storage_path)
+      // Only expose file format & size metadata publicly (never storage_path or internal filenames before purchase)
       supabase
         .from('product_files')
-        .select('id, display_name, original_filename, file_format, file_size')
+        .select('id, file_format, file_size')
         .eq('product_id', product.id)
         .eq('is_active', true)
         .order('display_order', { ascending: true }),
@@ -211,12 +219,12 @@ publicRouter.get('/products/:slug', async (req, res, next) => {
 
     res.json({
       product,
+      canonicalSlug: resolvedSlug,
       images: images ?? [],
       faqs: faqs ?? [],
       reviews: reviews ?? [],
       filesSummary: (filesSummary ?? []).map((f) => ({
         id: f.id,
-        name: f.display_name || f.original_filename,
         file_format: f.file_format,
         file_size: f.file_size,
       })),
@@ -255,6 +263,7 @@ publicRouter.get('/testimonials', async (req, res, next) => {
         'id, product_id, customer_name, customer_role, title, rating, content, verified_order_id, is_featured, created_at, product:products(id, name, slug)'
       )
       .eq('status', 'approved')
+      .not('verified_order_id', 'is', null)
       .order('created_at', { ascending: false });
 
     if (featuredOnly) {
@@ -276,24 +285,27 @@ const reviewSchema = z.object({
   title: z.string().trim().min(2).max(140).optional(),
   rating: z.number().int().min(1).max(5),
   content: z.string().trim().min(10).max(1500),
-  orderNumber: z.string().trim().max(64).optional(),
+  orderNumber: z.string().trim().min(3, 'Verified Order ID is required').max(64),
 });
 
-publicRouter.post('/reviews', async (req, res, next) => {
+publicRouter.post('/reviews', otpLimiter, async (req, res, next) => {
   try {
     const body = reviewSchema.parse(req.body);
     const supabase = getSupabaseAdmin();
 
-    let verifiedOrderId: string | null = null;
-    if (body.orderNumber) {
-      const { data: ord } = await supabase
-        .from('orders')
-        .select('id')
-        .eq('order_number', body.orderNumber)
-        .eq('payment_status', 'paid')
-        .maybeSingle();
-      verifiedOrderId = ord?.id ?? null;
+    const { data: ord } = await supabase
+      .from('orders')
+      .select('id, payment_status, order_status')
+      .eq('order_number', body.orderNumber)
+      .eq('payment_status', 'paid')
+      .neq('order_status', 'refunded')
+      .maybeSingle();
+
+    if (!ord) {
+      throw new HttpError(400, 'Please enter a valid, paid Order ID to submit verified buyer feedback.');
     }
+
+    const verifiedOrderId = ord.id;
 
     const { error } = await supabase.from('testimonials').insert({
       product_id: body.productId ?? null,
@@ -322,11 +334,16 @@ const contactSchema = z.object({
   subject: z.string().trim().min(3).max(200),
   orderNumber: z.string().trim().max(64).optional(),
   message: z.string().trim().min(10).max(4000),
+  website: z.string().max(200).optional(), // Honeypot
 });
 
-publicRouter.post('/contact', async (req, res, next) => {
+publicRouter.post('/contact', otpLimiter, async (req, res, next) => {
   try {
     const body = contactSchema.parse(req.body);
+    if (body.website && body.website.trim().length > 0) {
+      res.status(201).json({ message: 'Your support request has been received.' });
+      return;
+    }
     const supabase = getSupabaseAdmin();
 
     const { error } = await supabase.from('support_messages').insert({
@@ -377,13 +394,18 @@ publicRouter.get('/sitemap.xml', async (_req, res, next) => {
       '/',
       '/shop',
       '/pricing',
+      '/faq',
       '/about-us',
       '/contact-us',
+      '/my-orders',
       '/order-lookup',
+      '/my-downloads',
       '/privacy-policy',
       '/terms-and-conditions',
       '/refund-policy',
       '/delivery-policy',
+      '/licence',
+      '/disclaimer',
     ];
 
     const urls = [
@@ -392,7 +414,7 @@ publicRouter.get('/sitemap.xml', async (_req, res, next) => {
       ),
       ...productSlugs.map(
         (p) =>
-          `<url><loc>${siteUrl}/product/${p.slug}</loc><lastmod>${new Date(p.updated_at).toISOString()}</lastmod><changefreq>weekly</changefreq></url>`
+          `<url><loc>${siteUrl}/products/${p.slug}</loc><lastmod>${new Date(p.updated_at).toISOString()}</lastmod><changefreq>weekly</changefreq></url>`
       ),
     ].join('\n  ');
 

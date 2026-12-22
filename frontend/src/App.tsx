@@ -11,7 +11,10 @@ import { AboutPage } from '@/pages/AboutPage';
 import { CartPage } from '@/pages/CartPage';
 import { CheckoutPage } from '@/pages/CheckoutPage';
 import { ContactPage } from '@/pages/ContactPage';
+import { DisclaimerPage } from '@/pages/DisclaimerPage';
+import { FaqPage } from '@/pages/FaqPage';
 import { HomePage } from '@/pages/HomePage';
+import { LicencePage } from '@/pages/LicencePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { OrderAccessPage } from '@/pages/OrderAccessPage';
 import { OrderLookupPage } from '@/pages/OrderLookupPage';
@@ -103,18 +106,23 @@ export function App() {
                           <Route path="/" element={<HomePage />} />
                           <Route path="/shop" element={<ShopPage />} />
                           <Route path="/product/:slug" element={<ProductDetailPage />} />
+                          <Route path="/products/:slug" element={<ProductDetailPage />} />
                           <Route path="/cart" element={<CartPage />} />
                           <Route path="/checkout" element={<CheckoutPage />} />
                           <Route path="/payment/success" element={<PaymentSuccessPage />} />
                           <Route path="/payment/failed" element={<PaymentFailedPage />} />
+                          <Route path="/my-orders" element={<OrderLookupPage />} />
                           <Route path="/order-lookup" element={<OrderLookupPage />} />
                           <Route path="/my-downloads" element={<OrderLookupPage />} />
                           <Route path="/order/:secureToken" element={<OrderAccessPage />} />
+                          <Route path="/faq" element={<FaqPage />} />
                           <Route path="/about" element={<AboutPage />} />
                           <Route path="/about-us" element={<AboutPage />} />
                           <Route path="/contact" element={<ContactPage />} />
                           <Route path="/contact-us" element={<ContactPage />} />
                           <Route path="/pricing" element={<PricingPage />} />
+                          <Route path="/licence" element={<LicencePage />} />
+                          <Route path="/disclaimer" element={<DisclaimerPage />} />
                           <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
                           <Route path="/terms-and-conditions" element={<PolicyPage type="terms" />} />
                           <Route path="/refund-policy" element={<PolicyPage type="refund" />} />

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Clock, Globe, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { Building2, Clock, Mail, MapPin, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import { CompliancePageShell } from '@/components/shared/CompliancePageShell';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -12,14 +12,24 @@ import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 export function ContactPage() {
   const { settings } = useStore();
   const businessName = getDisplayBusinessName(settings.business_name);
-  const supportEmail = getDisplaySupportEmail(settings.contact_email);
-  const businessEmail = getDisplaySupportEmail(settings.business_email);
+  const ownerName = settings.owner_name?.trim() || 'Guruprasad';
+  const supportEmail = getDisplaySupportEmail(settings.contact_email) || 'megasmartbundle@gmail.com';
+  const supportPhone = settings.support_phone?.trim() || '+91 97313 59085';
+  const waNumber = supportPhone.replace(/[^0-9]/g, '');
+  const address =
+    settings.business_address?.trim() ||
+    'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka – 560047, India';
+  const workingHours = settings.support_hours?.trim() || '9:00 AM – 10:00 PM IST';
+  const grievanceName = settings.grievance_officer_name?.trim() || ownerName;
+  const grievanceEmail = settings.grievance_officer_email?.trim() || supportEmail;
+  const grievancePhone = settings.grievance_officer_phone?.trim() || supportPhone;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [orderNumber, setOrderNumber] = useState('');
   const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -53,6 +63,7 @@ export function ContactPage() {
           subject: subject.trim(),
           orderNumber: orderNumber.trim() || undefined,
           message: message.trim(),
+          website: website || undefined,
         }),
       });
       setFeedback({ type: 'success', text: res.message });
@@ -76,8 +87,8 @@ export function ContactPage() {
       title="Contact Us"
       seoTitle="Contact Us"
       badge="Customer Support"
-      subtitle="Reach our team for order assistance, download link recovery, billing queries, or product information."
-      description={`Contact ${businessName} customer support for digital product downloads, payment questions, and order help.`}
+      subtitle="Have a question about a product, your payment or your download? We're happy to help."
+      description={`Contact ${businessName} customer support for digital product orders, refunds, and Google Drive download help.`}
       canonicalPath="/contact-us"
       maxWidth="wide"
     >
@@ -91,94 +102,70 @@ export function ContactPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Store Name
+                  Operated By
                 </p>
                 <p className="mt-0.5 break-words text-base font-bold text-slate-950">{businessName}</p>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  Owned &amp; operated by {ownerName} (individual seller, Bengaluru)
+                </p>
               </div>
             </div>
 
-            {supportEmail && (
-              <div className="flex items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <Mail className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Customer Support Email
-                  </p>
-                  <a
-                    href={`mailto:${supportEmail}`}
-                    className="mt-0.5 block text-sm font-bold text-indigo-600 hover:underline break-all"
-                  >
-                    {supportEmail}
-                  </a>
-                  {businessEmail && businessEmail !== supportEmail && (
-                    <p className="mt-1 text-xs text-slate-500">
-                      Business inquiries:{' '}
-                      <a href={`mailto:${businessEmail}`} className="break-all font-semibold text-slate-700 hover:underline">
-                        {businessEmail}
-                      </a>
-                    </p>
-                  )}
-                </div>
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <Mail className="h-5 w-5" />
               </div>
-            )}
-
-            {settings.support_phone && (
-              <div className="flex items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <Phone className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Contact Phone
-                  </p>
-                  <a
-                    href={`tel:${settings.support_phone.replace(/\s+/g, '')}`}
-                    className="mt-0.5 block text-sm font-bold text-slate-900 hover:text-indigo-600"
-                  >
-                    {settings.support_phone}
-                  </a>
-                </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Support Email
+                </p>
+                <a
+                  href={`mailto:${supportEmail}`}
+                  className="mt-0.5 block text-sm font-bold text-indigo-600 hover:underline break-all"
+                >
+                  {supportEmail}
+                </a>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Product questions, orders, payments, refunds &amp; general support.
+                </p>
               </div>
-            )}
+            </div>
 
-            {settings.business_address && (
-              <div className="flex items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Business Address
-                  </p>
-                  <p className="mt-0.5 whitespace-pre-line break-words text-sm text-slate-700">
-                    {settings.business_address}
-                  </p>
-                </div>
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <MessageCircle className="h-5 w-5" />
               </div>
-            )}
-
-            {settings.website_url && (
-              <div className="flex items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                  <Globe className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Website
-                  </p>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  WhatsApp &amp; Phone
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900">{supportPhone}</p>
+                <Button size="sm" variant="outline" className="mt-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50" asChild>
                   <a
-                    href={settings.website_url}
+                    href={`https://wa.me/${waNumber}`}
                     target="_blank"
-                    rel="noreferrer"
-                    className="mt-0.5 block text-sm font-semibold text-indigo-600 hover:underline break-all"
+                    rel="noopener noreferrer"
                   >
-                    {settings.website_url}
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    Chat on WhatsApp
                   </a>
-                </div>
+                </Button>
               </div>
-            )}
+            </div>
+
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <MapPin className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Address
+                </p>
+                <p className="mt-0.5 whitespace-pre-line break-words text-sm text-slate-700">
+                  {address}
+                </p>
+              </div>
+            </div>
 
             <div className="flex items-start gap-3.5 border-t border-slate-100 pt-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -186,25 +173,41 @@ export function ContactPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Support Availability &amp; Response Time
+                  Working Hours
                 </p>
                 <p className="mt-0.5 break-words text-sm font-semibold text-slate-900">
-                  {settings.support_hours || 'Monday to Saturday, 10:00 AM – 6:00 PM IST'}
+                  {workingHours}
                 </p>
                 <p className="mt-0.5 break-words text-xs text-slate-600">
-                  Typical response time:{' '}
-                  {settings.support_response_time || 'Within 24 business hours'}
+                  {settings.support_response_time || 'We aim to reply within 24 hours.'}
                 </p>
               </div>
             </div>
           </Card>
 
+          <Card className="p-5 space-y-2 border-slate-200 bg-slate-50/70">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+              <ShieldCheck className="h-4 w-4 text-amber-600" />
+              Grievance Officer
+            </div>
+            <p className="text-xs text-slate-700">
+              <strong>{grievanceName}</strong> ·{' '}
+              <a href={`mailto:${grievanceEmail}`} className="text-indigo-600 hover:underline break-all">
+                {grievanceEmail}
+              </a>{' '}
+              · {grievancePhone}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Complaints are acknowledged within 48 hours and resolved within 30 days.
+            </p>
+          </Card>
+
           <Card className="p-5 text-xs text-slate-600">
             Looking for an existing purchase?{' '}
-            <Link to="/order-lookup" className="font-bold text-indigo-600 hover:underline">
-              Use Order Lookup
+            <Link to="/my-orders" className="font-bold text-indigo-600 hover:underline">
+              Open My Orders
             </Link>{' '}
-            to verify your email and retrieve fresh download links instantly.
+            to verify your email and retrieve your Google Drive link instantly.
           </Card>
         </div>
 
@@ -213,10 +216,21 @@ export function ContactPage() {
           <Card className="p-6 sm:p-8">
             <h2 className="font-display text-xl font-bold text-slate-950">Send Us an Enquiry</h2>
             <p className="mt-1 text-xs text-slate-500">
-              Include your Order ID if your enquiry relates to a payment or digital download.
+              Include your Order ID if your enquiry relates to a payment, refund, or download link.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              {/* Honeypot */}
+              <input
+                type="text"
+                name="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -239,7 +253,7 @@ export function ContactPage() {
                     required
                     type="email"
                     maxLength={180}
-                    placeholder="you@example.com"
+                    placeholder="Enter your email address"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -305,6 +319,10 @@ export function ContactPage() {
                 {submitting ? 'Submitting...' : 'Submit Enquiry'}
               </Button>
             </form>
+
+            <p className="mt-6 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500">
+              {businessName} — Smart Digital Resources for Learning &amp; Creating.
+            </p>
           </Card>
         </div>
       </div>

@@ -33,6 +33,10 @@ async function findPaidOrderByRawToken(rawToken: string) {
     throw new HttpError(403, 'This order access link has expired. Please use Order Lookup to request a fresh link.');
   }
 
+  if (order.order_status === 'refunded' || order.payment_status === 'refunded') {
+    throw new HttpError(403, 'Download access for this order has been revoked following a refund.');
+  }
+
   if (order.payment_status !== 'paid') {
     throw new HttpError(403, 'Payment for this order is not verified yet.');
   }
@@ -75,15 +79,25 @@ async function buildOrderAccessPayload(order: Awaited<ReturnType<typeof findPaid
     ]);
 
   const productIds = (items ?? []).map((i) => i.product_id);
-  const { data: files } =
+  const [{ data: files }, { data: productsMeta }] =
     productIds.length > 0
-      ? await supabase
-          .from('product_files')
-          .select('id, product_id, original_filename, display_name, file_format, file_size, display_order')
-          .in('product_id', productIds)
-          .eq('is_active', true)
-          .order('display_order', { ascending: true })
-      : { data: [] };
+      ? await Promise.all([
+          supabase
+            .from('product_files')
+            .select('id, product_id, original_filename, display_name, file_format, file_size, display_order')
+            .in('product_id', productIds)
+            .eq('is_active', true)
+            .order('display_order', { ascending: true }),
+          supabase
+            .from('products')
+            .select('id, delivery_url')
+            .in('id', productIds),
+        ])
+      : [{ data: [] }, { data: [] }];
+
+  const deliveryUrlByProduct = new Map<string, string | null>(
+    (productsMeta ?? []).map((p) => [p.id, p.delivery_url ?? null])
+  );
 
   const usageByFile = new Map<string, number>();
   for (const log of logs ?? []) {
@@ -110,6 +124,10 @@ async function buildOrderAccessPayload(order: Awaited<ReturnType<typeof findPaid
 
     return {
       ...item,
+      delivery_url:
+        order.order_status !== 'refunded' && order.payment_status === 'paid'
+          ? (deliveryUrlByProduct.get(item.product_id) ?? null)
+          : null,
       files: itemFiles,
     };
   });
@@ -274,11 +292,12 @@ ordersRouter.post('/:orderId/download/:fileId', downloadLimiter, async (req, res
  */
 const requestOtpSchema = z.object({
   email: z.string().trim().email().max(180),
+  orderNumber: z.string().trim().max(64).optional(),
 });
 
 ordersRouter.post('/lookup/request-otp', otpLimiter, async (req, res, next) => {
   try {
-    const { email } = requestOtpSchema.parse(req.body);
+    const { email, orderNumber } = requestOtpSchema.parse(req.body);
     const normalizedEmail = email.toLowerCase();
     const supabase = getSupabaseAdmin();
 
@@ -289,11 +308,18 @@ ordersRouter.post('/lookup/request-otp', otpLimiter, async (req, res, next) => {
       .maybeSingle();
 
     if (customer) {
-      const { count } = await supabase
+      let query = supabase
         .from('orders')
         .select('id', { count: 'exact', head: true })
         .eq('customer_id', customer.id)
-        .eq('payment_status', 'paid');
+        .eq('payment_status', 'paid')
+        .neq('order_status', 'refunded');
+
+      if (orderNumber && orderNumber.trim()) {
+        query = query.eq('order_number', orderNumber.trim());
+      }
+
+      const { count } = await query;
 
       if ((count ?? 0) > 0) {
         const otp = generateNumericOtp();
@@ -385,6 +411,7 @@ ordersRouter.post('/lookup/verify-otp', otpLimiter, async (req, res, next) => {
       .select('id, order_number, total_amount, currency, created_at')
       .eq('customer_id', customer.id)
       .eq('payment_status', 'paid')
+      .neq('order_status', 'refunded')
       .order('created_at', { ascending: false });
 
     const expiresAt = new Date(
@@ -449,17 +476,36 @@ ordersRouter.post('/by-token/:token/resend-email', otpLimiter, async (req, res, 
 
     const [{ data: customer }, { data: items }] = await Promise.all([
       supabase.from('customers').select('full_name, email').eq('id', order.customer_id).single(),
-      supabase.from('order_items').select('product_name, quantity, line_total').eq('order_id', order.id),
+      supabase
+        .from('order_items')
+        .select('product_id, product_name, quantity, line_total, product:products(delivery_url)')
+        .eq('order_id', order.id),
     ]);
 
     if (customer?.email) {
+      const enrichedItems = (items ?? []).map((item) => {
+        const prodRelation = item.product as
+          | { delivery_url?: string | null }
+          | Array<{ delivery_url?: string | null }>
+          | null;
+        const deliveryUrl = Array.isArray(prodRelation)
+          ? prodRelation[0]?.delivery_url ?? null
+          : prodRelation?.delivery_url ?? null;
+        return {
+          product_name: item.product_name,
+          quantity: item.quantity,
+          line_total: item.line_total,
+          delivery_url: deliveryUrl,
+        };
+      });
+
       await sendOrderConfirmationEmail({
         orderId: order.id,
         orderNumber: order.order_number,
         customerName: customer.full_name,
         customerEmail: customer.email,
         totalAmountPaise: order.total_amount,
-        items: items ?? [],
+        items: enrichedItems,
         accessUrl: `${env.FRONTEND_URL.replace(/\/$/, '')}/order/${rawToken}`,
         isRegeneration: true,
       });

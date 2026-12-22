@@ -249,7 +249,7 @@ export function CheckoutPage() {
                 <Input
                   required
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder="Enter your email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -276,15 +276,23 @@ export function CheckoutPage() {
                   className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
                 />
                 <span>
-                  I accept the{' '}
+                  I agree to the{' '}
                   <Link to="/terms-and-conditions" target="_blank" className="font-semibold text-indigo-600 underline">
                     Terms &amp; Conditions
-                  </Link>{' '}
-                  and{' '}
+                  </Link>
+                  ,{' '}
+                  <Link to="/refund-policy" target="_blank" className="font-semibold text-indigo-600 underline">
+                    Refund Policy
+                  </Link>
+                  ,{' '}
+                  <Link to="/licence" target="_blank" className="font-semibold text-indigo-600 underline">
+                    Licence &amp; Usage
+                  </Link>
+                  , and{' '}
                   <Link to="/privacy-policy" target="_blank" className="font-semibold text-indigo-600 underline">
                     Privacy Policy
                   </Link>
-                  , and understand that this is a digital download (no physical product shipped).
+                  .
                 </span>
               </label>
 
@@ -301,9 +309,16 @@ export function CheckoutPage() {
                   : `Pay ${formatINR(totalPaise)} Securely`}
               </Button>
 
-              <div className="flex items-center justify-center gap-2 pt-2 text-center text-xs text-slate-500">
+              <p className="text-center text-[11px] text-slate-500">
+                By paying, you agree to our{' '}
+                <Link to="/terms-and-conditions" className="underline hover:text-slate-800">Terms</Link>,{' '}
+                <Link to="/refund-policy" className="underline hover:text-slate-800">Refund Policy</Link> and{' '}
+                <Link to="/licence" className="underline hover:text-slate-800">Licence</Link>.
+              </p>
+
+              <div className="flex items-center justify-center gap-2 pt-1 text-center text-xs text-slate-500">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                <span>UPI • Debit &amp; Credit Cards • Net Banking • Wallets via Razorpay</span>
+                <span>Secured by Razorpay · UPI, Cards, Net Banking &amp; Wallets</span>
               </div>
             </form>
           </Card>

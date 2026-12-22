@@ -20,6 +20,7 @@ interface VerifiedOrderSummary {
 export function OrderLookupPage() {
   const [step, setStep] = useState<'email' | 'otp' | 'orders'>('email');
   const [email, setEmail] = useState('');
+  const [orderNumber, setOrderNumber] = useState('');
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
@@ -34,7 +35,10 @@ export function OrderLookupPage() {
     try {
       const res = await apiRequest<{ message: string }>('/orders/lookup/request-otp', {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({
+          email: email.trim(),
+          orderNumber: orderNumber.trim() || undefined,
+        }),
       });
       setInfo(res.message);
       setStep('otp');
@@ -91,7 +95,7 @@ export function OrderLookupPage() {
             <form onSubmit={handleRequestOtp} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Purchase Email Address
+                  Purchase Email Address *
                 </label>
                 <Input
                   required
@@ -99,6 +103,16 @@ export function OrderLookupPage() {
                   placeholder="Enter the email used at checkout"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  Order ID (Optional)
+                </label>
+                <Input
+                  placeholder="e.g., ORD-2026..."
+                  value={orderNumber}
+                  onChange={(e) => setOrderNumber(e.target.value)}
                 />
               </div>
               {error && <p className="text-sm font-medium text-red-600">{error}</p>}

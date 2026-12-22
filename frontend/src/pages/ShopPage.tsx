@@ -110,7 +110,7 @@ export function ShopPage() {
     <>
       <SeoHead
         title="Shop Digital Bundles"
-        description="Explore our digital collections at MegaSmartBundle: 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle."
+        description="Explore our digital collections at MegaSmartBundle: Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle."
         canonicalPath="/shop"
       />
 

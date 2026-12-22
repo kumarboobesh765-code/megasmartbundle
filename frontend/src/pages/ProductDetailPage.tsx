@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   BookOpen,
   CheckCircle2,
+  Download,
+  ExternalLink,
   FileText,
   Info,
   PlaySquare,
@@ -21,17 +23,21 @@ import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
-import { PREVIEW_PRODUCT_FAQS, PREVIEW_PRODUCTS, PREVIEW_TESTIMONIALS } from '@/data/fallbackCatalog';
+import { PREVIEW_PRODUCT_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
 import { trackProductView } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import {
   calculateDiscountPercent,
-  formatBytes,
   formatINR,
   getDisplayBusinessName,
   getEffectivePrice,
 } from '@/lib/utils';
 import type { Product, ProductFAQ, ProductFileSummary, ProductImage, Testimonial } from '@/types';
+
+const SLUG_REDIRECTS: Record<string, string> = {
+  'kids-educational-bundle': 'kids-educational-mega-bundle',
+  'youtube-thumbnail-bundle': 'youtube-thumbnail-template-bundle',
+};
 
 interface ProductDetailPayload {
   product: Product;
@@ -65,6 +71,11 @@ export function ProductDetailPage() {
   const [revSubmitting, setRevSubmitting] = useState(false);
 
   useEffect(() => {
+    if (slug && SLUG_REDIRECTS[slug]) {
+      navigate(`/products/${SLUG_REDIRECTS[slug]}`, { replace: true });
+      return;
+    }
+
     let active = true;
     async function load() {
       setLoading(true);
@@ -89,7 +100,7 @@ export function ProductDetailPage() {
             product: fallback,
             images: [],
             faqs: PREVIEW_PRODUCT_FAQS[fallback.slug] || [],
-            reviews: PREVIEW_TESTIMONIALS.filter((t) => t.product?.slug === fallback.slug),
+            reviews: [],
             filesSummary: [],
             relatedProducts: PREVIEW_PRODUCTS.filter((p) => p.slug !== fallback.slug),
           });
@@ -105,7 +116,7 @@ export function ProductDetailPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, navigate]);
 
   if (loading) {
     return (
@@ -142,11 +153,21 @@ export function ProductDetailPage() {
     );
   }
 
-  const { product, images, faqs, reviews, filesSummary, relatedProducts } = data;
+  const { product, images, faqs, reviews, relatedProducts } = data;
+  const verifiedReviews = (reviews || []).filter((r) => Boolean(r.verified_order_id));
   const discountPct = calculateDiscountPercent(product.price, product.sale_price);
   const effectivePrice = getEffectivePrice(product.price, product.sale_price);
-  const hasDiscount = discountPct > 0 && product.price !== null;
+  const showComparePrice = settings.show_compare_price !== false;
+  const hasDiscount = showComparePrice && discountPct > 0 && product.price !== null;
   const isYoutube = product.slug.includes('youtube') || product.name.toLowerCase().includes('youtube');
+  const ownerName = settings.owner_name?.trim() || 'Guruprasad';
+  const formatText = product.file_formats?.length
+    ? product.file_formats.join(', ')
+    : isYoutube
+      ? 'Photoshop and Canva'
+      : 'PDF (printable)';
+  const sizeText = product.file_size_label?.trim() || null;
+  const deliveredAs = isYoutube ? '1 shared folder link' : '1 PDF with access link(s)';
   const gallery = [
     ...(product.thumbnail ? [{ id: 'thumb', image_url: product.thumbnail, alt_text: product.name }] : []),
     ...images.filter((img) => img.image_url !== product.thumbnail),
@@ -163,6 +184,10 @@ export function ProductDetailPage() {
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!revOrderNo.trim()) {
+      setRevStatus('Please enter your verified paid Order ID.');
+      return;
+    }
     setRevSubmitting(true);
     setRevStatus(null);
     try {
@@ -173,7 +198,7 @@ export function ProductDetailPage() {
           customerName: revName,
           customerRole: revRole || undefined,
           title: revTitle || undefined,
-          orderNumber: revOrderNo || undefined,
+          orderNumber: revOrderNo.trim(),
           rating: revRating,
           content: revContent,
         }),
@@ -191,12 +216,24 @@ export function ProductDetailPage() {
     }
   };
 
+  const siteBase = (settings.website_url || 'https://megasmartbundle.com').replace(/\/$/, '');
+  const rawImg = activeImageUrl || product.thumbnail;
+  const resolvedLdImage = rawImg
+    ? rawImg.startsWith('http')
+      ? rawImg
+      : `${siteBase}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`
+    : undefined;
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
     description: product.short_description || product.meta_description || undefined,
-    image: activeImageUrl || product.thumbnail || undefined,
+    image: resolvedLdImage,
+    brand: {
+      '@type': 'Brand',
+      name: businessName,
+    },
     ...(effectivePrice > 0
       ? {
           offers: {
@@ -204,6 +241,10 @@ export function ProductDetailPage() {
             priceCurrency: 'INR',
             price: (effectivePrice / 100).toFixed(2),
             availability: 'https://schema.org/InStock',
+            seller: {
+              '@type': 'Organization',
+              name: businessName,
+            },
           },
         }
       : {}),
@@ -214,7 +255,7 @@ export function ProductDetailPage() {
       <SeoHead
         title={product.meta_title || product.name}
         description={product.meta_description || product.short_description || undefined}
-        canonicalPath={`/product/${product.slug}`}
+        canonicalPath={`/products/${product.slug}`}
         ogImage={activeImageUrl || product.thumbnail}
         jsonLd={jsonLd}
       />
@@ -308,13 +349,7 @@ export function ProductDetailPage() {
             <div className="min-w-0 lg:col-span-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>Digital Download</Badge>
-                {product.is_best_seller && (
-                  <Badge variant="dark">
-                    <Sparkles className="h-3 w-3 text-amber-400" />
-                    Best Seller
-                  </Badge>
-                )}
-                {hasDiscount && <Badge variant="success">{discountPct}% OFF</Badge>}
+                {hasDiscount && <Badge variant="success">{discountPct}% off</Badge>}
               </div>
 
               <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-slate-950 sm:text-4xl break-words">
@@ -343,25 +378,30 @@ export function ProductDetailPage() {
                       </span>
                       {hasDiscount && (
                         <>
-                          <span className="text-lg font-medium text-slate-400 line-through">
-                            {formatINR(product.price)}
+                          <span className="text-base font-medium text-slate-400">
+                            MRP <span className="line-through">{formatINR(product.price)}</span>
                           </span>
-                          <Badge variant="success">Save {discountPct}%</Badge>
+                          <Badge variant="success">{discountPct}% off</Badge>
                         </>
                       )}
                     </>
                   ) : (
                     <span className="text-sm font-semibold text-slate-500">
-                      Pricing configured by store admin in the dashboard before publishing.
+                      Pricing currently unavailable.
                     </span>
                   )}
                 </div>
+                {product.price && product.price > 0 && (
+                  <p className="mt-1 text-xs font-medium text-slate-500">
+                    Final price · No hidden charges
+                  </p>
+                )}
 
                 {/* Digital Product Notice */}
                 <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                   <span>
-                    <strong>Digital Product Delivery:</strong> Instant digital access after verified payment. No physical item will be shipped.
+                    <strong>Instant digital delivery</strong> · Google Drive link by email · No physical shipping
                   </span>
                 </div>
 
@@ -386,31 +426,51 @@ export function ProductDetailPage() {
                   </Button>
                 </div>
 
-                {/* Specs strip */}
+                {product.sample_file_url && (
+                  <div className="mt-3">
+                    <Button variant="ghost" size="sm" className="w-full border border-slate-200" asChild>
+                      <a href={product.sample_file_url} target="_blank" rel="noopener noreferrer">
+                        <Download className="h-4 w-4" />
+                        Download free sample
+                      </a>
+                    </Button>
+                  </div>
+                )}
+
+                {/* Specs strip (verified non-placeholder metadata) */}
                 <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 text-xs sm:grid-cols-3">
                   <div className="min-w-0">
                     <dt className="text-slate-500">Formats</dt>
-                    <dd className="mt-0.5 break-words font-semibold text-slate-900">
-                      {product.file_formats?.length ? product.file_formats.join(', ') : 'Configured in Admin'}
-                    </dd>
+                    <dd className="mt-0.5 break-words font-semibold text-slate-900">{formatText}</dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-slate-500">Total Size</dt>
-                    <dd className="mt-0.5 break-words font-semibold text-slate-900">
-                      {product.file_size_label || 'Configured in Admin'}
-                    </dd>
+                    <dt className="text-slate-500">Delivered as</dt>
+                    <dd className="mt-0.5 break-words font-semibold text-slate-900">{deliveredAs}</dd>
                   </div>
+                  {sizeText && (
+                    <div className="min-w-0">
+                      <dt className="text-slate-500">Total size</dt>
+                      <dd className="mt-0.5 break-words font-semibold text-slate-900">{sizeText}</dd>
+                    </div>
+                  )}
                   <div className="min-w-0">
-                    <dt className="text-slate-500">Files Included</dt>
-                    <dd className="mt-0.5 break-words font-semibold text-slate-900">
-                      {product.file_count ?? (filesSummary.length > 0 ? filesSummary.length : 'Configured in Admin')}
+                    <dt className="text-slate-500">Licence</dt>
+                    <dd className="mt-0.5 font-semibold text-amber-700">
+                      <Link to="/licence" className="inline-flex items-center gap-1 hover:underline">
+                        View terms <ExternalLink className="h-3 w-3" />
+                      </Link>
                     </dd>
                   </div>
                 </dl>
 
-                <div className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>Secure Razorpay checkout • UPI, Cards, Net Banking &amp; Wallets</span>
+                <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>Secured by Razorpay · UPI, Cards, Net Banking · 30-day refund</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Sold by {businessName} (operated by {ownerName})
+                  </p>
                 </div>
               </Card>
             </div>
@@ -431,7 +491,7 @@ export function ProductDetailPage() {
               </div>
             )}
 
-            {/* Sidebar: Specifications, Included Files & Delivery Info */}
+            {/* Sidebar: Specifications, Preview & Sample, Delivery Info */}
             <aside className={product.full_description ? 'min-w-0 space-y-6 lg:col-span-4' : 'min-w-0 lg:col-span-12 grid gap-6 md:grid-cols-3'}>
               {product.specifications && product.specifications.length > 0 && (
                 <Card className="min-w-0 p-6">
@@ -444,38 +504,58 @@ export function ProductDetailPage() {
                       </div>
                     ))}
                   </dl>
+                  {isYoutube && (
+                    <p className="mt-4 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600">
+                      Photoshop, Canva and YouTube are trademarks of their respective owners. {businessName} is not affiliated with or endorsed by them.
+                    </p>
+                  )}
                 </Card>
               )}
 
-              {filesSummary.length > 0 && (
+              {(gallery.length > 1 || product.sample_file_url) && (
                 <Card className="min-w-0 p-6">
-                  <h3 className="text-base font-bold text-slate-950">Downloadable Files</h3>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Unlocked immediately after verified payment:
+                  <h3 className="text-base font-bold text-slate-950">Preview &amp; Free Sample</h3>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Inspect sample previews before ordering.
                   </p>
-                  <ul className="mt-4 space-y-2.5">
-                    {filesSummary.map((f) => (
-                      <li
-                        key={f.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs"
-                      >
-                        <span className="min-w-0 truncate font-semibold text-slate-800">{f.name}</span>
-                        <span className="shrink-0 text-slate-500">
-                          {f.file_format} • {formatBytes(f.file_size)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  {gallery.length > 1 && (
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      {gallery.slice(0, 6).map((img) => (
+                        <button
+                          key={img.id}
+                          type="button"
+                          onClick={() => setActiveImageUrl(img.image_url)}
+                          className="aspect-square overflow-hidden rounded-lg border border-slate-200 hover:border-amber-500"
+                        >
+                          <img
+                            src={img.image_url}
+                            alt={img.alt_text || product.name}
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {product.sample_file_url && (
+                    <Button variant="outline" size="sm" className="mt-4 w-full" asChild>
+                      <a href={product.sample_file_url} target="_blank" rel="noopener noreferrer">
+                        <Download className="h-3.5 w-3.5" />
+                        Download free sample
+                      </a>
+                    </Button>
+                  )}
                 </Card>
               )}
 
               <Card className="p-6">
                 <h3 className="text-base font-bold text-slate-950">Digital Delivery Info</h3>
                 <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
-                  <li>• Instant access after Razorpay payment verification.</li>
-                  <li>• Secure download link also emailed to your inbox.</li>
-                  <li>• Repeat downloads available via Order Lookup.</li>
-                  <li>• Support: {settings.support_hours || '9:00 AM – 10:00 PM'}.</li>
+                  <li>• Instant digital delivery via Google Drive link on screen and email.</li>
+                  <li>• No physical shipping or shipping charges.</li>
+                  <li>• Recover orders anytime via <Link to="/my-orders" className="font-semibold text-amber-700 hover:underline">My Orders</Link>.</li>
+                  <li>• 30-day no-questions-asked <Link to="/refund-policy" className="font-semibold text-amber-700 hover:underline">Refund Policy</Link>.</li>
+                  <li>• <Link to="/licence" className="font-semibold text-amber-700 hover:underline">Licence &amp; Usage Rights</Link>.</li>
+                  <li>• Support ({settings.support_hours || '9:00 AM – 10:00 PM IST'}): {settings.contact_email || 'megasmartbundle@gmail.com'}</li>
                 </ul>
               </Card>
             </aside>
@@ -571,16 +651,16 @@ export function ProductDetailPage() {
               </RevealSection>
             )}
 
-            {/* Verified Reviews & Submission */}
-            <RevealSection>
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
-                <h2 className="font-display text-2xl font-bold text-slate-950 lg:text-center">
-                  Customer Reviews
-                </h2>
-                {reviews.length > 0 ? (
+            {/* Verified Buyer Reviews (shown ONLY when verified approved reviews exist) */}
+            {verifiedReviews.length > 0 && (
+              <RevealSection>
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                  <h2 className="font-display text-2xl font-bold text-slate-950 lg:text-center">
+                    Verified Buyer Reviews
+                  </h2>
                   <div className="mt-6">
                     <ReviewsMarquee
-                      testimonials={reviews.map((rev) => ({
+                      testimonials={verifiedReviews.map((rev) => ({
                         ...rev,
                         product: rev.product || {
                           id: product.id,
@@ -590,14 +670,20 @@ export function ProductDetailPage() {
                       }))}
                     />
                   </div>
-                ) : (
-                  <p className="mt-3 text-sm text-slate-600 lg:text-center">
-                    Be among the first to share your experience with {businessName}.
-                  </p>
-                )}
+                </section>
+              </RevealSection>
+            )}
 
-                <form onSubmit={handleReviewSubmit} className="mt-6 space-y-3 border-t border-slate-100 pt-6">
-                  <h3 className="text-sm font-bold text-slate-900">Share Verified Feedback</h3>
+            {/* Verified-order-only feedback submission */}
+            <RevealSection>
+              <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                <h3 className="font-display text-lg font-bold text-slate-950">
+                  Share Verified Buyer Feedback
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Only customers with a verified paid Order ID can submit feedback for review.
+                </p>
+                <form onSubmit={handleReviewSubmit} className="mt-4 space-y-3">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Input
                       required
@@ -606,14 +692,15 @@ export function ProductDetailPage() {
                       onChange={(e) => setRevName(e.target.value)}
                     />
                     <Input
-                      placeholder="Order ID (for Verified Purchase badge)"
+                      required
+                      placeholder="Verified Order ID * (e.g. MSB-...)"
                       value={revOrderNo}
                       onChange={(e) => setRevOrderNo(e.target.value)}
                     />
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <Input
-                      placeholder="Review title (e.g. Great worksheets!)"
+                      placeholder="Review title"
                       value={revTitle}
                       onChange={(e) => setRevTitle(e.target.value)}
                       className="sm:col-span-2"
@@ -643,7 +730,7 @@ export function ProductDetailPage() {
                   />
                   {revStatus && <p className="text-xs font-medium text-amber-800">{revStatus}</p>}
                   <Button type="submit" variant="outline" size="sm" disabled={revSubmitting}>
-                    {revSubmitting ? 'Submitting...' : 'Submit Review for Approval'}
+                    {revSubmitting ? 'Verifying & Submitting...' : 'Submit Verified Feedback'}
                   </Button>
                 </form>
               </section>

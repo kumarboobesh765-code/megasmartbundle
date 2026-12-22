@@ -23,7 +23,7 @@ const envSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: z.string().default(''),
 
   RESEND_API_KEY: z.string().default(''),
-  EMAIL_FROM: z.string().default('Digital Store <orders@example.com>'),
+  EMAIL_FROM: z.string().default('MegaSmartBundle <orders@megasmartbundle.com>'),
 
   ORDER_ACCESS_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(365),
   SIGNED_URL_EXPIRY_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),

@@ -56,7 +56,7 @@ export function Navbar() {
               {businessName}
             </span>
             <span className="hidden text-[10px] font-semibold uppercase tracking-wider text-amber-700 sm:block">
-              Smart Choices • Bigger Savings
+              Smart Digital Resources for Learning &amp; Creating
             </span>
           </div>
         </Link>
