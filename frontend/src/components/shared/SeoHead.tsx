@@ -25,10 +25,16 @@ export function SeoHead({
     'https://megasmartbundle.com';
   const siteUrl = configuredSiteUrl.replace(/\/$/, '');
 
-  const finalTitle = title
-    ? `${title} | ${settings.business_name}`
-    : settings.seo_default_title ||
-      `${settings.business_name} — ${settings.tagline || 'Smart Digital Resources for Learning & Creating'}`;
+  const brand = settings.business_name?.trim() || 'MegaSmartBundle';
+  const defaultTitle =
+    settings.seo_default_title?.trim() ||
+    `${brand} — ${settings.tagline || 'Smart Digital Resources for Learning & Creating'}`;
+  const trimmedTitle = title?.trim();
+  const fullTitle = !trimmedTitle
+    ? defaultTitle
+    : trimmedTitle.toLowerCase().includes(brand.toLowerCase())
+      ? trimmedTitle
+      : `${trimmedTitle} | ${brand}`;
 
   const finalDescription =
     description ||
@@ -45,7 +51,7 @@ export function SeoHead({
   const organizationLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: settings.business_name || 'MegaSmartBundle',
+    name: brand,
     url: siteUrl,
     email: settings.contact_email || 'megasmartbundle@gmail.com',
     telephone: settings.support_phone || '+91 97313 59085',
@@ -63,20 +69,20 @@ export function SeoHead({
 
   return (
     <Helmet>
-      <title>{finalTitle}</title>
+      <title>{fullTitle}</title>
       <meta name="description" content={finalDescription} />
       {noIndex && <meta name="robots" content="noindex,nofollow" />}
       {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
       <meta property="og:type" content="website" />
-      <meta property="og:site_name" content={settings.business_name || 'MegaSmartBundle'} />
-      <meta property="og:title" content={finalTitle} />
+      <meta property="og:site_name" content={brand} />
+      <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={finalDescription} />
       {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
       <meta property="og:image" content={resolvedOgImage} />
 
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={finalTitle} />
+      <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={finalDescription} />
       <meta name="twitter:image" content={resolvedOgImage} />
 

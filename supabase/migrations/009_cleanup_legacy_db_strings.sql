@@ -109,7 +109,7 @@ SET
   is_best_seller = false,
   status = 'published',
   cta_label = 'Buy Now',
-  meta_title = 'Kids Educational Mega Bundle | MegaSmartBundle',
+  meta_title = 'Kids Educational Mega Bundle',
   meta_description = 'Printable worksheets, activities, flashcards, puzzles and colouring pages across 10 learning categories — delivered instantly online by MegaSmartBundle.'
 WHERE slug IN ('kids-educational-mega-bundle', 'kids-educational-bundle')
    OR lower(name) LIKE '%kids educational%';
@@ -131,7 +131,7 @@ SET
   is_best_seller = false,
   status = 'published',
   cta_label = 'Buy Now',
-  meta_title = '5,000+ YouTube Thumbnail Template Bundle | MegaSmartBundle',
+  meta_title = '5,000+ YouTube Thumbnail Template Bundle',
   meta_description = '5,000+ ready-made, editable YouTube thumbnail templates for gaming, trading, vlogs, education, business and more — instant digital delivery.'
 WHERE slug IN ('youtube-thumbnail-template-bundle', 'youtube-thumbnail-bundle')
    OR lower(name) LIKE '%youtube thumbnail%';

@@ -1241,7 +1241,7 @@ SET
   is_best_seller = false,
   status = 'published',
   cta_label = 'Buy Now',
-  meta_title = 'Kids Educational Mega Bundle | MegaSmartBundle',
+  meta_title = 'Kids Educational Mega Bundle',
   meta_description = 'Printable worksheets, activities, flashcards, puzzles and colouring pages across 10 learning categories â€” delivered instantly online by MegaSmartBundle.'
 WHERE slug IN ('kids-educational-mega-bundle', 'kids-educational-bundle');
 
@@ -1301,7 +1301,7 @@ SET
   is_best_seller = false,
   status = 'published',
   cta_label = 'Buy Now',
-  meta_title = '5,000+ YouTube Thumbnail Template Bundle | MegaSmartBundle',
+  meta_title = '5,000+ YouTube Thumbnail Template Bundle',
   meta_description = '5,000+ ready-made, editable YouTube thumbnail templates for gaming, trading, vlogs, education, business and more â€” instant digital delivery.'
 WHERE slug IN ('youtube-thumbnail-template-bundle', 'youtube-thumbnail-bundle');
 
@@ -1461,7 +1461,7 @@ SET
   is_best_seller = false,
   status = 'published',
   cta_label = 'Buy Now',
-  meta_title = 'Kids Educational Mega Bundle | MegaSmartBundle',
+  meta_title = 'Kids Educational Mega Bundle',
   meta_description = 'Printable worksheets, activities, flashcards, puzzles and colouring pages across 10 learning categories â€” delivered instantly online by MegaSmartBundle.'
 WHERE slug IN ('kids-educational-mega-bundle', 'kids-educational-bundle')
    OR lower(name) LIKE '%kids educational%';
@@ -1483,7 +1483,7 @@ SET
   is_best_seller = false,
   status = 'published',
   cta_label = 'Buy Now',
-  meta_title = '5,000+ YouTube Thumbnail Template Bundle | MegaSmartBundle',
+  meta_title = '5,000+ YouTube Thumbnail Template Bundle',
   meta_description = '5,000+ ready-made, editable YouTube thumbnail templates for gaming, trading, vlogs, education, business and more â€” instant digital delivery.'
 WHERE slug IN ('youtube-thumbnail-template-bundle', 'youtube-thumbnail-bundle')
    OR lower(name) LIKE '%youtube thumbnail%';
@@ -1672,4 +1672,40 @@ WHERE product_id IS NULL AND question = 'Which payment methods are supported?';
 UPDATE public.product_faqs
 SET answer = 'Yes. All transactions are processed over encrypted connections by our RBI-authorised payment partner. MegaSmartBundle never sees or stores your full card number, UPI PIN, or bank credentials.'
 WHERE product_id IS NULL AND question = 'Is my payment secure?';
+
+
+-- >>> 011_clean_product_meta_titles.sql
+-- ==============================================================================
+-- 011_clean_product_meta_titles.sql
+-- Removes trailing " | MegaSmartBundle" from products SEO/meta title columns so
+-- SeoHead appends the store brand exactly once.
+-- ==============================================================================
+
+DO $$
+DECLARE
+  col_name TEXT;
+BEGIN
+  FOREACH col_name IN ARRAY ARRAY['meta_title', 'seo_title', 'og_title']
+  LOOP
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'products' AND column_name = col_name
+    ) THEN
+      EXECUTE format(
+        'UPDATE public.products SET %I = regexp_replace(%I, ''\s*\|\s*MegaSmartBundle\s*$'', '''', ''i'') WHERE %I ~* ''\|\s*MegaSmartBundle\s*$''',
+        col_name, col_name, col_name
+      );
+    END IF;
+  END LOOP;
+END $$;
+
+UPDATE public.products
+SET meta_title = 'Kids Educational Mega Bundle'
+WHERE slug IN ('kids-educational-mega-bundle', 'kids-educational-bundle')
+   OR lower(name) LIKE '%kids educational%';
+
+UPDATE public.products
+SET meta_title = '5,000+ YouTube Thumbnail Template Bundle'
+WHERE slug IN ('youtube-thumbnail-template-bundle', 'youtube-thumbnail-bundle')
+   OR lower(name) LIKE '%youtube thumbnail%';
 
