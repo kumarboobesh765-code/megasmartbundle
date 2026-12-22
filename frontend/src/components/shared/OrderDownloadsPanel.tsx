@@ -141,9 +141,9 @@ export function OrderDownloadsPanel({
             <dd className="mt-0.5 font-bold text-slate-900">{formatINR(order.total_amount)}</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-slate-500">Razorpay Reference</dt>
+            <dt className="text-slate-500">Payment Reference</dt>
             <dd className="mt-0.5 truncate font-mono text-slate-700">
-              {order.razorpay_payment_id || 'Verified'}
+              {order.provider_payment_id || order.razorpay_payment_id || 'Verified'}
             </dd>
           </div>
         </dl>

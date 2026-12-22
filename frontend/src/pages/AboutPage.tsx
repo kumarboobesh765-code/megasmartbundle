@@ -37,8 +37,8 @@ const HOW_IT_WORKS = [
   },
   {
     step: '02',
-    title: 'Pay Securely via Razorpay',
-    desc: 'Complete checkout safely using UPI, debit/credit cards, or net banking.',
+    title: 'Pay Securely Online',
+    desc: 'Complete checkout safely using UPI, debit/credit cards, net banking, or supported wallets.',
   },
   {
     step: '03',

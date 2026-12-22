@@ -34,6 +34,7 @@ interface StoreBranding {
   businessName: string;
   ownerName: string;
   tagline: string;
+  paymentPartnerLabel: string;
   logoUrl?: string | null;
   primaryColor: string;
   contactEmail: string;
@@ -96,6 +97,9 @@ async function getStoreBranding(): Promise<StoreBranding> {
       businessName,
       ownerName,
       tagline,
+      paymentPartnerLabel: isValidStoreValue(settingsRow?.payment_partner_label)
+        ? settingsRow.payment_partner_label
+        : 'our secure payment partner',
       logoUrl: settingsRow?.logo_url || defaultLogo,
       primaryColor: settingsRow?.primary_color || '#0F172A',
       contactEmail,
@@ -116,6 +120,7 @@ async function getStoreBranding(): Promise<StoreBranding> {
       businessName: 'MegaSmartBundle',
       ownerName: 'Guruprasad',
       tagline: 'Smart Digital Resources for Learning & Creating',
+      paymentPartnerLabel: 'our secure payment partner',
       logoUrl: defaultLogo,
       primaryColor: '#0F172A',
       contactEmail: 'megasmartbundle@gmail.com',
@@ -401,7 +406,7 @@ export async function sendPaymentFailedEmail(params: {
       ${params.reason ? `<br/>Reason: ${escapeHtml(params.reason)}` : ''}
     </p>
     <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#52525b;">
-      If any amount was debited, Razorpay automatically reconciles or refunds it to your bank/UPI within standard processing timelines. You can safely retry your purchase below.
+      If any amount was debited, ${escapeHtml(branding.paymentPartnerLabel)} automatically reconciles or refunds it to your bank/UPI within standard processing timelines. You can safely retry your purchase below.
     </p>
     <div style="text-align:center;">
       <a href="${escapeHtml(params.retryUrl)}" style="display:inline-block;background-color:#18181b;color:#ffffff;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;text-decoration:none;">

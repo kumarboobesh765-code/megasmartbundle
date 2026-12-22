@@ -101,11 +101,12 @@ export async function calculateAuthoritativeOrderTotals(
 
 /**
  * Idempotently marks an order as PAID after cryptographic verification
- * (either via Razorpay Checkout verify endpoint or verified Razorpay webhook).
+ * (either via checkout verify endpoint or verified provider webhook).
  * Generates secure order-access tokens and triggers the confirmation email once.
  */
 export async function markOrderPaidIdempotent(params: {
   orderId: string;
+  provider?: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
   razorpaySignature?: string | null;
@@ -144,11 +145,15 @@ export async function markOrderPaidIdempotent(params: {
   }
 
   const wasAlreadyPaid = order.payment_status === 'paid';
+  const activeProvider = params.provider || 'razorpay';
 
-  // Record/upsert payment entry idempotently
-  await supabase.from('payments').upsert(
+  // Record/upsert payment entry idempotently (supports both generic provider_* and legacy razorpay_* columns)
+  const { error: upsertErr } = await supabase.from('payments').upsert(
     {
       order_id: order.id,
+      payment_provider: activeProvider,
+      provider_payment_id: params.razorpayPaymentId,
+      provider_order_id: params.razorpayOrderId,
       razorpay_payment_id: params.razorpayPaymentId,
       razorpay_order_id: params.razorpayOrderId,
       razorpay_signature: params.razorpaySignature ?? null,
@@ -161,6 +166,24 @@ export async function markOrderPaidIdempotent(params: {
     },
     { onConflict: 'razorpay_payment_id' }
   );
+
+  if (upsertErr) {
+    await supabase.from('payments').upsert(
+      {
+        order_id: order.id,
+        razorpay_payment_id: params.razorpayPaymentId,
+        razorpay_order_id: params.razorpayOrderId,
+        razorpay_signature: params.razorpaySignature ?? null,
+        amount: params.amountPaise ?? order.total_amount,
+        currency: order.currency ?? 'INR',
+        payment_status: 'paid',
+        payment_method: params.paymentMethod ?? null,
+        raw_payload: params.rawPayload ?? null,
+        verified_at: new Date().toISOString(),
+      },
+      { onConflict: 'razorpay_payment_id' }
+    );
+  }
 
   const expiresAt = new Date(
     Date.now() + env.ORDER_ACCESS_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000
@@ -242,6 +265,7 @@ export async function markOrderPaidIdempotent(params: {
 
 export async function markOrderFailedIdempotent(params: {
   orderId: string;
+  provider?: string;
   razorpayOrderId: string;
   razorpayPaymentId?: string | null;
   reason?: string | null;
@@ -269,9 +293,13 @@ export async function markOrderFailedIdempotent(params: {
     .eq('id', order.id);
 
   if (params.razorpayPaymentId) {
-    await supabase.from('payments').upsert(
+    const activeProvider = params.provider || 'razorpay';
+    const { error: failUpsertErr } = await supabase.from('payments').upsert(
       {
         order_id: order.id,
+        payment_provider: activeProvider,
+        provider_payment_id: params.razorpayPaymentId,
+        provider_order_id: params.razorpayOrderId,
         razorpay_payment_id: params.razorpayPaymentId,
         razorpay_order_id: params.razorpayOrderId,
         amount: order.total_amount,
@@ -282,6 +310,21 @@ export async function markOrderFailedIdempotent(params: {
       },
       { onConflict: 'razorpay_payment_id' }
     );
+    if (failUpsertErr) {
+      await supabase.from('payments').upsert(
+        {
+          order_id: order.id,
+          razorpay_payment_id: params.razorpayPaymentId,
+          razorpay_order_id: params.razorpayOrderId,
+          amount: order.total_amount,
+          currency: order.currency ?? 'INR',
+          payment_status: 'failed',
+          failure_reason: params.reason ?? 'Payment failed or cancelled',
+          raw_payload: params.rawPayload ?? null,
+        },
+        { onConflict: 'razorpay_payment_id' }
+      );
+    }
   }
 
   const { data: customer } = await supabase

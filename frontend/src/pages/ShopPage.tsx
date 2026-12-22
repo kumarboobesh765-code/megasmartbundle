@@ -120,7 +120,7 @@ export function ShopPage() {
             Digital Bundles Store
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Explore our downloadable digital collections with instant delivery after Razorpay payment verification.
+            Explore our downloadable digital collections with instant delivery after payment verification.
           </p>
 
           {/* Search & Sort Bar */}

@@ -205,9 +205,11 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                   <h2 className="text-base font-bold text-slate-950">4. Pricing &amp; Payments</h2>
                   <p>
                     All prices are listed in Indian Rupees (INR) and represent the final amount
-                    payable with no hidden charges. Payments are processed securely through Razorpay
-                    (supporting UPI, Debit Cards, Credit Cards, Net Banking, and supported wallets).
-                    Orders are confirmed only after server-side payment verification.
+                    payable with no hidden charges. Payments are processed securely by authorised
+                    third-party payment gateway partners (for example, Razorpay or other
+                    RBI-authorised payment aggregators), supporting UPI, Debit Cards, Credit Cards,
+                    Net Banking, and supported wallets. Orders are confirmed only after server-side
+                    payment verification.
                   </p>
                 </section>
 
@@ -372,7 +374,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                     <li>Full name</li>
                     <li>Email address</li>
                     <li>Mobile / WhatsApp number</li>
-                    <li>Order ID, purchased product details, and Razorpay transaction references</li>
+                    <li>Order ID, purchased product details, and payment transaction references</li>
                     <li>Messages submitted through our support enquiry form</li>
                     <li>Temporary one-time verification codes when you use My Orders lookup</li>
                   </ul>
@@ -382,18 +384,20 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                 <section id="priv-2" className="space-y-2 scroll-mt-24">
                   <h2 className="text-base font-bold text-slate-950">2. Payment Information Handling</h2>
                   <p>
-                    All payments are processed securely by <strong>Razorpay</strong>. We never see,
-                    collect, or store your full debit/credit card numbers, CVV, UPI PIN, or net
-                    banking credentials.
+                    All payments are processed securely by our{' '}
+                    <strong>authorised payment gateway partners (such as Razorpay or other RBI-authorised payment aggregators)</strong>.
+                    We never see, collect, or store your full debit/credit card numbers, CVV, UPI PIN,
+                    or net banking credentials.
                   </p>
                 </section>
 
                 <section id="priv-3" className="space-y-2 scroll-mt-24">
                   <h2 className="text-base font-bold text-slate-950">3. How Customer Information Is Used</h2>
                   <p>
-                    Your details are used strictly to process checkout, verify payments with Razorpay,
-                    deliver your Google Drive download links on screen and by email, provide Order
-                    Lookup verification, process refunds, and respond to support enquiries.
+                    Your details are used strictly to process checkout, verify payments with our
+                    authorised payment gateway partner, deliver your Google Drive download links on
+                    screen and by email, provide Order Lookup verification, process refunds, and
+                    respond to support enquiries.
                   </p>
                 </section>
 
@@ -401,7 +405,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                   <h2 className="text-base font-bold text-slate-950">4. Third-Party Service Providers</h2>
                   <p>We do not sell your personal information. We rely on trusted service providers:</p>
                   <ul className="list-disc space-y-1 pl-5">
-                    <li><strong>Razorpay</strong> — online payment processing and verification</li>
+                    <li><strong>Payment gateway partners (such as Razorpay or other RBI-authorised payment aggregators)</strong> — online payment processing and verification</li>
                     <li><strong>Supabase</strong> — database storage of order and support records</li>
                     <li><strong>Vercel</strong> — web application and API hosting</li>
                     <li><strong>Resend</strong> — transactional order and support email delivery</li>
@@ -495,8 +499,9 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                   <ul className="list-disc space-y-1.5 pl-5">
                     <li>
                       <strong>Failed or cancelled payments:</strong> If money is debited during an
-                      unconfirmed or interrupted transaction, Razorpay automatically reconciles or
-                      reverses it to your bank/UPI source account within standard banking timelines.
+                      unconfirmed or interrupted transaction, our payment gateway partner
+                      automatically reconciles or reverses it to your bank/UPI source account
+                      within standard banking timelines.
                     </li>
                     <li>
                       <strong>Duplicate payments:</strong> If you are accidentally charged twice for
@@ -510,8 +515,9 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                   <h2 className="text-base font-bold text-slate-950">4. Refund Processing Timeline</h2>
                   <p>
                     Refunds are initiated within <strong>2 working days</strong> of receiving your
-                    request. Razorpay usually credits the money back to your original payment method
-                    within <strong>5–7 working days</strong>, depending on your bank.
+                    request. Refunds are credited via the original payment method through our payment
+                    gateway partner, usually within <strong>5–7 working days</strong>, depending on
+                    your bank.
                   </p>
                 </section>
 
@@ -559,7 +565,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                 <section id="del-2" className="space-y-2 scroll-mt-24">
                   <h2 className="text-base font-bold text-slate-950">2. Delivery Process &amp; Timeline</h2>
                   <p>
-                    After your payment is confirmed via Razorpay, your <strong>Google Drive download link</strong>{' '}
+                    After payment verification, your <strong>Google Drive download link</strong>{' '}
                     appears on screen immediately on the Payment Successful page and is emailed to the
                     address you entered at checkout.
                   </p>

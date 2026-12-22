@@ -20,16 +20,24 @@ declare global {
   }
 }
 
-function loadRazorpayScript(): Promise<boolean> {
+function loadCheckoutScript(srcUrl: string): Promise<boolean> {
   return new Promise((resolve) => {
-    if (window.Razorpay) {
+    if (!srcUrl) {
+      resolve(false);
+      return;
+    }
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${srcUrl}"]`);
+    if (existing && (window.Razorpay || existing.dataset.loaded === 'true')) {
       resolve(true);
       return;
     }
     const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.src = srcUrl;
     script.async = true;
-    script.onload = () => resolve(true);
+    script.onload = () => {
+      script.dataset.loaded = 'true';
+      resolve(true);
+    };
     script.onerror = () => resolve(false);
     document.body.appendChild(script);
   });
@@ -87,14 +95,13 @@ export function CheckoutPage() {
 
     setSubmitting(true);
     try {
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded || !window.Razorpay) {
-        throw new Error('Could not load Razorpay Checkout. Please check your internet connection.');
-      }
-
       const orderRes = await apiRequest<{
         orderId: string;
         orderNumber: string;
+        provider: string;
+        providerOrderId: string;
+        checkoutScriptUrl: string;
+        publicKey: string;
         razorpayOrderId: string;
         amount: number;
         currency: string;
@@ -117,18 +124,31 @@ export function CheckoutPage() {
         }),
       });
 
-      const rzpKey = orderRes.keyId || settings.razorpay_key_id;
-      if (!rzpKey) {
-        throw new Error('Razorpay public key is not configured yet.');
+      const scriptUrl = orderRes.checkoutScriptUrl || settings.checkout_script_url || '';
+      const scriptLoaded = await loadCheckoutScript(scriptUrl);
+      if (!scriptLoaded) {
+        throw new Error('Could not load secure payment checkout. Please check your internet connection.');
       }
 
-      const razorpay = new window.Razorpay({
-        key: rzpKey,
+      const publicKey = orderRes.publicKey || orderRes.keyId || settings.razorpay_key_id;
+      if (!publicKey) {
+        throw new Error('Payment gateway key is not configured yet.');
+      }
+
+      const activeProvider = (orderRes.provider || settings.payment_provider || 'razorpay').toLowerCase();
+      if (activeProvider !== 'razorpay' || !window.Razorpay) {
+        throw new Error(`Unsupported or unavailable checkout provider: ${activeProvider}`);
+      }
+
+      const providerOrderId = orderRes.providerOrderId || orderRes.razorpayOrderId;
+
+      const checkoutClient = new window.Razorpay({
+        key: publicKey,
         amount: orderRes.amount,
         currency: orderRes.currency,
         name: orderRes.businessName || settings.business_name,
         description: `Digital Order ${orderRes.orderNumber}`,
-        order_id: orderRes.razorpayOrderId,
+        order_id: providerOrderId,
         prefill: orderRes.prefill,
         theme: {
           color: settings.secondary_color || '#4F46E5',
@@ -140,7 +160,7 @@ export function CheckoutPage() {
                 method: 'POST',
                 body: JSON.stringify({
                   orderId: orderRes.orderId,
-                  razorpay_order_id: orderRes.razorpayOrderId,
+                  provider_order_id: providerOrderId,
                   reason: 'Checkout modal closed before completing payment',
                 }),
               });
@@ -165,9 +185,10 @@ export function CheckoutPage() {
               method: 'POST',
               body: JSON.stringify({
                 orderId: orderRes.orderId,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
+                provider: activeProvider,
+                provider_order_id: response.razorpay_order_id,
+                provider_payment_id: response.razorpay_payment_id,
+                provider_signature: response.razorpay_signature,
               }),
             });
 
@@ -185,7 +206,7 @@ export function CheckoutPage() {
         },
       });
 
-      razorpay.on('payment.failed', async (failResp: Record<string, unknown>) => {
+      checkoutClient.on('payment.failed', async (failResp: Record<string, unknown>) => {
         const errObj = (failResp.error as Record<string, unknown> | undefined) || {};
         const reason = String(errObj.description || 'Payment failed');
         try {
@@ -193,7 +214,7 @@ export function CheckoutPage() {
             method: 'POST',
             body: JSON.stringify({
               orderId: orderRes.orderId,
-              razorpay_order_id: orderRes.razorpayOrderId,
+              provider_order_id: providerOrderId,
               reason,
             }),
           });
@@ -203,7 +224,7 @@ export function CheckoutPage() {
         navigate(`/payment/failed?reason=${encodeURIComponent(reason)}`);
       });
 
-      razorpay.open();
+      checkoutClient.open();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Checkout failed. Please try again.');
       setSubmitting(false);
@@ -305,7 +326,7 @@ export function CheckoutPage() {
               <Button type="submit" size="lg" className="h-auto min-h-12 w-full whitespace-normal py-2.5 text-center" disabled={submitting}>
                 <Lock className="h-4 w-4 shrink-0" />
                 {submitting
-                  ? 'Opening Razorpay Checkout...'
+                  ? 'Opening Secure Checkout...'
                   : `Pay ${formatINR(totalPaise)} Securely`}
               </Button>
 
@@ -318,7 +339,7 @@ export function CheckoutPage() {
 
               <div className="flex items-center justify-center gap-2 pt-1 text-center text-xs text-slate-500">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                <span>Secured by Razorpay · UPI, Cards, Net Banking &amp; Wallets</span>
+                <span>Secure payment · Your card/UPI details are never stored by us</span>
               </div>
             </form>
           </Card>

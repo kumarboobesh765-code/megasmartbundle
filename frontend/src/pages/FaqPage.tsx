@@ -35,7 +35,7 @@ export function FaqPage() {
       title="Frequently Asked Questions"
       seoTitle="FAQ"
       badge="Help Centre"
-      subtitle="Clear answers on instant Google Drive delivery, Razorpay payments, product licences, and our 30-day refund policy."
+      subtitle="Clear answers on instant Google Drive delivery, secure online payments, product licences, and our 30-day refund policy."
       description={`Frequently asked questions for ${businessName} digital products, payments, instant delivery, licensing, and refunds.`}
       canonicalPath="/faq"
     >

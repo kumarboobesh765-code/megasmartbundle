@@ -33,7 +33,7 @@ const WHY_CHOOSE_ITEMS = [
   {
     icon: Zap,
     title: 'Instant Digital Delivery',
-    desc: 'Unlock download buttons immediately after Razorpay payment verification—no shipping delays.',
+    desc: 'Unlock download buttons immediately after payment verification—no shipping delays.',
   },
   {
     icon: Download,
@@ -42,8 +42,8 @@ const WHY_CHOOSE_ITEMS = [
   },
   {
     icon: ShieldCheck,
-    title: 'Verified Razorpay Payments',
-    desc: 'Pay confidently via UPI, Credit/Debit Cards, Net Banking, and supported wallets.',
+    title: 'Verified Secure Payments',
+    desc: 'Pay via UPI, Credit/Debit Cards, Net Banking and supported wallets through our secure, RBI-authorised payment partner.',
   },
   {
     icon: BookOpen,
@@ -65,7 +65,7 @@ const WHY_CHOOSE_ITEMS = [
 const HOW_IT_WORKS = [
   { step: '01', title: 'Choose Your Bundle', desc: 'Explore our Kids Educational or YouTube Thumbnail bundles.' },
   { step: '02', title: 'Review What’s Included', desc: 'Inspect contents, benefits, and transparent INR pricing.' },
-  { step: '03', title: 'Pay Securely via Razorpay', desc: 'Complete checkout using UPI, Cards, or Net Banking.' },
+  { step: '03', title: 'Pay Securely Online', desc: 'Complete checkout using UPI, Cards, or Net Banking.' },
   { step: '04', title: 'Download Immediately', desc: 'Access your files on-screen and via your inbox link.' },
 ];
 
@@ -154,7 +154,7 @@ export function HomePage() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                Razorpay Verified Checkout
+                Verified Secure Checkout
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -326,7 +326,7 @@ export function HomePage() {
               Built for Fast, Reliable Digital Access
             </h2>
             <p className="mt-3 text-base text-slate-300">
-              Every bundle is delivered cleanly with verified Razorpay payments and repeatable download access.
+              Every bundle is delivered cleanly with verified secure payments and repeatable download access.
             </p>
           </RevealSection>
 

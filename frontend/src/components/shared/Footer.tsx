@@ -177,16 +177,16 @@ export function Footer() {
             <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3 text-xs text-slate-300">
               <div className="flex items-center gap-2 font-semibold text-emerald-400">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span>Payments secured by Razorpay</span>
+                <span>100% Secure Payments</span>
               </div>
-              <div className="flex flex-wrap gap-2 text-[11px] text-slate-300">
+              <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-300">
                 <span className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950 px-2 py-1">
                   <Smartphone className="h-3 w-3 text-amber-400" />
                   UPI
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950 px-2 py-1">
                   <CreditCard className="h-3 w-3 text-amber-400" />
-                  Cards
+                  Visa / Mastercard / RuPay
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950 px-2 py-1">
                   <Landmark className="h-3 w-3 text-amber-400" />

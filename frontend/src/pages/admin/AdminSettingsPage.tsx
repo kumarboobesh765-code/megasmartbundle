@@ -82,6 +82,7 @@ export function AdminSettingsPage() {
           show_categories: Boolean(form.show_categories),
           show_compare_price: form.show_compare_price !== false,
           policies_last_updated: form.policies_last_updated || null,
+          payment_partner_label: form.payment_partner_label || 'our secure payment partner',
           policy_statuses: form.policy_statuses || DEFAULT_SETTINGS.policy_statuses,
           social_links: form.social_links || {},
           razorpay_key_id: form.razorpay_key_id || null,
@@ -365,12 +366,22 @@ export function AdminSettingsPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Razorpay Public Key ID
+              Payment Gateway Public Key ID
             </label>
             <Input
-              placeholder="rzp_test_..."
+              placeholder="Public key / merchant key"
               value={form.razorpay_key_id || ''}
               onChange={(e) => setForm({ ...form, razorpay_key_id: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Payment Partner Display Label
+            </label>
+            <Input
+              placeholder="our secure payment partner"
+              value={form.payment_partner_label || ''}
+              onChange={(e) => setForm({ ...form, payment_partner_label: e.target.value })}
             />
           </div>
           <div>

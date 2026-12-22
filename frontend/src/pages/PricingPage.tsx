@@ -215,7 +215,7 @@ export function PricingPage() {
                         </Button>
                         <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11px] text-slate-500">
                           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                          <span>Secured by Razorpay · UPI, Cards, Net Banking</span>
+                          <span>Secure checkout · UPI, Cards, Net Banking &amp; Wallets</span>
                         </p>
                       </div>
                     </div>
