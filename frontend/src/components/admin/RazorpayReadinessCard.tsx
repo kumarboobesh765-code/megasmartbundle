@@ -97,9 +97,9 @@ export function RazorpayReadinessCard() {
           },
           {
             key: 'razorpay_key',
-            label: 'Razorpay Public Key ID configured',
+            label: 'Payment Gateway Public Key ID configured',
             passed: Boolean(settings.razorpay_key_id?.trim()),
-            hint: 'Add your Razorpay Key ID in Settings or environment variables.',
+            hint: 'Add your active payment gateway public key in Settings or backend environment variables.',
           },
         ],
       });
@@ -127,7 +127,7 @@ export function RazorpayReadinessCard() {
           </div>
           <div className="min-w-0">
             <h2 className="font-display text-lg font-bold text-slate-950">
-              Razorpay Website Verification Readiness
+              Website Verification &amp; Payment Readiness
             </h2>
             <p className="text-xs text-slate-500">
               Checks that all public compliance and legal pages are accessible and store details are complete.

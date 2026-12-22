@@ -18,10 +18,7 @@ async function findPaidOrderByRawToken(rawToken: string) {
 
   const { data: order, error } = await supabase
     .from('orders')
-    .select(
-      `id, order_number, customer_id, subtotal, discount, total_amount, currency,
-       order_status, payment_status, razorpay_order_id, access_token_expires_at, created_at`
-    )
+    .select('*')
     .or(`access_token_hash.eq.${tokenHash},checkout_token_hash.eq.${tokenHash}`)
     .maybeSingle();
 
@@ -60,7 +57,7 @@ async function buildOrderAccessPayload(order: Awaited<ReturnType<typeof findPaid
         .eq('order_id', order.id),
       supabase
         .from('payments')
-        .select('razorpay_payment_id, payment_method, verified_at')
+        .select('*')
         .eq('order_id', order.id)
         .eq('payment_status', 'paid')
         .order('verified_at', { ascending: false })
@@ -135,6 +132,9 @@ async function buildOrderAccessPayload(order: Awaited<ReturnType<typeof findPaid
     };
   });
 
+  const orderRecord = order as Record<string, unknown>;
+  const paymentRecord = payment as Record<string, unknown> | null;
+
   return {
     order: {
       id: order.id,
@@ -145,6 +145,13 @@ async function buildOrderAccessPayload(order: Awaited<ReturnType<typeof findPaid
       currency: order.currency,
       payment_status: order.payment_status,
       order_status: order.order_status,
+      payment_provider:
+        (paymentRecord?.payment_provider as string | undefined) ||
+        (orderRecord.payment_provider as string | undefined) ||
+        'razorpay',
+      provider_payment_id:
+        (paymentRecord?.provider_payment_id as string | undefined) ||
+        (payment?.razorpay_payment_id ?? null),
       created_at: order.created_at,
       razorpay_payment_id: payment?.razorpay_payment_id ?? null,
       payment_method: payment?.payment_method ?? null,

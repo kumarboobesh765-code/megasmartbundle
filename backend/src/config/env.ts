@@ -18,6 +18,7 @@ const envSchema = z.object({
   SUPABASE_ANON_KEY: z.string().default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().default(''),
 
+  PAYMENT_PROVIDER: z.string().trim().min(1).default('razorpay'),
   RAZORPAY_KEY_ID: z.string().default(''),
   RAZORPAY_KEY_SECRET: z.string().default(''),
   RAZORPAY_WEBHOOK_SECRET: z.string().default(''),

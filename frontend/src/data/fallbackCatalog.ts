@@ -57,7 +57,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
     ],
     how_it_works: [
       'Choose the Kids Educational Mega Bundle.',
-      'Complete secure payment via Razorpay (UPI, cards, net banking).',
+      'Complete secure online payment (UPI, cards, net banking).',
       'Receive your Google Drive access link immediately on screen and by email.',
       'Download and print the worksheets you need.',
     ],
@@ -124,7 +124,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
     ],
     how_it_works: [
       'Choose the 5,000+ YouTube Thumbnail Template Bundle.',
-      'Complete secure payment via Razorpay (UPI, cards, net banking).',
+      'Complete secure online payment (UPI, cards, net banking).',
       'Receive your Google Drive access link immediately on screen and by email.',
       'Open and customise templates in Photoshop or Canva.',
     ],
@@ -157,7 +157,7 @@ export const PREVIEW_GENERAL_FAQS: ProductFAQ[] = [
     faq_group: 'general',
     question: 'How is the product delivered?',
     answer:
-      'Delivery is 100% digital. Right after Razorpay confirms your payment, your download link appears on the Payment Successful page and is emailed to you (usually instantly, and within 1 hour at most).',
+      'Delivery is 100% digital. Right after payment verification, your download link appears on the Payment Successful page and is emailed to you (usually instantly, and within 1 hour at most).',
     display_order: 2,
   },
   {
@@ -175,7 +175,7 @@ export const PREVIEW_GENERAL_FAQS: ProductFAQ[] = [
     faq_group: 'general',
     question: 'Which payment methods are supported?',
     answer:
-      'Payments are processed securely via Razorpay using UPI, Credit Cards, Debit Cards, Net Banking, and supported wallets.',
+      'We accept UPI, Credit Cards, Debit Cards, Net Banking, and supported digital wallets.',
     display_order: 4,
   },
   {
@@ -184,7 +184,7 @@ export const PREVIEW_GENERAL_FAQS: ProductFAQ[] = [
     faq_group: 'general',
     question: 'Is my payment secure?',
     answer:
-      'Yes. All transactions are processed directly by Razorpay over encrypted connections. MegaSmartBundle never sees or stores your full card number, UPI PIN, or bank credentials.',
+      'Yes. All transactions are processed over encrypted connections by our RBI-authorised payment partner. MegaSmartBundle never sees or stores your full card number, UPI PIN, or bank credentials.',
     display_order: 5,
   },
   {

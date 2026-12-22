@@ -14,11 +14,18 @@ interface AdminOrderRow {
   order_number: string;
   total_amount: number;
   payment_status: string;
+  payment_provider?: string | null;
+  provider_order_id?: string | null;
   razorpay_order_id: string | null;
   created_at: string;
   customer: { full_name: string; email: string; mobile: string } | null;
   items: Array<{ id: string; product_name: string; quantity: number; line_total: number }>;
-  payments: Array<{ razorpay_payment_id: string | null; payment_method: string | null }>;
+  payments: Array<{
+    payment_provider?: string | null;
+    provider_payment_id?: string | null;
+    razorpay_payment_id: string | null;
+    payment_method: string | null;
+  }>;
 }
 
 interface OrderDetailResponse {
@@ -27,6 +34,8 @@ interface OrderDetailResponse {
     discount: number;
     payments: Array<{
       id: string;
+      payment_provider?: string | null;
+      provider_payment_id?: string | null;
       razorpay_payment_id: string | null;
       payment_status: string;
       payment_method: string | null;
@@ -94,7 +103,7 @@ export function AdminOrdersPage() {
     setFeedback(null);
     try {
       await apiRequest(`/admin/orders/${id}/reconcile`, { method: 'POST', token });
-      setFeedback('Order reconciled directly with Razorpay API and marked PAID.');
+      setFeedback('Order reconciled directly with payment provider API and marked PAID.');
       await loadOrders();
       await viewOrderDetail(id);
     } catch (err) {
@@ -148,7 +157,7 @@ export function AdminOrdersPage() {
       <div>
         <h1 className="font-display text-2xl font-extrabold text-slate-950">Orders</h1>
         <p className="text-sm text-slate-500">
-          Inspect verified purchases, Razorpay payment IDs, and download activity logs.
+          Inspect verified purchases, payment provider IDs, and download activity logs.
         </p>
       </div>
 
@@ -158,7 +167,7 @@ export function AdminOrdersPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order # or Razorpay order ID"
+            placeholder="Search order # or provider order ID"
             className="pl-9"
           />
         </div>
@@ -217,7 +226,7 @@ export function AdminOrdersPage() {
                   onClick={() => void handleReconcile(selectedOrder.order.id)}
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${reconciling ? 'animate-spin' : ''}`} />
-                  Reconcile via Razorpay
+                  Reconcile Payment
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={() => setSelectedOrder(null)}>
@@ -246,10 +255,25 @@ export function AdminOrdersPage() {
                 ))}
               </ul>
               <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
-                <p className="break-all">Razorpay Order: {selectedOrder.order.razorpay_order_id || '—'}</p>
                 <p className="break-all">
-                  Razorpay Payment:{' '}
-                  {selectedOrder.order.payments[0]?.razorpay_payment_id || '—'}
+                  Payment provider:{' '}
+                  <span className="font-semibold uppercase">
+                    {selectedOrder.order.payments[0]?.payment_provider ||
+                      selectedOrder.order.payment_provider ||
+                      'razorpay'}
+                  </span>
+                </p>
+                <p className="break-all">
+                  Provider Order ID:{' '}
+                  {selectedOrder.order.provider_order_id ||
+                    selectedOrder.order.razorpay_order_id ||
+                    '—'}
+                </p>
+                <p className="break-all">
+                  Provider Payment ID:{' '}
+                  {selectedOrder.order.payments[0]?.provider_payment_id ||
+                    selectedOrder.order.payments[0]?.razorpay_payment_id ||
+                    '—'}
                 </p>
               </div>
             </div>

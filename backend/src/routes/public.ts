@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { isRazorpayConfigured } from '../lib/razorpay.js';
 import { sendAdminSupportAlertEmail, sendSupportConfirmationEmail } from '../lib/resend.js';
 import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabase.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { otpLimiter } from '../middleware/rateLimit.js';
+import { getActiveProviderName, getPaymentProvider } from '../payments/index.js';
 
 export const publicRouter = Router();
 
@@ -15,21 +15,25 @@ const SLUG_ALIASES: Record<string, string> = {
 };
 
 publicRouter.get('/health', (_req, res) => {
+  const provider = getPaymentProvider();
   res.json({
     ok: true,
     timestamp: new Date().toISOString(),
     supabaseConfigured: isSupabaseConfigured(),
-    razorpayConfigured: isRazorpayConfigured(),
+    paymentProvider: getActiveProviderName(),
+    paymentConfigured: provider.isConfigured(),
+    razorpayConfigured: provider.isConfigured(),
   });
 });
 
 /**
- * Public store settings (branding, colors, policies, analytics IDs, public Razorpay key).
+ * Public store settings (branding, colors, policies, analytics IDs, active payment config).
  * Never exposes private credentials.
  */
 publicRouter.get('/settings', async (_req, res, next) => {
   try {
     const supabase = getSupabaseAdmin();
+    const provider = getPaymentProvider();
     const { data, error } = await supabase
       .from('store_settings')
       .select('*')
@@ -63,6 +67,11 @@ publicRouter.get('/settings', async (_req, res, next) => {
               (data as Record<string, unknown>).grievance_officer_email ?? data.contact_email,
             grievance_officer_phone:
               (data as Record<string, unknown>).grievance_officer_phone ?? data.support_phone,
+            payment_partner_label:
+              ((data as Record<string, unknown>).payment_partner_label as string | undefined) ||
+              'our secure payment partner',
+            payment_provider: provider.name,
+            checkout_script_url: provider.checkoutScriptUrl,
             show_categories: data.show_categories,
             show_compare_price:
               (data as Record<string, unknown>).show_compare_price ?? true,
@@ -85,6 +94,9 @@ publicRouter.get('/settings', async (_req, res, next) => {
             meta_pixel_id: data.meta_pixel_id,
           }
         : {
+            payment_partner_label: 'our secure payment partner',
+            payment_provider: provider.name,
+            checkout_script_url: provider.checkoutScriptUrl,
             razorpay_key_id: env.RAZORPAY_KEY_ID || null,
           },
     });

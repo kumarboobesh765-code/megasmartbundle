@@ -117,6 +117,9 @@ export interface StoreSettings {
   grievance_officer_name?: string | null;
   grievance_officer_email?: string | null;
   grievance_officer_phone?: string | null;
+  payment_partner_label?: string | null;
+  payment_provider?: string | null;
+  checkout_script_url?: string | null;
   show_categories?: boolean;
   show_compare_price?: boolean;
   policies_last_updated?: string | null;
@@ -166,6 +169,8 @@ export interface OrderAccessResponse {
     currency: string;
     payment_status: string;
     order_status: string;
+    payment_provider?: string | null;
+    provider_payment_id?: string | null;
     created_at: string;
     razorpay_payment_id: string | null;
     payment_method: string | null;

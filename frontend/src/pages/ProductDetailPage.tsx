@@ -466,7 +466,7 @@ export function ProductDetailPage() {
                 <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>Secured by Razorpay · UPI, Cards, Net Banking · 30-day refund</span>
+                    <span>Secure checkout · UPI, Cards, Net Banking &amp; Wallets · 30-day refund</span>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     Sold by {businessName} (operated by {ownerName})

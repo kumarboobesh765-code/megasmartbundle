@@ -5,7 +5,7 @@ import { allowedCorsOrigins } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { generalApiLimiter } from './middleware/rateLimit.js';
 import { adminRouter } from './routes/admin.js';
-import { checkoutRouter, razorpayWebhookHandler } from './routes/checkout.js';
+import { checkoutRouter, providerWebhookHandler } from './routes/checkout.js';
 import { ordersRouter } from './routes/orders.js';
 import { publicRouter } from './routes/public.js';
 
@@ -35,7 +35,7 @@ export function createApp() {
   );
 
   // IMPORTANT: Webhook route MUST be mounted before express.json() so it receives the raw Buffer
-  app.post('/api/webhooks/razorpay', ...razorpayWebhookHandler);
+  app.post('/api/webhooks/:provider', ...providerWebhookHandler);
 
   app.use(express.json({ limit: '1mb' }));
   app.use('/api', generalApiLimiter);

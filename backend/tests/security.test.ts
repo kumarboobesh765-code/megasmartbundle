@@ -6,6 +6,7 @@ import {
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
 } from '../src/lib/razorpay.js';
+import { getPaymentProvider } from '../src/payments/index.js';
 
 test('Razorpay payment signature verification succeeds for valid HMAC and rejects tampered inputs', () => {
   const secret = 'rzp_test_secret_12345';
@@ -86,4 +87,14 @@ test('Numeric OTP generator always returns a 6-digit string', () => {
     const otp = generateNumericOtp();
     assert.match(otp, /^\d{6}$/);
   }
+});
+
+test('Payment provider registry resolves default razorpay provider and rejects unknown providers', () => {
+  const provider = getPaymentProvider('razorpay');
+  assert.equal(provider.name, 'razorpay');
+  assert.match(provider.checkoutScriptUrl, /^https:\/\//);
+
+  assert.throws(() => getPaymentProvider('unknown-gateway'), {
+    message: 'Unsupported payment provider: unknown-gateway',
+  });
 });

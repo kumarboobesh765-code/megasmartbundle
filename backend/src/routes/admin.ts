@@ -4,7 +4,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { getRazorpayClient } from '../lib/razorpay.js';
+import { getPaymentProvider } from '../payments/index.js';
 import { sendOrderConfirmationEmail, sendRefundUpdateEmail } from '../lib/resend.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { requireAdmin } from '../middleware/auth.js';
@@ -757,7 +757,7 @@ adminRouter.get('/orders', async (req, res, next) => {
       .select(
         `*, customer:customers(id, full_name, email, mobile),
          items:order_items(id, product_id, product_name, quantity, line_total),
-         payments(id, razorpay_payment_id, payment_status, payment_method, verified_at)`
+         payments(*)`
       )
       .order('created_at', { ascending: false })
       .limit(100);
@@ -772,7 +772,18 @@ adminRouter.get('/orders', async (req, res, next) => {
 
     const { data, error } = await query;
     if (error) throw new HttpError(500, error.message);
-    res.json({ orders: data ?? [] });
+    const normalizedOrders = (data ?? []).map((o) => {
+      const ordRec = o as Record<string, unknown>;
+      return {
+        ...o,
+        payment_provider: (ordRec.payment_provider as string | undefined) || 'razorpay',
+        provider_order_id:
+          (ordRec.provider_order_id as string | null | undefined) ??
+          (ordRec.razorpay_order_id as string | null | undefined) ??
+          null,
+      };
+    });
+    res.json({ orders: normalizedOrders });
   } catch (err) {
     next(err);
   }
@@ -806,28 +817,34 @@ adminRouter.get('/orders/:id', async (req, res, next) => {
 });
 
 /**
- * Audited Razorpay Reconciliation:
+ * Audited Payment Reconciliation:
  * Never blindly marks an unpaid order as paid. Fetches real payment records
- * for the Razorpay order directly from Razorpay's API and reconciles only if captured.
+ * for the provider order directly from the payment gateway API and reconciles only if captured.
  */
 adminRouter.post('/orders/:id/reconcile', async (req, res, next) => {
   try {
     const supabase = getSupabaseAdmin();
     const { data: order } = await supabase
       .from('orders')
-      .select('id, razorpay_order_id, total_amount, payment_status')
+      .select('*')
       .eq('id', req.params.id)
       .single();
 
     if (!order) throw new HttpError(404, 'Order not found');
-    if (!order.razorpay_order_id) {
-      throw new HttpError(400, 'Order has no Razorpay Order ID to reconcile.');
+    const ordRec = order as Record<string, unknown>;
+    const providerOrderId =
+      (ordRec.provider_order_id as string | null | undefined) ||
+      (ordRec.razorpay_order_id as string | null | undefined);
+    const providerName = (ordRec.payment_provider as string | null | undefined) || 'razorpay';
+
+    if (!providerOrderId) {
+      throw new HttpError(400, 'Order has no payment provider Order ID to reconcile.');
     }
 
-    const razorpay = getRazorpayClient();
-    const paymentsResp = await razorpay.orders.fetchPayments(order.razorpay_order_id);
-    const captured = paymentsResp.items.find(
-      (p) => p.status === 'captured' && Number(p.amount) === order.total_amount
+    const provider = getPaymentProvider(providerName);
+    const paymentsList = await provider.fetchOrderPayments(providerOrderId);
+    const captured = paymentsList.find(
+      (p) => p.status === 'captured' && p.amountPaise === order.total_amount
     );
 
     if (!captured) {
@@ -836,19 +853,20 @@ adminRouter.post('/orders/:id/reconcile', async (req, res, next) => {
         action: 'order.reconcile_no_capture',
         entityType: 'order',
         entityId: order.id,
-        metadata: { razorpayOrderId: order.razorpay_order_id },
+        metadata: { provider: provider.name, providerOrderId },
         ip: req.ip,
       });
-      throw new HttpError(400, 'No captured payment of matching amount found in Razorpay.');
+      throw new HttpError(400, 'No captured payment of matching amount found with payment provider.');
     }
 
     const result = await markOrderPaidIdempotent({
       orderId: order.id,
-      razorpayOrderId: order.razorpay_order_id,
+      provider: provider.name,
+      razorpayOrderId: providerOrderId,
       razorpayPaymentId: captured.id,
-      paymentMethod: captured.method ?? null,
-      amountPaise: Number(captured.amount),
-      rawPayload: captured as unknown as Record<string, unknown>,
+      paymentMethod: captured.method,
+      amountPaise: captured.amountPaise,
+      rawPayload: captured.rawPayload,
     });
 
     await logAdminAudit({
@@ -856,7 +874,7 @@ adminRouter.post('/orders/:id/reconcile', async (req, res, next) => {
       action: 'order.reconciled_paid',
       entityType: 'order',
       entityId: order.id,
-      metadata: { razorpayPaymentId: captured.id },
+      metadata: { provider: provider.name, providerPaymentId: captured.id },
       ip: req.ip,
     });
 
@@ -1000,7 +1018,7 @@ adminRouter.post('/orders/:id/refund', async (req, res, next) => {
         customerName: customer.full_name,
         customerEmail: customer.email,
         amountPaise: order.total_amount,
-        statusMessage: `Your refund request has been processed and digital access has been deactivated. Refunds are initiated within 2 working days and typically reflect in your original payment method within 5–7 working days via Razorpay.`,
+        statusMessage: `Your refund request has been processed and digital access has been deactivated. Refunds are initiated within 2 working days and are credited via your original payment method through our payment gateway partner, usually within 5–7 working days.`,
       });
     }
 
@@ -1152,6 +1170,7 @@ adminRouter.put('/settings', async (req, res, next) => {
       grievance_officer_name: z.string().trim().max(160).nullable().optional(),
       grievance_officer_email: z.string().trim().email().nullable().optional().or(z.literal('')),
       grievance_officer_phone: z.string().trim().max(40).nullable().optional(),
+      payment_partner_label: z.string().trim().max(160).nullable().optional(),
       show_categories: z.boolean().optional(),
       show_compare_price: z.boolean().optional(),
       policies_last_updated: z.string().trim().max(80).nullable().optional(),
@@ -1452,7 +1471,7 @@ adminRouter.get('/razorpay-readiness', async (_req, res, next) => {
         key: 'support_phone',
         label: 'Contact Phone Number configured',
         passed: Boolean(settings?.support_phone?.trim()),
-        hint: 'Add a reachable support phone number for Razorpay KYC review.',
+        hint: 'Add a reachable support phone number for compliance verification.',
       },
       {
         key: 'business_address',
@@ -1474,9 +1493,9 @@ adminRouter.get('/razorpay-readiness', async (_req, res, next) => {
       },
       {
         key: 'razorpay_key',
-        label: 'Razorpay Public Key ID configured',
-        passed: Boolean(settings?.razorpay_key_id?.trim() || env.RAZORPAY_KEY_ID),
-        hint: 'Add your Razorpay Key ID in Settings or backend environment variables.',
+        label: 'Payment Gateway Public Key ID configured',
+        passed: Boolean(settings?.razorpay_key_id?.trim() || getPaymentProvider().isConfigured()),
+        hint: 'Add your active payment provider public key in Settings or backend environment variables.',
       },
     ];
 
