@@ -37,8 +37,8 @@ const WHY_CHOOSE_ITEMS = [
   },
   {
     icon: Download,
-    title: 'Secure Signed Links',
-    desc: 'Files are stored privately and served over encrypted, time-limited signed URLs.',
+    title: 'Instant Google Drive Delivery',
+    desc: 'Your Google Drive link appears on screen and in your email right after verified payment.',
   },
   {
     icon: ShieldCheck,

@@ -209,10 +209,19 @@ export const PREVIEW_GENERAL_FAQS: ProductFAQ[] = [
     id: 'faq-gen-8',
     product_id: null,
     faq_group: 'general',
+    question: 'What if I lose my download link?',
+    answer:
+      'Open My Orders, enter your email and Order ID, verify the one-time code and your Google Drive link will be shown again. You can also contact us on email or WhatsApp.',
+    display_order: 8,
+  },
+  {
+    id: 'faq-gen-9',
+    product_id: null,
+    faq_group: 'general',
     question: 'How do I contact support?',
     answer:
       'Email megasmartbundle@gmail.com or message +91 97313 59085 on WhatsApp during working hours (9:00 AM – 10:00 PM IST). We aim to respond within 24 hours.',
-    display_order: 8,
+    display_order: 9,
   },
 ];
 

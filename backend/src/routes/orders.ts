@@ -90,13 +90,16 @@ async function buildOrderAccessPayload(order: Awaited<ReturnType<typeof findPaid
             .order('display_order', { ascending: true }),
           supabase
             .from('products')
-            .select('id, delivery_url')
+            .select('*')
             .in('id', productIds),
         ])
       : [{ data: [] }, { data: [] }];
 
   const deliveryUrlByProduct = new Map<string, string | null>(
-    (productsMeta ?? []).map((p) => [p.id, p.delivery_url ?? null])
+    (productsMeta ?? []).map((p) => [
+      p.id as string,
+      ((p as Record<string, unknown>).delivery_url as string | null | undefined) ?? null,
+    ])
   );
 
   const usageByFile = new Map<string, number>();
@@ -478,7 +481,7 @@ ordersRouter.post('/by-token/:token/resend-email', otpLimiter, async (req, res, 
       supabase.from('customers').select('full_name, email').eq('id', order.customer_id).single(),
       supabase
         .from('order_items')
-        .select('product_id, product_name, quantity, line_total, product:products(delivery_url)')
+        .select('product_id, product_name, quantity, line_total, product:products(*)')
         .eq('order_id', order.id),
     ]);
 

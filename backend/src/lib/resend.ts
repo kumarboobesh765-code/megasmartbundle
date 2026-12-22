@@ -62,53 +62,52 @@ async function getStoreBranding(): Promise<StoreBranding> {
     const supabase = getSupabaseAdmin();
     const { data } = await supabase
       .from('store_settings')
-      .select(
-        'business_name, owner_name, tagline, logo_url, primary_color, business_email, contact_email, support_phone, business_address, support_hours, website_url, email_from_name, email_from_address'
-      )
+      .select('*')
       .limit(1)
       .maybeSingle();
 
-    const businessName = isValidStoreValue(data?.business_name)
-      ? data.business_name
+    const settingsRow = data as Record<string, string | null | undefined> | null;
+    const businessName = isValidStoreValue(settingsRow?.business_name)
+      ? settingsRow.business_name
       : 'MegaSmartBundle';
-    const ownerName = isValidStoreValue(data?.owner_name)
-      ? data.owner_name
+    const ownerName = isValidStoreValue(settingsRow?.owner_name)
+      ? settingsRow.owner_name
       : 'Guruprasad';
-    const tagline = isValidStoreValue(data?.tagline)
-      ? data.tagline
+    const tagline = isValidStoreValue(settingsRow?.tagline)
+      ? settingsRow.tagline
       : 'Smart Digital Resources for Learning & Creating';
-    const fromName = isValidStoreValue(data?.email_from_name)
-      ? data.email_from_name
+    const fromName = isValidStoreValue(settingsRow?.email_from_name)
+      ? settingsRow.email_from_name
       : businessName;
-    const fromAddr = data?.email_from_address;
+    const fromAddr = settingsRow?.email_from_address;
     const computedFrom = isValidStoreValue(fromAddr) ? `${fromName} <${fromAddr}>` : env.EMAIL_FROM;
 
-    const contactEmail = isValidStoreValue(data?.contact_email)
-      ? data.contact_email
-      : isValidStoreValue(data?.business_email)
-        ? data.business_email
+    const contactEmail = isValidStoreValue(settingsRow?.contact_email)
+      ? settingsRow.contact_email
+      : isValidStoreValue(settingsRow?.business_email)
+        ? settingsRow.business_email
         : 'megasmartbundle@gmail.com';
 
-    const rawAddress = isValidStoreValue(data?.business_address)
-      ? data.business_address
+    const rawAddress = isValidStoreValue(settingsRow?.business_address)
+      ? settingsRow.business_address
       : 'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka – 560047, India';
 
     return {
       businessName,
       ownerName,
       tagline,
-      logoUrl: data?.logo_url || defaultLogo,
-      primaryColor: data?.primary_color || '#0F172A',
+      logoUrl: settingsRow?.logo_url || defaultLogo,
+      primaryColor: settingsRow?.primary_color || '#0F172A',
       contactEmail,
-      supportPhone: isValidStoreValue(data?.support_phone)
-        ? data.support_phone
+      supportPhone: isValidStoreValue(settingsRow?.support_phone)
+        ? settingsRow.support_phone
         : '+91 97313 59085',
       businessAddress: rawAddress,
-      supportHours: isValidStoreValue(data?.support_hours)
-        ? data.support_hours
+      supportHours: isValidStoreValue(settingsRow?.support_hours)
+        ? settingsRow.support_hours
         : '9:00 AM – 10:00 PM IST',
-      websiteUrl: isValidStoreValue(data?.website_url)
-        ? data.website_url
+      websiteUrl: isValidStoreValue(settingsRow?.website_url)
+        ? settingsRow.website_url
         : 'https://megasmartbundle.com',
       emailFrom: computedFrom,
     };

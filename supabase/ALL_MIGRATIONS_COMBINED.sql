@@ -1,4 +1,4 @@
--- >>> 001_initial_schema.sql
+﻿-- >>> 001_initial_schema.sql
 -- ==============================================================================
 -- 001_initial_schema.sql
 -- Digital Products E-Commerce Platform â€” Core PostgreSQL Schema
@@ -1010,7 +1010,7 @@ VALUES
   (NULL, 'general', 'Which payment methods are supported?', 'Payments are processed via Razorpay Checkout, supporting UPI, Credit Cards, Debit Cards, Net Banking, and supported digital wallets.', 4, true),
   (NULL, 'general', 'How do I receive my purchase?', 'Immediately after Razorpay payment verification, your confirmation page displays download buttons for your files, and a secure access link is sent to your email address.', 5, true),
   (NULL, 'general', 'Can I download my products again?', 'Yes. You can use the Order Access link in your confirmation email or visit the Order Lookup page to verify your email with a one-time code and download again within your order''s download limit.', 6, true),
-  (NULL, 'general', 'What if my download link expires?', 'Temporary signed download links expire automatically for security. Revisit your order page and click Download again to generate a fresh link, or request a fresh link via Order Lookup.', 7, true),
+  (NULL, 'general', 'What if I lose my download link?', 'Open My Orders, enter your email and Order ID, verify the one-time code and your Google Drive link will be shown again. You can also contact us on email or WhatsApp.', 7, true),
   (NULL, 'general', 'What if payment succeeds but download access is missing?', 'Check your spam/promotions folder for the confirmation email, or try Order Lookup with the email used at checkout. If access is still missing, contact megasmartbundle@gmail.com or +91 9731359085 with your payment reference.', 8, true),
   (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com, call +91 9731359085 during working hours (9:00 AM â€“ 10:00 PM), or submit an enquiry on our Contact Us page.', 9, true);
 
@@ -1317,7 +1317,8 @@ VALUES
   (NULL, 'general', 'Is my payment secure?', 'Yes. All transactions are processed directly by Razorpay over encrypted connections. MegaSmartBundle never sees or stores your full card number, UPI PIN, or bank credentials.', 5, true),
   (NULL, 'general', 'What is your refund policy?', 'We offer a 30-day no-questions-asked refund policy. Email megasmartbundle@gmail.com or message +91 97313 59085 on WhatsApp with your Order ID within 30 days of purchase.', 6, true),
   (NULL, 'general', 'What are the licence and usage terms?', 'Purchases include a non-transferable usage licence for personal, family, classroom, or creator channel use as stated on our Licence & Usage page. Reselling or redistributing the original files or links is not permitted.', 7, true),
-  (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com or message +91 97313 59085 on WhatsApp between 9:00 AM and 10:00 PM IST. We aim to respond within 24 hours.', 8, true);
+  (NULL, 'general', 'What if I lose my download link?', 'Open My Orders, enter your email and Order ID, verify the one-time code and your Google Drive link will be shown again. You can also contact us on email or WhatsApp.', 8, true),
+  (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com or message +91 97313 59085 on WhatsApp between 9:00 AM and 10:00 PM IST. We aim to respond within 24 hours.', 9, true);
 
 -- Product 1 FAQs (Kids Educational Mega Bundle)
 INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
