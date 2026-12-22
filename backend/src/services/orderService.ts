@@ -199,7 +199,7 @@ export async function markOrderPaidIdempotent(params: {
         .single(),
       supabase
         .from('order_items')
-        .select('product_id, product_name, quantity, line_total, product:products(delivery_url)')
+        .select('product_id, product_name, quantity, line_total, product:products(*)')
         .eq('order_id', order.id),
     ]);
 

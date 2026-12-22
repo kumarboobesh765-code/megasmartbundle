@@ -32,19 +32,61 @@ publicRouter.get('/settings', async (_req, res, next) => {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from('store_settings')
-      .select(
-        'business_name, owner_name, tagline, logo_url, favicon_url, primary_color, secondary_color, accent_color, background_color, business_email, contact_email, support_phone, business_address, website_url, support_hours, support_response_time, grievance_officer_name, grievance_officer_email, grievance_officer_phone, show_categories, show_compare_price, policies_last_updated, policy_statuses, social_links, razorpay_key_id, download_expiry_minutes, default_download_limit, privacy_policy, terms_and_conditions, refund_policy, delivery_policy, about_content, seo_default_title, seo_default_description, ga4_measurement_id, gtm_container_id, meta_pixel_id'
-      )
+      .select('*')
       .limit(1)
       .maybeSingle();
 
     if (error) throw new HttpError(500, error.message);
 
     res.json({
-      settings: {
-        ...(data ?? {}),
-        razorpay_key_id: data?.razorpay_key_id || env.RAZORPAY_KEY_ID || null,
-      },
+      settings: data
+        ? {
+            business_name: data.business_name,
+            owner_name: (data as Record<string, unknown>).owner_name ?? 'Guruprasad',
+            tagline: data.tagline,
+            logo_url: data.logo_url,
+            favicon_url: data.favicon_url,
+            primary_color: data.primary_color,
+            secondary_color: data.secondary_color,
+            accent_color: data.accent_color,
+            background_color: data.background_color,
+            business_email: data.business_email,
+            contact_email: data.contact_email,
+            support_phone: data.support_phone,
+            business_address: data.business_address,
+            website_url: data.website_url,
+            support_hours: data.support_hours,
+            support_response_time: data.support_response_time,
+            grievance_officer_name:
+              (data as Record<string, unknown>).grievance_officer_name ?? 'Guruprasad',
+            grievance_officer_email:
+              (data as Record<string, unknown>).grievance_officer_email ?? data.contact_email,
+            grievance_officer_phone:
+              (data as Record<string, unknown>).grievance_officer_phone ?? data.support_phone,
+            show_categories: data.show_categories,
+            show_compare_price:
+              (data as Record<string, unknown>).show_compare_price ?? true,
+            policies_last_updated:
+              (data as Record<string, unknown>).policies_last_updated ?? '22 December 2026',
+            policy_statuses: data.policy_statuses,
+            social_links: data.social_links,
+            razorpay_key_id: data.razorpay_key_id || env.RAZORPAY_KEY_ID || null,
+            download_expiry_minutes: data.download_expiry_minutes,
+            default_download_limit: data.default_download_limit,
+            privacy_policy: data.privacy_policy,
+            terms_and_conditions: data.terms_and_conditions,
+            refund_policy: data.refund_policy,
+            delivery_policy: data.delivery_policy,
+            about_content: data.about_content,
+            seo_default_title: data.seo_default_title,
+            seo_default_description: data.seo_default_description,
+            ga4_measurement_id: data.ga4_measurement_id,
+            gtm_container_id: data.gtm_container_id,
+            meta_pixel_id: data.meta_pixel_id,
+          }
+        : {
+            razorpay_key_id: env.RAZORPAY_KEY_ID || null,
+          },
     });
   } catch (err) {
     next(err);
@@ -161,21 +203,16 @@ publicRouter.get('/products/:slug', async (req, res, next) => {
 
     const { data: product, error } = await supabase
       .from('products')
-      .select(
-        `id, name, slug, subtitle, headline, short_description, full_description,
-         price, sale_price, category_id, thumbnail, promotional_image, video_url, sample_file_url,
-         whats_included, benefits, features, specifications, how_it_works,
-         file_formats, file_size_label, file_count, download_limit,
-         allow_multiple_quantity, cta_label, is_featured, is_best_seller,
-         meta_title, meta_description, created_at, updated_at,
-         category:product_categories(id, name, slug)`
-      )
+      .select('*, category:product_categories(id, name, slug)')
       .eq('slug', resolvedSlug)
       .eq('status', 'published')
       .maybeSingle();
 
     if (error) throw new HttpError(500, error.message);
     if (!product) throw new HttpError(404, 'Product not found');
+
+    // Never return admin-only delivery_url in any public response
+    const { delivery_url: _omitDeliveryUrl, ...publicProduct } = product as Record<string, unknown>;
 
     const [
       { data: images },
@@ -218,7 +255,7 @@ publicRouter.get('/products/:slug', async (req, res, next) => {
     ]);
 
     res.json({
-      product,
+      product: publicProduct,
       canonicalSlug: resolvedSlug,
       images: images ?? [],
       faqs: faqs ?? [],

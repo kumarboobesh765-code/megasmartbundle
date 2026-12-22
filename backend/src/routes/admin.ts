@@ -898,7 +898,7 @@ adminRouter.post('/orders/:id/resend-email', async (req, res, next) => {
       supabase.from('customers').select('full_name, email').eq('id', order.customer_id).single(),
       supabase
         .from('order_items')
-        .select('product_id, product_name, quantity, line_total, product:products(delivery_url)')
+        .select('product_id, product_name, quantity, line_total, product:products(*)')
         .eq('order_id', order.id),
     ]);
 
