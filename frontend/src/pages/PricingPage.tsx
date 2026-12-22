@@ -7,7 +7,6 @@ import {
   Info,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
 } from 'lucide-react';
 import { CompliancePageShell } from '@/components/shared/CompliancePageShell';
 import { Badge } from '@/components/ui/Badge';
@@ -124,16 +123,10 @@ export function PricingPage() {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           {product.category && <Badge>{product.category.name}</Badge>}
-                          {product.is_best_seller && (
-                            <Badge variant="dark">
-                              <Sparkles className="h-3 w-3 text-amber-400" />
-                              Best Seller
-                            </Badge>
-                          )}
-                          {hasDiscount && <Badge variant="success">{discountPct}% OFF</Badge>}
+                          {hasDiscount && <Badge variant="success">{discountPct}% off</Badge>}
                         </div>
 
-                        <Link to={`/product/${product.slug}`}>
+                        <Link to={`/products/${product.slug}`}>
                           <h2 className="mt-2.5 break-words font-display text-2xl font-extrabold text-slate-950 hover:text-indigo-700">
                             {product.name}
                           </h2>
@@ -173,7 +166,7 @@ export function PricingPage() {
                         </p>
                         <dl className="mt-3 space-y-2 text-sm">
                           <div className="flex justify-between gap-2">
-                            <dt className="text-slate-600">Original Price</dt>
+                            <dt className="text-slate-600">{hasDiscount ? 'MRP' : 'Price'}</dt>
                             <dd
                               className={`shrink-0 ${
                                 hasDiscount
@@ -187,14 +180,14 @@ export function PricingPage() {
 
                           {hasDiscount && (
                             <div className="flex justify-between gap-2 text-emerald-700">
-                              <dt>Discounted Price</dt>
+                              <dt>Offer Price ({discountPct}% off)</dt>
                               <dd className="shrink-0 font-bold">{formatINR(product.sale_price)}</dd>
                             </div>
                           )}
 
                           <div className="flex justify-between gap-2">
                             <dt className="text-slate-600">Delivery</dt>
-                            <dd className="shrink-0 font-semibold text-emerald-700">Instant (Free)</dd>
+                            <dd className="shrink-0 font-semibold text-emerald-700">Instant Digital</dd>
                           </div>
 
                           <div className="flex justify-between gap-2 border-t border-slate-200 pt-2.5 text-base font-extrabold text-slate-950">
@@ -202,6 +195,7 @@ export function PricingPage() {
                             <dd className="shrink-0">{formatINR(payablePaise)}</dd>
                           </div>
                         </dl>
+                        <p className="mt-2 text-[11px] text-slate-500">Final price · No hidden charges</p>
                       </div>
 
                       <div className="mt-5 space-y-2.5">
@@ -214,14 +208,14 @@ export function PricingPage() {
                           {product.cta_label || 'Buy Now'}
                         </Button>
                         <Button variant="outline" size="sm" className="w-full" asChild>
-                          <Link to={`/product/${product.slug}`}>
+                          <Link to={`/products/${product.slug}`}>
                             View Full Details
                             <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                           </Link>
                         </Button>
                         <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-[11px] text-slate-500">
                           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                          <span>UPI, Cards, Net Banking via Razorpay</span>
+                          <span>Secured by Razorpay · UPI, Cards, Net Banking</span>
                         </p>
                       </div>
                     </div>
@@ -234,7 +228,7 @@ export function PricingPage() {
           <EmptyState
             icon={<BookOpen className="h-7 w-7" />}
             title="Product Pricing Pending Publication"
-            description="Published digital products—including the 5,00,000+ Kids Educational Mega Bundle—will appear here automatically with live INR pricing once published in the Admin Dashboard."
+            description="Published digital products — including the Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle — will appear here automatically with live INR pricing once published."
             action={
               <Button variant="outline" asChild>
                 <Link to="/shop">Visit Catalog</Link>

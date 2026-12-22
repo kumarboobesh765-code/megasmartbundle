@@ -25,6 +25,8 @@ interface EditableProductForm {
   thumbnail: string;
   promotional_image: string;
   video_url: string;
+  delivery_url: string;
+  sample_file_url: string;
   whats_included_text: string;
   benefits_text: string;
   features_text: string;
@@ -56,6 +58,8 @@ const EMPTY_FORM: EditableProductForm = {
   thumbnail: '',
   promotional_image: '',
   video_url: '',
+  delivery_url: '',
+  sample_file_url: '',
   whats_included_text: '',
   benefits_text: '',
   features_text: '',
@@ -146,6 +150,8 @@ export function AdminProductsPage() {
       thumbnail: p.thumbnail || '',
       promotional_image: p.promotional_image || '',
       video_url: p.video_url || '',
+      delivery_url: p.delivery_url || '',
+      sample_file_url: p.sample_file_url || '',
       whats_included_text: (p.whats_included || []).join('\n'),
       benefits_text: (p.benefits || []).join('\n'),
       features_text: (p.features || []).join('\n'),
@@ -198,6 +204,8 @@ export function AdminProductsPage() {
         thumbnail: form.thumbnail.trim() || null,
         promotional_image: form.promotional_image.trim() || null,
         video_url: form.video_url.trim() || null,
+        delivery_url: form.delivery_url.trim() || null,
+        sample_file_url: form.sample_file_url.trim() || null,
         whats_included: toLines(form.whats_included_text),
         benefits: toLines(form.benefits_text),
         features: toLines(form.features_text),
@@ -563,19 +571,37 @@ export function AdminProductsPage() {
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  checked={form.is_best_seller}
-                  onChange={(e) => setForm({ ...form, is_best_seller: e.target.checked })}
-                />
-                Best Seller
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
                   checked={form.allow_multiple_quantity}
                   onChange={(e) => setForm({ ...form, allow_multiple_quantity: e.target.checked })}
                 />
                 Allow Multiple Licenses
               </label>
+            </div>
+
+            {/* Admin-Only Delivery Link & Optional Free Sample */}
+            <div className="grid gap-4 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Private Google Drive Delivery URL (Admin-only, sent ONLY after payment)
+                </label>
+                <Input
+                  type="url"
+                  placeholder="https://drive.google.com/drive/folders/..."
+                  value={form.delivery_url}
+                  onChange={(e) => setForm({ ...form, delivery_url: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Public Free Sample URL (Optional preview file shown on product page)
+                </label>
+                <Input
+                  type="url"
+                  placeholder="https://..."
+                  value={form.sample_file_url}
+                  onChange={(e) => setForm({ ...form, sample_file_url: e.target.value })}
+                />
+              </div>
             </div>
 
             {/* Descriptions */}

@@ -20,7 +20,7 @@ export function CartPage() {
             <EmptyState
               icon={<ShoppingBag className="h-7 w-7" />}
               title="Your cart is empty"
-              description="Explore our educational bundles, printable worksheets, e-books, and digital planners to get started."
+              description="Explore our educational and creator digital bundles to get started."
               action={
                 <Button asChild>
                   <Link to="/shop">Explore Products</Link>
@@ -36,7 +36,7 @@ export function CartPage() {
                 return (
                   <Card key={product.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
                     <Link
-                      to={`/product/${product.slug}`}
+                      to={`/products/${product.slug}`}
                       className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-24 sm:w-32"
                     >
                       {product.thumbnail ? (

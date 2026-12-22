@@ -1,7 +1,7 @@
 -- ==============================================================================
 -- 004_seed_initial_data.sql
 -- Seeds default store settings, initial categories, global FAQs, and the
--- initial product ("5,00,000+ Kids Educational Mega Bundle") in DRAFT status
+-- Seed store defaults and initial Kids Educational Mega Bundle in DRAFT status
 -- without inventing any selling price, file size, file count, or fake reviews.
 -- ==============================================================================
 
@@ -28,25 +28,25 @@ INSERT INTO public.store_settings (
   seo_default_description
 )
 SELECT
-  '[Your Store Name]',
-  'Digital Learning Bundles, Printables & Creative Resources',
+  'MegaSmartBundle',
+  'Smart Digital Resources for Learning & Creating',
   '#1E293B',
   '#4F46E5',
   '#F59E0B',
   '#FAF9F6',
-  'support@example.com',
-  'Digital Store',
-  'orders@example.com',
+  'megasmartbundle@gmail.com',
+  'MegaSmartBundle',
+  'orders@megasmartbundle.com',
   15,
   5,
   2048,
-  'We curate and deliver high-value downloadable educational bundles, printable worksheets, digital planners, e-books, and learning templates designed for parents, educators, and lifelong learners.',
+  'We curate and deliver original downloadable educational bundles and creative template resources designed for parents, educators, and content creators.',
   'We collect only the customer name, email address, and mobile number necessary to process your digital order, verify payments via Razorpay, and deliver secure download links. We do not sell or share your personal data with third parties.',
-  'All products sold on this platform are digital downloads. Purchasing a product grants a personal or classroom non-transferable license as specified on the product page. Redistribution or commercial resale is prohibited.',
-  'Because digital products are delivered instantaneously upon verified payment, all sales are generally final. If you experience a corrupted file, duplicate charge, or technical delivery issue, contact our support team with your Order ID for prompt resolution.',
-  'Upon successful Razorpay payment verification, your digital files are immediately available on the Order Confirmation page and via a secure access link sent to your email address. No physical item will be shipped.',
-  'Digital Products & Educational Resources Marketplace',
-  'Explore curated educational bundles, printable worksheets, e-books, digital planners, and learning resources with instant digital delivery.'
+  'All products sold on this platform are digital downloads. Purchasing a product grants a personal or classroom non-transferable licence as specified on our Licence & Usage page. Redistribution or commercial resale is prohibited.',
+  'We offer a 30-day no-questions-asked refund policy on digital product purchases. Email megasmartbundle@gmail.com with your Order ID for refund assistance.',
+  'Upon successful Razorpay payment verification, your digital download link appears on the Order Confirmation page and is emailed to your checkout email address. No physical item will be shipped.',
+  'MegaSmartBundle — Smart Digital Resources for Learning & Creating',
+  'Explore original digital bundles including Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle with instant digital delivery.'
 WHERE NOT EXISTS (SELECT 1 FROM public.store_settings);
 
 -- 2. Initial Product Categories
@@ -54,13 +54,13 @@ INSERT INTO public.product_categories (name, slug, description, display_order, i
 VALUES
   ('Educational Bundles', 'educational-bundles', 'Comprehensive multi-topic learning packs for kids, parents, and teachers.', 1, true),
   ('Worksheets', 'worksheets', 'Printable practice sheets for preschool, maths, English, science, and creativity.', 2, true),
-  ('E-books', 'e-books', 'Downloadable digital books, activity guides, and structured reading materials.', 3, true),
+  ('Learning Books', 'learning-books', 'Downloadable activity guides and structured reading materials.', 3, true),
   ('Digital Planners', 'digital-planners', 'Study planners, reward charts, habit trackers, and daily organisers.', 4, true),
   ('Learning Resources', 'learning-resources', 'Flashcards, Montessori tools, STEM kits, and classroom aids.', 5, true),
   ('Other Digital Products', 'other-digital-products', 'Templates, creative packs, and additional downloadable resources.', 6, true)
 ON CONFLICT (slug) DO NOTHING;
 
--- 3. Initial Product: 5,00,000+ Kids Educational Mega Bundle
+-- 3. Initial Product: Kids Educational Mega Bundle
 -- Seeded as 'draft' with price/file specs NULL so the business owner sets real pricing and uploads real files in /admin/products.
 INSERT INTO public.products (
   name,
@@ -90,7 +90,7 @@ INSERT INTO public.products (
   meta_description
 )
 SELECT
-  '5,00,000+ Kids Educational Mega Bundle',
+  'Kids Educational Mega Bundle',
   'kids-educational-mega-bundle',
   'Printable Worksheets, Flashcards, Activities & Learning Resources',
   'Give Your Child a World of Learning!',
@@ -139,9 +139,9 @@ SELECT
   false,
   'Get Your Bundle Now',
   'draft',
-  true,
-  true,
-  '5,00,000+ Kids Educational Mega Bundle | Digital Download',
+  false,
+  false,
+  'Kids Educational Mega Bundle | MegaSmartBundle',
   'Make learning fun, creative and engaging with our collection of kids worksheets, flashcards, puzzles, STEM activities, and printable games.'
 WHERE NOT EXISTS (
   SELECT 1 FROM public.products WHERE slug = 'kids-educational-mega-bundle'

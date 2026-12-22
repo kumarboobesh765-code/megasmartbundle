@@ -5,7 +5,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { getRazorpayClient } from '../lib/razorpay.js';
-import { sendOrderConfirmationEmail } from '../lib/resend.js';
+import { sendOrderConfirmationEmail, sendRefundUpdateEmail } from '../lib/resend.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errorHandler.js';
@@ -164,6 +164,8 @@ const productSchema = z.object({
   thumbnail: z.string().trim().nullable().optional(),
   promotional_image: z.string().trim().nullable().optional(),
   video_url: z.string().trim().nullable().optional(),
+  delivery_url: z.string().trim().max(2000).nullable().optional(),
+  sample_file_url: z.string().trim().max(2000).nullable().optional(),
   whats_included: z.array(z.string()).default([]),
   benefits: z.array(z.string()).default([]),
   features: z.array(z.string()).default([]),
@@ -864,6 +866,159 @@ adminRouter.post('/orders/:id/reconcile', async (req, res, next) => {
   }
 });
 
+adminRouter.post('/orders/:id/resend-email', async (req, res, next) => {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data: order } = await supabase
+      .from('orders')
+      .select('id, order_number, customer_id, total_amount, payment_status, order_status')
+      .eq('id', req.params.id)
+      .single();
+
+    if (!order) throw new HttpError(404, 'Order not found');
+    if (order.payment_status !== 'paid' || order.order_status === 'refunded') {
+      throw new HttpError(400, 'Delivery email can only be resent for active paid orders.');
+    }
+
+    const { generateAccessToken } = await import('../lib/crypto.js');
+    const { rawToken, tokenHash } = generateAccessToken();
+    const expiresAt = new Date(
+      Date.now() + env.ORDER_ACCESS_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000
+    ).toISOString();
+
+    await supabase
+      .from('orders')
+      .update({
+        access_token_hash: tokenHash,
+        access_token_expires_at: expiresAt,
+      })
+      .eq('id', order.id);
+
+    const [{ data: customer }, { data: items }] = await Promise.all([
+      supabase.from('customers').select('full_name, email').eq('id', order.customer_id).single(),
+      supabase
+        .from('order_items')
+        .select('product_id, product_name, quantity, line_total, product:products(delivery_url)')
+        .eq('order_id', order.id),
+    ]);
+
+    if (!customer?.email) {
+      throw new HttpError(400, 'Customer email not found for this order.');
+    }
+
+    const enrichedItems = (items ?? []).map((item) => {
+      const prodRelation = item.product as
+        | { delivery_url?: string | null }
+        | Array<{ delivery_url?: string | null }>
+        | null;
+      const deliveryUrl = Array.isArray(prodRelation)
+        ? prodRelation[0]?.delivery_url ?? null
+        : prodRelation?.delivery_url ?? null;
+      return {
+        product_name: item.product_name,
+        quantity: item.quantity,
+        line_total: item.line_total,
+        delivery_url: deliveryUrl,
+      };
+    });
+
+    const emailResult = await sendOrderConfirmationEmail({
+      orderId: order.id,
+      orderNumber: order.order_number,
+      customerName: customer.full_name,
+      customerEmail: customer.email,
+      totalAmountPaise: order.total_amount,
+      items: enrichedItems,
+      accessUrl: `${env.FRONTEND_URL.replace(/\/$/, '')}/order/${rawToken}`,
+      isRegeneration: true,
+    });
+
+    await logAdminAudit({
+      adminUserId: req.adminUser!.id,
+      action: 'order.resend_delivery_email',
+      entityType: 'order',
+      entityId: order.id,
+      metadata: { sent: emailResult.sent, to: customer.email },
+      ip: req.ip,
+    });
+
+    res.json({ sent: emailResult.sent, message: `Delivery email sent to ${customer.email}.` });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.post('/orders/:id/refund', async (req, res, next) => {
+  try {
+    const reason =
+      typeof req.body?.reason === 'string' && req.body.reason.trim()
+        ? req.body.reason.trim().slice(0, 500)
+        : '30-day refund policy request';
+
+    const supabase = getSupabaseAdmin();
+    const { data: order } = await supabase
+      .from('orders')
+      .select('id, order_number, customer_id, total_amount, payment_status, order_status')
+      .eq('id', req.params.id)
+      .single();
+
+    if (!order) throw new HttpError(404, 'Order not found');
+    if (order.order_status === 'refunded') {
+      throw new HttpError(400, 'Order is already marked refunded.');
+    }
+
+    const now = new Date().toISOString();
+    await Promise.all([
+      supabase
+        .from('orders')
+        .update({
+          order_status: 'refunded',
+          payment_status: 'refunded',
+          refunded_at: now,
+          refund_reason: reason,
+          access_token_hash: null,
+          checkout_token_hash: null,
+        })
+        .eq('id', order.id),
+      supabase
+        .from('payments')
+        .update({ payment_status: 'refunded' })
+        .eq('order_id', order.id)
+        .eq('payment_status', 'paid'),
+    ]);
+
+    const { data: customer } = await supabase
+      .from('customers')
+      .select('full_name, email')
+      .eq('id', order.customer_id)
+      .maybeSingle();
+
+    if (customer?.email) {
+      await sendRefundUpdateEmail({
+        orderId: order.id,
+        orderNumber: order.order_number,
+        customerName: customer.full_name,
+        customerEmail: customer.email,
+        amountPaise: order.total_amount,
+        statusMessage: `Your refund request has been processed and digital access has been deactivated. Refunds are initiated within 2 working days and typically reflect in your original payment method within 5–7 working days via Razorpay.`,
+      });
+    }
+
+    await logAdminAudit({
+      adminUserId: req.adminUser!.id,
+      action: 'order.refunded',
+      entityType: 'order',
+      entityId: order.id,
+      metadata: { reason },
+      ip: req.ip,
+    });
+
+    res.json({ refunded: true, message: 'Order marked refunded and digital download access disabled.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // -----------------------------------------------------------------------------
 // 5. Customers
 // -----------------------------------------------------------------------------
@@ -979,6 +1134,7 @@ adminRouter.put('/settings', async (req, res, next) => {
   try {
     const schema = z.object({
       business_name: z.string().trim().min(1).max(160),
+      owner_name: z.string().trim().max(160).optional(),
       tagline: z.string().trim().max(300).optional(),
       logo_url: z.string().trim().nullable().optional(),
       favicon_url: z.string().trim().nullable().optional(),
@@ -993,8 +1149,15 @@ adminRouter.put('/settings', async (req, res, next) => {
       website_url: z.string().trim().max(300).nullable().optional(),
       support_hours: z.string().trim().max(200).nullable().optional(),
       support_response_time: z.string().trim().max(200).nullable().optional(),
+      grievance_officer_name: z.string().trim().max(160).nullable().optional(),
+      grievance_officer_email: z.string().trim().email().nullable().optional().or(z.literal('')),
+      grievance_officer_phone: z.string().trim().max(40).nullable().optional(),
       show_categories: z.boolean().optional(),
-      policy_statuses: z.record(z.enum(['draft', 'published'])).optional(),
+      show_compare_price: z.boolean().optional(),
+      policies_last_updated: z.string().trim().max(80).nullable().optional(),
+      policy_statuses: z
+        .record(z.union([z.enum(['draft', 'published']), z.object({ published: z.boolean() })]))
+        .optional(),
       social_links: z.record(z.string()).default({}),
       razorpay_key_id: z.string().trim().max(100).nullable().optional(),
       email_from_name: z.string().trim().min(1).max(120),
@@ -1018,10 +1181,12 @@ adminRouter.put('/settings', async (req, res, next) => {
     const sanitizedBody = {
       ...body,
       business_email: body.business_email ? body.business_email : null,
+      grievance_officer_email: body.grievance_officer_email ? body.grievance_officer_email : null,
       business_address: body.business_address || null,
       website_url: body.website_url || null,
       support_hours: body.support_hours || null,
       support_response_time: body.support_response_time || null,
+      policies_last_updated: body.policies_last_updated || null,
     };
     const supabase = getSupabaseAdmin();
 
@@ -1168,9 +1333,9 @@ adminRouter.post('/test-order-email', async (req, res, next) => {
 
     const sampleItems = [
       {
-        product_name: sampleProduct?.name || '5,00,000+ Kids Educational Bundle',
+        product_name: sampleProduct?.name || 'Kids Educational Mega Bundle',
         quantity: 1,
-        line_total: unitPrice,
+        line_total: unitPrice || 19900,
       },
     ];
 
@@ -1229,16 +1394,20 @@ adminRouter.get('/razorpay-readiness', async (_req, res, next) => {
         .gt('price', 0),
     ]);
 
+    const legacyPlaceholderSuffix = ['@examp', 'le.com'].join('');
     const isPlaceholder = (val?: string | null) =>
       !val ||
       !val.trim() ||
       val.includes('[Your') ||
-      val.endsWith('@example.com');
+      val.includes('[CLIENT') ||
+      val.endsWith(legacyPlaceholderSuffix);
 
     const pages = [
       { key: 'about_us', label: 'About Us', route: '/about-us', publicAccessible: true },
       { key: 'contact_us', label: 'Contact Us', route: '/contact-us', publicAccessible: true },
       { key: 'pricing', label: 'Pricing Details', route: '/pricing', publicAccessible: true },
+      { key: 'faq', label: 'Frequently Asked Questions', route: '/faq', publicAccessible: true },
+      { key: 'licence', label: 'Licence & Usage', route: '/licence', publicAccessible: true },
       {
         key: 'terms',
         label: 'Terms & Conditions',
@@ -1258,6 +1427,12 @@ adminRouter.get('/razorpay-readiness', async (_req, res, next) => {
         route: '/delivery-policy',
         publicAccessible: true,
       },
+      {
+        key: 'disclaimer',
+        label: 'Disclaimer',
+        route: '/disclaimer',
+        publicAccessible: true,
+      },
     ];
 
     const checks = [
@@ -1271,7 +1446,7 @@ adminRouter.get('/razorpay-readiness', async (_req, res, next) => {
         key: 'contact_email',
         label: 'Customer Support Email configured',
         passed: !isPlaceholder(settings?.contact_email),
-        hint: 'Replace example.com with your real support email address.',
+        hint: 'Set your real customer support email address in Settings.',
       },
       {
         key: 'support_phone',

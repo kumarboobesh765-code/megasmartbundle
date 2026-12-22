@@ -29,7 +29,7 @@ ALTER TABLE public.product_faqs
 UPDATE public.store_settings
 SET
   business_name = 'MegaSmartBundle',
-  tagline = 'Smart Choices • Bigger Savings',
+  tagline = 'Smart Digital Resources for Learning & Creating',
   logo_url = '/logo-megasmartbundle.jpg',
   favicon_url = '/logo-megasmartbundle.jpg',
   primary_color = '#0F172A',
@@ -38,32 +38,32 @@ SET
   background_color = '#FAF9F6',
   business_email = 'megasmartbundle@gmail.com',
   contact_email = 'megasmartbundle@gmail.com',
-  support_phone = '+91 9731359085',
-  business_address = 'H No. 9, Bangalore, Karnataka, India',
-  website_url = 'https://megasmartbundle.com/',
-  support_hours = '9:00 AM – 10:00 PM',
-  support_response_time = 'We aim to respond to your queries as quickly as possible during our working hours.',
+  support_phone = '+91 97313 59085',
+  business_address = 'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka – 560047, India',
+  website_url = 'https://megasmartbundle.com',
+  support_hours = '9:00 AM – 10:00 PM IST',
+  support_response_time = 'Within 24 hours',
   email_from_name = 'MegaSmartBundle',
   show_categories = false,
-  about_content = 'MegaSmartBundle offers curated downloadable digital bundles designed to make everyday learning and creative content production easier. Currently featuring our 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle, all products are delivered digitally after payment verification.',
-  seo_default_title = 'MegaSmartBundle — Smart Choices, Bigger Savings | Digital Bundles',
-  seo_default_description = 'Discover curated digital bundles at MegaSmartBundle, including the 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle with instant digital download.'
+  about_content = 'MegaSmartBundle is owned and operated by Guruprasad, an individual seller based in Bengaluru, India. All products sold on this website are original works created by MegaSmartBundle, currently featuring the Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle.',
+  seo_default_title = 'MegaSmartBundle — Smart Digital Resources for Learning & Creating',
+  seo_default_description = 'Discover original digital bundles created by MegaSmartBundle: Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle.'
 WHERE id IS NOT NULL;
 
--- 5. Update Product 1: 5,00,000+ Kids Educational Bundle (keep price NULL until admin sets real INR price)
+-- 5. Update Product 1: Kids Educational Mega Bundle
 UPDATE public.products
 SET
-  name = '5,00,000+ Kids Educational Bundle',
-  slug = 'kids-educational-bundle',
+  name = 'Kids Educational Mega Bundle',
+  slug = 'kids-educational-mega-bundle',
   subtitle = 'Printable Worksheets, Flashcards, Puzzles & Creative Learning Pack',
   headline = 'Give Your Child a World of Creative & Engaging Learning!',
-  short_description = 'A comprehensive digital collection of educational worksheets, maths activities, English learning resources, science activities, colouring pages, puzzles, flashcards and creative learning materials.',
-  full_description = 'Make learning fun, creative, and screen-balanced with the 5,00,000+ Kids Educational Bundle from MegaSmartBundle. Designed for home learning and classroom activities, this digital collection brings together printable worksheets, early learning packs, maths and English practice, science exploration, colouring pages, brain games, flashcards, and reward charts—delivered digitally after verified payment with no physical shipping.',
+  short_description = 'A huge collection of printable worksheets, activities, flashcards, puzzles and colouring pages across 10 learning categories — delivered instantly online.',
+  full_description = 'Make learning fun and engaging at home or in the classroom. The Kids Educational Mega Bundle is a large collection of printable learning resources created by MegaSmartBundle, organised into 10 easy-to-browse categories. Print what you need, when you need it — perfect for daily practice, holidays, homeschooling and classroom activities.',
   is_featured = true,
-  is_best_seller = true,
+  is_best_seller = false,
   cta_label = 'Buy Now',
-  meta_title = '5,00,000+ Kids Educational Bundle | MegaSmartBundle',
-  meta_description = 'Explore the 5,00,000+ Kids Educational Bundle with printable worksheets, maths & English activities, flashcards, puzzles, and colouring pages.'
+  meta_title = 'Kids Educational Mega Bundle | MegaSmartBundle',
+  meta_description = 'Explore the Kids Educational Mega Bundle with printable worksheets, maths & English activities, flashcards, puzzles, and colouring pages.'
 WHERE slug IN ('kids-educational-mega-bundle', 'kids-educational-bundle');
 
 -- 6. Seed Product 2: 5,000+ YouTube Thumbnail Bundle (draft with price NULL until admin sets real INR price)
@@ -142,7 +142,7 @@ DELETE FROM public.product_faqs WHERE product_id IS NULL;
 
 INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
 VALUES
-  (NULL, 'general', 'What products do you sell?', 'MegaSmartBundle currently offers two curated digital bundles: the 5,00,000+ Kids Educational Bundle and the 5,000+ YouTube Thumbnail Bundle, with additional digital resources planned for future release.', 1, true),
+  (NULL, 'general', 'What products do you sell?', 'MegaSmartBundle currently offers two original digital bundles: Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle.', 1, true),
   (NULL, 'general', 'Are your products digital?', 'Yes. All products sold on MegaSmartBundle are 100% downloadable digital files. No physical books, CDs, or printed parcels are shipped.', 2, true),
   (NULL, 'general', 'How do I purchase?', 'Choose a product, click Buy Now or Add to Cart, enter your name, email, and mobile number at checkout, accept the store terms, and complete payment securely via Razorpay.', 3, true),
   (NULL, 'general', 'Which payment methods are supported?', 'Payments are processed via Razorpay Checkout, supporting UPI, Credit Cards, Debit Cards, Net Banking, and supported digital wallets.', 4, true),

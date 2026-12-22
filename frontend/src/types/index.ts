@@ -73,6 +73,8 @@ export interface Product {
   thumbnail: string | null;
   promotional_image?: string | null;
   video_url?: string | null;
+  delivery_url?: string | null;
+  sample_file_url?: string | null;
   whats_included?: string[];
   benefits?: string[];
   features?: string[];
@@ -97,6 +99,7 @@ export interface Product {
 
 export interface StoreSettings {
   business_name: string;
+  owner_name?: string;
   tagline: string;
   logo_url: string | null;
   favicon_url: string | null;
@@ -111,8 +114,13 @@ export interface StoreSettings {
   website_url?: string | null;
   support_hours?: string | null;
   support_response_time?: string | null;
+  grievance_officer_name?: string | null;
+  grievance_officer_email?: string | null;
+  grievance_officer_phone?: string | null;
   show_categories?: boolean;
-  policy_statuses?: Record<string, 'draft' | 'published'>;
+  show_compare_price?: boolean;
+  policies_last_updated?: string | null;
+  policy_statuses?: Record<string, 'draft' | 'published' | { published: boolean }>;
   social_links: Record<string, string>;
   razorpay_key_id: string | null;
   email_from_name?: string;
@@ -176,6 +184,7 @@ export interface OrderAccessResponse {
     quantity: number;
     line_total: number;
     download_limit: number;
+    delivery_url?: string | null;
     files: OrderFileItem[];
   }>;
   signedUrlExpiryMinutes: number;

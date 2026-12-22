@@ -1,641 +1,616 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
+import { Printer } from 'lucide-react';
 import { CompliancePageShell } from '@/components/shared/CompliancePageShell';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useStore } from '@/context/StoreContext';
 import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 
 type PolicyType = 'privacy' | 'terms' | 'refund' | 'delivery';
 
-interface PolicySection {
-  title: string;
-  body: React.ReactNode;
-}
-
-function SectionList({ sections }: { sections: PolicySection[] }) {
-  return (
-    <div className="space-y-6">
-      {sections.map((section, idx) => (
-        <Card key={section.title} className="p-6 sm:p-7">
-          <h2 className="font-display text-lg font-bold text-slate-950 sm:text-xl">
-            {idx + 1}. {section.title}
-          </h2>
-          <div className="mt-3 space-y-3 break-words text-sm leading-relaxed text-slate-700">
-            {section.body}
-          </div>
-        </Card>
-      ))}
-    </div>
-  );
-}
+const POLICY_META: Record<
+  PolicyType,
+  { title: string; subtitle: string; badge: string; canonicalPath: string }
+> = {
+  terms: {
+    title: 'Terms & Conditions',
+    subtitle: 'Terms governing access to MegaSmartBundle.com and purchase of our original digital products.',
+    badge: 'Legal Terms',
+    canonicalPath: '/terms-and-conditions',
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    subtitle: 'How MegaSmartBundle collects, uses, stores, and protects your personal information.',
+    badge: 'Data & Privacy',
+    canonicalPath: '/privacy-policy',
+  },
+  refund: {
+    title: 'Refund and Cancellation Policy',
+    subtitle: 'Transparent 30-day no-questions-asked refund terms for digital product purchases.',
+    badge: '30-Day Refund',
+    canonicalPath: '/refund-policy',
+  },
+  delivery: {
+    title: 'Digital Product Delivery Policy',
+    subtitle: 'How instant digital downloads and Google Drive access links are delivered after payment verification.',
+    badge: 'Instant Digital Delivery',
+    canonicalPath: '/delivery-policy',
+  },
+};
 
 export function PolicyPage({ type }: { type: PolicyType }) {
   const { settings } = useStore();
   const businessName = getDisplayBusinessName(settings.business_name);
-  const supportEmail = getDisplaySupportEmail(settings.contact_email);
-  const expiryMinutes = settings.download_expiry_minutes || 15;
-  const defaultDownloadLimit = settings.default_download_limit || 5;
+  const ownerName = settings.owner_name?.trim() || 'Guruprasad';
+  const supportEmail = getDisplaySupportEmail(settings.contact_email) || 'megasmartbundle@gmail.com';
+  const supportPhone = settings.support_phone?.trim() || '+91 97313 59085';
+  const waNumber = supportPhone.replace(/[^0-9]/g, '');
+  const address =
+    settings.business_address?.trim() ||
+    'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka – 560047, India';
+  const workingHours = settings.support_hours?.trim() || '9:00 AM – 10:00 PM IST';
+  const grievanceName = settings.grievance_officer_name?.trim() || ownerName;
+  const grievanceEmail = settings.grievance_officer_email?.trim() || supportEmail;
+  const grievancePhone = settings.grievance_officer_phone?.trim() || supportPhone;
+  const lastUpdated = settings.policies_last_updated?.trim() || '22 December 2026';
 
-  const contactBlock = (
-    <div className="space-y-1.5">
-      <p>
-        For questions or requests regarding this policy, please contact{' '}
-        <strong>{businessName}</strong>:
-      </p>
-      {supportEmail && (
-        <p>
-          Support Email:{' '}
-          <a href={`mailto:${supportEmail}`} className="break-all font-semibold text-indigo-600 hover:underline">
-            {supportEmail}
-          </a>
-        </p>
-      )}
-      {settings.support_phone && <p>Phone: {settings.support_phone}</p>}
-      {settings.business_address && (
-        <p className="whitespace-pre-line break-words">Address: {settings.business_address}</p>
-      )}
-      <p>
-        Enquiry Page:{' '}
-        <Link to="/contact-us" className="font-semibold text-indigo-600 hover:underline">
-          Contact Us
-        </Link>
-      </p>
-    </div>
-  );
+  const meta = POLICY_META[type];
 
-  if (type === 'terms') {
-    const sections: PolicySection[] = [
-      {
-        title: 'Acceptance of Terms',
-        body: (
-          <p>
-            By accessing or purchasing digital products from <strong>{businessName}</strong>, you
-            agree to be bound by these Terms &amp; Conditions and all referenced policies, including
-            our Privacy Policy, Refund &amp; Cancellation Policy, and Digital Product Delivery Policy.
-            If you do not agree with any part of these terms, please discontinue use of the website.
-          </p>
-        ),
-      },
-      {
-        title: 'Website Usage',
-        body: (
-          <p>
-            You agree to use this website solely for lawful personal, family, or authorised
-            educational purposes. You must provide accurate contact information during checkout so
-            that order confirmations and secure download access links can be delivered properly.
-          </p>
-        ),
-      },
-      {
-        title: 'Product Descriptions',
-        body: (
-          <p>
-            We make every effort to describe our downloadable digital products—such as the{' '}
-            <em>5,00,000+ Kids Educational Mega Bundle</em>, printable worksheets, e-books, digital
-            planners, and templates—accurately, including supported file formats and included
-            topics. All items are digital files; no physical books, discs, or printed copies are
-            shipped unless explicitly stated.
-          </p>
-        ),
-      },
-      {
-        title: 'Pricing and Payments',
-        body: (
-          <p>
-            All product prices are listed in Indian Rupees (INR) and are validated server-side
-            against our product database prior to payment initiation. Payments are processed
-            securely via <strong>Razorpay</strong> (supporting UPI, Debit Cards, Credit Cards, Net
-            Banking, and eligible wallets). Prices and promotional discounts may be updated by the
-            store administrator at any time prior to order placement.
-          </p>
-        ),
-      },
-      {
-        title: 'Order Confirmation',
-        body: (
-          <p>
-            An order is confirmed and marked as paid only after server-side payment signature and
-            status verification through Razorpay. Upon verification, you will receive an Order ID on
-            the confirmation page and via your registered email address.
-          </p>
-        ),
-      },
-      {
-        title: 'Digital Product Delivery',
-        body: (
-          <p>
-            Download access is provided immediately after verified payment through our Order
-            Confirmation page and via a secure, single-purpose access link emailed to you. Detailed
-            delivery rules are outlined in our{' '}
-            <Link to="/delivery-policy" className="font-semibold text-indigo-600 hover:underline">
-              Digital Product Delivery Policy
-            </Link>
-            .
-          </p>
-        ),
-      },
-      {
-        title: 'Intellectual Property Rights',
-        body: (
-          <p>
-            All digital files, worksheets, illustrations, layouts, guides, and website content
-            remain the intellectual property of {businessName} or its respective content licensors.
-            Purchasing a digital product grants you a limited, non-exclusive, non-transferable
-            license to download and use the files—it does not transfer copyright or ownership.
-          </p>
-        ),
-      },
-      {
-        title: 'Personal Use and Restrictions on Redistribution',
-        body: (
-          <p>
-            Unless a product explicitly includes a multi-seat or classroom license, purchased
-            downloads are licensed for personal, household, or single-educator instructional use.
-            You may not resell, redistribute, upload to file-sharing websites, bundle for commercial
-            sale, or share private download links publicly.
-          </p>
-        ),
-      },
-      {
-        title: 'Prohibited Activities',
-        body: (
-          <ul className="list-disc pl-5 space-y-1.5">
-            <li>Attempting to bypass payment verification or manipulate checkout amounts.</li>
-            <li>Sharing, scraping, or automating bulk downloads beyond authorised limits.</li>
-            <li>Attempting unauthorised access to private storage buckets, order records, or admin endpoints.</li>
-            <li>Using our digital content for unlawful, deceptive, or infringing purposes.</li>
-          </ul>
-        ),
-      },
-      {
-        title: 'Limitation of Liability',
-        body: (
-          <p>
-            To the extent permitted by applicable law, {businessName} shall not be liable for any
-            indirect, incidental, or consequential damages arising from your use of, or inability to
-            download or open, digital files due to incompatible local software, device limitations,
-            or third-party network interruptions. Our maximum liability for any verified order claim
-            shall not exceed the amount paid for that specific order.
-          </p>
-        ),
-      },
-      {
-        title: 'Changes to Terms',
-        body: (
-          <p>
-            We may revise these Terms &amp; Conditions periodically to reflect operational,
-            product, or legal updates. Updated terms take effect once published on this page.
-          </p>
-        ),
-      },
-      {
-        title: 'Contact Information',
-        body: contactBlock,
-      },
-    ];
-
-    return (
-      <CompliancePageShell
-        title="Terms & Conditions"
-        seoTitle="Terms & Conditions"
-        badge="Legal Terms"
-        subtitle={`Please read these Terms & Conditions carefully before purchasing digital products from ${businessName}.`}
-        description={`Terms & Conditions governing website usage, INR pricing, Razorpay payments, digital licenses, and delivery on ${businessName}.`}
-        canonicalPath="/terms-and-conditions"
-      >
-        <div className="space-y-6">
-          {settings.terms_and_conditions && (
-            <Card className="border-indigo-200 bg-indigo-50/50 p-6">
-              <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-                Store-Specific Terms Addendum
-              </p>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-                {settings.terms_and_conditions}
-              </p>
-            </Card>
-          )}
-          <SectionList sections={sections} />
-        </div>
-      </CompliancePageShell>
-    );
-  }
-
-  if (type === 'privacy') {
-    const sections: PolicySection[] = [
-      {
-        title: 'Introduction',
-        body: (
-          <p>
-            This Privacy Policy explains how <strong>{businessName}</strong> collects, uses,
-            stores, and protects the information you share when browsing our store, submitting an
-            enquiry, or purchasing downloadable digital products.
-          </p>
-        ),
-      },
-      {
-        title: 'Information Collected',
-        body: (
-          <p>
-            Because we sell digital downloads only, we do not ask for physical shipping addresses.
-            We collect only the details needed to process orders, verify payments, deliver digital
-            files, and provide customer support.
-          </p>
-        ),
-      },
-      {
-        title: 'Personal Information',
-        body: (
-          <ul className="list-disc pl-5 space-y-1.5">
-            <li>
-              <strong>Checkout Details:</strong> Full name, email address, and mobile number.
-            </li>
-            <li>
-              <strong>Order &amp; Download Records:</strong> Order numbers, purchased product IDs,
-              payment status, and file download timestamps.
-            </li>
-            <li>
-              <strong>Support Enquiries:</strong> Name, email, optional order number, and message
-              content submitted on our Contact Us page.
-            </li>
-          </ul>
-        ),
-      },
-      {
-        title: 'Payment Information Handling',
-        body: (
-          <p>
-            All online payments are processed securely by <strong>Razorpay</strong>. This website
-            does <strong>not</strong> collect, process, or store your full debit/credit card
-            numbers, CVV, bank login credentials, or UPI PINs. We store only Razorpay order IDs,
-            payment reference IDs, payment status, and payment method category for order verification
-            and reconciliation.
-          </p>
-        ),
-      },
-      {
-        title: 'How Customer Information Is Used',
-        body: (
-          <ul className="list-disc pl-5 space-y-1.5">
-            <li>To verify payments and generate secure temporary download links.</li>
-            <li>To send transactional order confirmations and OTP recovery codes.</li>
-            <li>To respond to customer support requests and resolve billing/download issues.</li>
-            <li>To prevent fraudulent access, duplicate deliveries, or abusive requests.</li>
-          </ul>
-        ),
-      },
-      {
-        title: 'Data Storage and Security',
-        body: (
-          <p>
-            Order data and digital product files are stored in managed cloud infrastructure with
-            access controls, Row Level Security policies, encrypted transport (HTTPS), and hashed
-            access tokens. While we follow industry-standard safeguards, no internet transmission or
-            storage mechanism can be guaranteed 100% immune from risk.
-          </p>
-        ),
-      },
-      {
-        title: 'Third-Party Services',
-        body: (
-          <p>
-            We rely on trusted infrastructure providers strictly to operate the store: Razorpay
-            (payment gateway), Supabase (database and private file storage), and Resend
-            (transactional email delivery). We do not sell or rent customer personal data to third
-            parties.
-          </p>
-        ),
-      },
-      {
-        title: 'Cookies and Analytics',
-        body: (
-          <p>
-            We use essential browser storage (such as local cart state and session deduplication) to
-            keep your cart working properly. If enabled by the store administrator, analytics tools
-            (such as Google Analytics 4, Google Tag Manager, or Meta Pixel) may measure aggregate
-            traffic and conversion events without transmitting personal payment credentials.
-          </p>
-        ),
-      },
-      {
-        title: 'Customer Data Rights',
-        body: (
-          <p>
-            You may contact us to request access to, correction of, or deletion of your personal
-            contact information, subject to statutory financial and tax record-keeping obligations.
-          </p>
-        ),
-      },
-      {
-        title: 'Data Retention',
-        body: (
-          <p>
-            We retain order, payment reference, and download audit records for as long as required to
-            provide repeat download access, resolve support requests, and satisfy applicable
-            accounting or legal obligations.
-          </p>
-        ),
-      },
-      {
-        title: 'Policy Updates',
-        body: (
-          <p>
-            We may update this Privacy Policy periodically as our services or legal obligations
-            evolve. Any changes take effect immediately when posted on this page.
-          </p>
-        ),
-      },
-      {
-        title: 'Contact Details',
-        body: contactBlock,
-      },
-    ];
-
-    return (
-      <CompliancePageShell
-        title="Privacy Policy"
-        seoTitle="Privacy Policy"
-        badge="Data & Privacy"
-        subtitle={`How ${businessName} collects, uses, and protects your personal details during digital checkout and delivery.`}
-        description={`Privacy Policy for ${businessName} explaining customer data collection, Razorpay payment handling, storage, and customer rights.`}
-        canonicalPath="/privacy-policy"
-      >
-        <div className="space-y-6">
-          {settings.privacy_policy && (
-            <Card className="border-indigo-200 bg-indigo-50/50 p-6">
-              <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-                Store Privacy Statement
-              </p>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-                {settings.privacy_policy}
-              </p>
-            </Card>
-          )}
-          <SectionList sections={sections} />
-        </div>
-      </CompliancePageShell>
-    );
-  }
-
-  if (type === 'refund') {
-    const sections: PolicySection[] = [
-      {
-        title: 'No Refund Policy for Digital Products',
-        body: (
-          <p>
-            All products sold on <strong>{businessName}</strong> are 100% downloadable digital
-            products delivered electronically immediately after verified payment. Because digital
-            files cannot be returned once accessed,{' '}
-            <strong>
-              all sales are final and there is strictly no refund, return, or exchange for digital
-              products
-            </strong>{' '}
-            after payment verification.
-          </p>
-        ),
-      },
-      {
-        title: 'Cancellation Conditions',
-        body: (
-          <p>
-            You may cancel or abandon checkout at any time prior to completing payment in Razorpay
-            without any charge. Once a payment is verified and digital download access has been
-            generated, orders cannot be cancelled or refunded.
-          </p>
-        ),
-      },
-      {
-        title: 'Duplicate or Accidental Charges',
-        body: (
-          <p>
-            Please verify your cart carefully before paying, as digital product purchases are final.
-            If a technical gateway error results in a verified duplicate debit for the exact same
-            pending checkout session, contact our support team with both Razorpay payment IDs so we
-            can review the transaction logs with Razorpay.
-          </p>
-        ),
-      },
-      {
-        title: 'Failed Payment Handling',
-        body: (
-          <p>
-            If your payment fails or is interrupted before confirmation, no digital files are
-            unlocked. If funds were debited from your bank account, card, or UPI app during an
-            incomplete or failed transaction, Razorpay automatically reconciles and reverses the
-            debited amount back to your source account within standard banking timelines.
-          </p>
-        ),
-      },
-      {
-        title: 'Incorrect or Pending Transaction Handling',
-        body: (
-          <p>
-            If a transaction shows as debited on your bank statement while your order status remains
-            pending on our site, contact us with your Order ID and payment reference. Our team will
-            reconcile your transaction directly against Razorpay records and activate your digital
-            download access once verified.
-          </p>
-        ),
-      },
-      {
-        title: 'Technical Download Issues & File Access Support',
-        body: (
-          <p>
-            While digital purchases are non-refundable, we are committed to ensuring you receive the
-            files you paid for. If a temporary download link expires, a download is interrupted, or
-            you need help opening ZIP/PDF archives, contact us and we will promptly issue fresh
-            download access and technical assistance.
-          </p>
-        ),
-      },
-      {
-        title: 'Support Review & Settlement Timelines',
-        body: (
-          <p>
-            Support queries regarding failed transactions or download access are reviewed promptly
-            during working hours ({settings.support_hours || '9:00 AM – 10:00 PM'}). Any automatic
-            failed-payment reversal handled by Razorpay or your issuing bank typically settles
-            within <strong>5–7 business days</strong>, depending on your bank.
-          </p>
-        ),
-      },
-      {
-        title: 'Customer Support Details',
-        body: contactBlock,
-      },
-    ];
-
-    return (
-      <CompliancePageShell
-        title="Refund & Cancellation Policy"
-        seoTitle="Refund & Cancellation Policy"
-        badge="Digital Goods — Final Sale"
-        subtitle={`Please review our No Refund policy for downloadable digital products on ${businessName} before completing checkout.`}
-        description={`Refund & Cancellation Policy for ${businessName}: digital products are final sale and non-refundable after delivery, with support for failed payments and file access.`}
-        canonicalPath="/refund-policy"
-      >
-        <div className="space-y-6">
-          {settings.refund_policy && (
-            <Card className="border-amber-200 bg-amber-50/50 p-6">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
-                Store Refund Terms Summary
-              </p>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-                {settings.refund_policy}
-              </p>
-            </Card>
-          )}
-          <SectionList sections={sections} />
-        </div>
-      </CompliancePageShell>
-    );
-  }
-
-  // Delivery Policy
-  const deliverySections: PolicySection[] = [
-    {
-      title: 'All Products Are Digital',
-      body: (
-        <p>
-          Every product offered on <strong>{businessName}</strong>—including educational bundles,
-          printable worksheets, e-books, digital planners, and learning templates—is an electronic,
-          downloadable digital product.
-        </p>
-      ),
-    },
-    {
-      title: 'No Physical Shipping Is Involved',
-      body: (
-        <p>
-          No physical books, printed sheets, USB drives, CDs, or courier parcels are shipped. For
-          this reason, we do not collect a shipping address at checkout and zero shipping or
-          courier fees are charged.
-        </p>
-      ),
-    },
-    {
-      title: 'Delivery Starts After Successful Payment Verification',
-      body: (
-        <p>
-          Digital delivery is triggered automatically only after your payment is verified
-          server-side through Razorpay. Pending, cancelled, or failed transactions do not unlock
-          downloadable files.
-        </p>
-      ),
-    },
-    {
-      title: 'Access Through Website and Registered Email',
-      body: (
-        <p>
-          Immediately upon payment verification, you are redirected to our Order Confirmation page
-          with direct download buttons. Simultaneously, an order confirmation email containing your
-          Order ID and a private access link is sent to the email address you entered at checkout.
-        </p>
-      ),
-    },
-    {
-      title: 'Secure Download Links',
-      body: (
-        <p>
-          All downloadable files are stored in private storage and are never exposed via public
-          unauthenticated URLs. Each time you click <strong>Download</strong>, our server verifies
-          your order token and generates a dedicated temporary signed URL for safe transfer.
-        </p>
-      ),
-    },
-    {
-      title: 'Temporary Download Link Expiry',
-      body: (
-        <p>
-          For security, each generated file download link expires automatically after{' '}
-          <strong>{expiryMinutes} minutes</strong>. If a link expires before you finish downloading,
-          simply revisit your order access page and click <strong>Download</strong> again to
-          generate a fresh temporary link (subject to the configured download limit of{' '}
-          {defaultDownloadLimit} downloads per file unless specified otherwise on the product page).
-        </p>
-      ),
-    },
-    {
-      title: 'Multiple Downloadable Files',
-      body: (
-        <p>
-          Large educational collections—such as multi-topic bundles—may be organised into multiple
-          downloadable PDF or ZIP parts. Every file belonging to your purchased product is listed
-          individually on your download page, along with its format and file size, and you can
-          download files one by one or use <strong>Download All Files</strong> where available.
-        </p>
-      ),
-    },
-    {
-      title: 'Instructions for Downloading ZIP and PDF Files',
-      body: (
-        <ul className="list-disc pl-5 space-y-1.5">
-          <li>
-            <strong>PDF Files:</strong> Open directly in any modern browser, Adobe Acrobat Reader,
-            or mobile PDF viewer, and print at home or view on tablets.
-          </li>
-          <li>
-            <strong>ZIP Archives (Windows / macOS):</strong> Save the `.zip` file, then right-click
-            and choose <em>Extract All</em> (Windows) or double-click (macOS) to access the folders
-            inside.
-          </li>
-          <li>
-            <strong>ZIP Archives (Android / iOS):</strong> Open the downloaded `.zip` using the
-            built-in <em>Files</em> app to extract worksheets and resources.
-          </li>
-        </ul>
-      ),
-    },
-    {
-      title: 'What to Do If a Download Fails',
-      body: (
-        <p>
-          If a large download is interrupted due to weak connectivity or browser timeout, verify
-          your internet connection and free device storage, then click <strong>Download</strong>{' '}
-          again to obtain a fresh temporary signed URL. If a file still fails to complete, note your
-          Order ID and contact our support team.
-        </p>
-      ),
-    },
-    {
-      title: 'How to Request a Fresh Download Link',
-      body: (
-        <p>
-          Lost your confirmation tab or email? Visit our{' '}
-          <Link to="/order-lookup" className="font-semibold text-indigo-600 hover:underline">
-            Order Lookup / My Downloads
-          </Link>{' '}
-          page, enter the email address used at checkout, verify the 6-digit one-time code sent to
-          your inbox, and regain immediate access to your purchased orders and fresh download links.
-        </p>
-      ),
-    },
-    {
-      title: 'Customer Support Contact Details',
-      body: contactBlock,
-    },
-  ];
+  const tocByType: Record<PolicyType, Array<{ id: string; label: string }>> = {
+    terms: [
+      { id: 'terms-1', label: '1. About Us' },
+      { id: 'terms-2', label: '2. Digital Delivery' },
+      { id: 'terms-3', label: '3. Products Offered' },
+      { id: 'terms-4', label: '4. Pricing & Payments' },
+      { id: 'terms-5', label: '5. Order Confirmation' },
+      { id: 'terms-6', label: '6. Refund Policy' },
+      { id: 'terms-7', label: '7. Intellectual Property & Licence' },
+      { id: 'terms-8', label: '8. Restrictions' },
+      { id: 'terms-9', label: '9. Third-Party Software' },
+      { id: 'terms-10', label: '10. Prohibited Activities' },
+      { id: 'terms-11', label: '11. Access Security' },
+      { id: 'terms-12', label: '12. Product Availability' },
+      { id: 'terms-13', label: '13. Limitation of Liability' },
+      { id: 'terms-14', label: '14. Governing Law' },
+      { id: 'terms-15', label: '15. Grievance Officer' },
+      { id: 'terms-16', label: '16. Changes to Terms' },
+      { id: 'terms-17', label: '17. Contact Us' },
+    ],
+    privacy: [
+      { id: 'priv-1', label: '1. Information We Collect' },
+      { id: 'priv-2', label: '2. Payment Handling' },
+      { id: 'priv-3', label: '3. How Information Is Used' },
+      { id: 'priv-6', label: '4. Third-Party Providers' },
+      { id: 'priv-8', label: '5. Digital Delivery' },
+      { id: 'priv-10', label: '6. Security & Retention' },
+      { id: 'priv-12', label: '7. Your Rights' },
+      { id: 'priv-13', label: "8. Children's Privacy" },
+      { id: 'priv-14', label: '9. Grievance Officer' },
+      { id: 'priv-16', label: '10. Contact Us' },
+    ],
+    refund: [
+      { id: 'ref-1', label: '1. 30-Day Guarantee' },
+      { id: 'ref-2', label: '2. Cancellation Policy' },
+      { id: 'ref-3', label: '3. Duplicate / Failed Payments' },
+      { id: 'ref-4', label: '4. Processing Timeline' },
+      { id: 'ref-5', label: '5. After a Refund' },
+      { id: 'ref-6', label: '6. How to Request' },
+    ],
+    delivery: [
+      { id: 'del-1', label: '1. Digital-Only Delivery' },
+      { id: 'del-2', label: '2. Delivery Timeline' },
+      { id: 'del-3', label: '3. Retrieving Lost Links' },
+      { id: 'del-4', label: '4. Support Assistance' },
+      { id: 'del-5', label: '5. Link Sharing Rules' },
+    ],
+  };
 
   return (
     <CompliancePageShell
-      title="Digital Product Delivery Policy"
-      seoTitle="Digital Product Delivery Policy"
-      badge="Instant Digital Delivery"
-      subtitle={`Complete details on how ${businessName} delivers downloadable files instantly after Razorpay payment verification.`}
-      description={`Digital Product Delivery Policy for ${businessName}: instant downloads, no physical shipping, ZIP/PDF instructions, link expiry, and order recovery.`}
-      canonicalPath="/delivery-policy"
+      title={meta.title}
+      badge={meta.badge}
+      subtitle={meta.subtitle}
+      description={`${meta.title} for ${businessName} (owned and operated by ${ownerName}).`}
+      canonicalPath={meta.canonicalPath}
+      maxWidth="wide"
     >
-      <div className="space-y-6">
-        {settings.delivery_policy && (
-          <Card className="border-indigo-200 bg-indigo-50/50 p-6">
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-              Store Delivery Summary
+      <div className="grid gap-8 lg:grid-cols-12 items-start">
+        {/* Sticky Table of Contents */}
+        <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-24">
+          <Card className="p-5 print:hidden">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              On This Page
             </p>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-              {settings.delivery_policy}
-            </p>
+            <nav className="mt-3 flex flex-col space-y-1.5 text-xs">
+              {tocByType[type].map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className="rounded-lg px-2.5 py-1.5 font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-4 w-full"
+              onClick={() => window.print()}
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Print Page
+            </Button>
           </Card>
-        )}
-        <SectionList sections={deliverySections} />
+        </aside>
+
+        {/* Policy Body */}
+        <div className="min-w-0 lg:col-span-9">
+          <Card className="max-w-[760px] p-6 sm:p-10 space-y-6 text-sm leading-relaxed text-slate-700">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 text-xs text-slate-500">
+              <span>
+                Owned &amp; Operated by <strong className="text-slate-900">{ownerName}</strong> ({businessName})
+              </span>
+              <span>
+                Last Updated: <strong className="text-slate-900">{lastUpdated}</strong>
+              </span>
+            </div>
+
+            {type === 'terms' && (
+              <>
+                <p>
+                  These Terms and Conditions are an agreement between you and{' '}
+                  <strong>{ownerName}</strong>, operating as <strong>{businessName}</strong>{' '}
+                  (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;). By visiting
+                  MegaSmartBundle.com or purchasing any product, you agree to these Terms.
+                </p>
+
+                <section id="terms-1" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">1. About {businessName}</h2>
+                  <p>
+                    MegaSmartBundle.com is owned and operated by <strong>{ownerName}</strong>, an
+                    individual seller based in Bengaluru, Karnataka, India. Our operating address
+                    is {address}. All products offered on this website are original digital products
+                    created by {businessName}.
+                  </p>
+                </section>
+
+                <section id="terms-2" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">2. Digital Products &amp; Delivery</h2>
+                  <p>
+                    All products sold on this website are digital downloadable products. No physical
+                    item will be shipped. Delivery is provided via a Google Drive link shown on screen
+                    after successful payment and sent to your checkout email address.
+                  </p>
+                </section>
+
+                <section id="terms-3" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">3. Products Offered</h2>
+                  <p>Currently, {businessName} offers the following two digital product bundles:</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>
+                      <strong>Kids Educational Mega Bundle</strong> — printable worksheets, activities,
+                      flashcards, puzzles, and colouring pages across 10 learning categories.
+                    </li>
+                    <li>
+                      <strong>5,000+ YouTube Thumbnail Template Bundle</strong> — ready-made editable
+                      thumbnail templates across gaming, trading, vlogs, education, business, tech,
+                      and related niches.
+                    </li>
+                  </ul>
+                </section>
+
+                <section id="terms-4" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">4. Pricing &amp; Payments</h2>
+                  <p>
+                    All prices are listed in Indian Rupees (INR) and represent the final amount
+                    payable with no hidden charges. Payments are processed securely through Razorpay
+                    (supporting UPI, Debit Cards, Credit Cards, Net Banking, and supported wallets).
+                    Orders are confirmed only after server-side payment verification.
+                  </p>
+                </section>
+
+                <section id="terms-5" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">5. Order Confirmation &amp; Support</h2>
+                  <p>
+                    After verified payment, your order confirmation and Google Drive link are shown
+                    on screen and emailed to you. If you do not receive your link within 1 hour of a
+                    successful payment, contact{' '}
+                    <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">
+                      {supportEmail}
+                    </a>{' '}
+                    or WhatsApp {supportPhone}.
+                  </p>
+                </section>
+
+                <section id="terms-6" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">6. Refund Policy</h2>
+                  <p>
+                    We offer a 30-day no-questions-asked refund policy. To request a refund, email{' '}
+                    <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">
+                      {supportEmail}
+                    </a>{' '}
+                    with your Order ID. Full details are set out in our{' '}
+                    <Link to="/refund-policy" className="font-semibold text-indigo-600 hover:underline">
+                      Refund and Cancellation Policy
+                    </Link>
+                    .
+                  </p>
+                </section>
+
+                <section id="terms-7" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">7. Intellectual Property &amp; Licence</h2>
+                  <p>
+                    All digital files and website content are original works and the intellectual
+                    property of {businessName}. Purchasing a product grants you a personal,
+                    non-exclusive, non-transferable usage licence — it does not transfer copyright.
+                    See our{' '}
+                    <Link to="/licence" className="font-semibold text-indigo-600 hover:underline">
+                      Licence &amp; Usage
+                    </Link>{' '}
+                    page for exact permissions for each bundle.
+                  </p>
+                </section>
+
+                <section id="terms-8" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">8. Restrictions on Redistribution</h2>
+                  <p>
+                    You may not resell, share, redistribute, upload to public drives or marketplaces,
+                    or bundle our digital files as your own products. Any violation terminates your
+                    licence immediately without refund.
+                  </p>
+                </section>
+
+                <section id="terms-9" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">9. Third-Party Software &amp; Trademarks</h2>
+                  <p>
+                    Certain files require third-party applications such as PDF viewers, Photoshop, or
+                    Canva. Photoshop, Canva and YouTube are trademarks of their respective owners.{' '}
+                    {businessName} is not affiliated with or endorsed by them.
+                  </p>
+                </section>
+
+                <section id="terms-10" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">10. Prohibited Activities</h2>
+                  <p>
+                    You agree not to attempt unauthorised access to private storage, manipulate
+                    checkout amounts, automate scraping, or submit fraudulent chargebacks or fake
+                    verification details.
+                  </p>
+                </section>
+
+                <section id="terms-11" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">11. Order Lookup &amp; Access Security</h2>
+                  <p>
+                    Customers can recover past purchases via{' '}
+                    <Link to="/my-orders" className="font-semibold text-indigo-600 hover:underline">
+                      My Orders
+                    </Link>{' '}
+                    using email one-time code verification. Please keep your order access links and
+                    Google Drive link confidential.
+                  </p>
+                </section>
+
+                <section id="terms-12" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">12. Product Availability &amp; Updates</h2>
+                  <p>
+                    We reserve the right to update product files, pricing, or discontinue products
+                    from the store without prior notice; existing paid orders remain accessible
+                    subject to these Terms.
+                  </p>
+                </section>
+
+                <section id="terms-13" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">13. Limitation of Liability</h2>
+                  <p>
+                    To the maximum extent permitted by applicable law, {businessName}&apos;s total
+                    liability for any claim arising out of a purchase shall not exceed the amount
+                    actually paid by you for that digital product order.
+                  </p>
+                </section>
+
+                <section id="terms-14" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">14. Governing Law and Jurisdiction</h2>
+                  <p>
+                    These Terms are governed by the laws of India. Courts located in Bengaluru,
+                    Karnataka, India shall have jurisdiction over any disputes arising under these Terms.
+                  </p>
+                </section>
+
+                <section id="terms-15" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">15. Grievance Officer</h2>
+                  <p>
+                    In accordance with Indian e-commerce rules, you may contact our Grievance Officer:
+                    <br />
+                    <strong>Name:</strong> {grievanceName}
+                    <br />
+                    <strong>Email:</strong>{' '}
+                    <a href={`mailto:${grievanceEmail}`} className="font-semibold text-indigo-600 hover:underline">
+                      {grievanceEmail}
+                    </a>
+                    <br />
+                    <strong>Phone / WhatsApp:</strong> {grievancePhone}
+                    <br />
+                    Complaints are acknowledged within 48 hours and resolved within 30 days.
+                  </p>
+                </section>
+
+                <section id="terms-16" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">16. Changes to These Terms</h2>
+                  <p>
+                    We may revise these Terms periodically. Updated versions take effect when
+                    published on this page with an updated date.
+                  </p>
+                </section>
+
+                <section id="terms-17" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">17. Contact Us</h2>
+                  <p>
+                    Email: <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">{supportEmail}</a> ·
+                    WhatsApp/Phone: <a href={`https://wa.me/${waNumber}`} className="font-semibold text-indigo-600 hover:underline">{supportPhone}</a> ·
+                    Hours: {workingHours}
+                    <br />
+                    Address: {address}
+                  </p>
+                </section>
+              </>
+            )}
+
+            {type === 'privacy' && (
+              <>
+                <p>
+                  This Privacy Policy explains how <strong>{ownerName}</strong>, operating as{' '}
+                  <strong>{businessName}</strong> (MegaSmartBundle.com), collects, uses, and protects
+                  your personal information.
+                </p>
+
+                <section id="priv-1" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">1. Information We Collect</h2>
+                  <p>When you place an order or contact support, we collect only what is needed:</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>Full name</li>
+                    <li>Email address</li>
+                    <li>Mobile / WhatsApp number</li>
+                    <li>Order ID, purchased product details, and Razorpay transaction references</li>
+                    <li>Messages submitted through our support enquiry form</li>
+                    <li>Temporary one-time verification codes when you use My Orders lookup</li>
+                  </ul>
+                  <p>We do not collect shipping addresses because no physical products are shipped.</p>
+                </section>
+
+                <section id="priv-2" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">2. Payment Information Handling</h2>
+                  <p>
+                    All payments are processed securely by <strong>Razorpay</strong>. We never see,
+                    collect, or store your full debit/credit card numbers, CVV, UPI PIN, or net
+                    banking credentials.
+                  </p>
+                </section>
+
+                <section id="priv-3" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">3. How Customer Information Is Used</h2>
+                  <p>
+                    Your details are used strictly to process checkout, verify payments with Razorpay,
+                    deliver your Google Drive download links on screen and by email, provide Order
+                    Lookup verification, process refunds, and respond to support enquiries.
+                  </p>
+                </section>
+
+                <section id="priv-6" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">4. Third-Party Service Providers</h2>
+                  <p>We do not sell your personal information. We rely on trusted service providers:</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li><strong>Razorpay</strong> — online payment processing and verification</li>
+                    <li><strong>Supabase</strong> — database storage of order and support records</li>
+                    <li><strong>Vercel</strong> — web application and API hosting</li>
+                    <li><strong>Resend</strong> — transactional order and support email delivery</li>
+                    <li><strong>Google Drive</strong> — digital bundle delivery folders</li>
+                    <li>Analytics tools, only when configured and enabled in store settings</li>
+                  </ul>
+                </section>
+
+                <section id="priv-8" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">5. Digital Product Delivery</h2>
+                  <p>
+                    Your verified email address receives the order confirmation and Google Drive
+                    download link right after payment confirmation.
+                  </p>
+                </section>
+
+                <section id="priv-10" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">6. Data Security &amp; Retention</h2>
+                  <p>
+                    We protect data in transit over HTTPS and store order records with role-based
+                    access controls. Order records are retained for customer download recovery, refund
+                    support, and financial recordkeeping as required by law.
+                  </p>
+                </section>
+
+                <section id="priv-12" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">7. Your Privacy Rights</h2>
+                  <p>
+                    You may request access to, correction of, or deletion of your support enquiries
+                    and personal contact records (subject to statutory transaction retention rules)
+                    by emailing{' '}
+                    <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">
+                      {supportEmail}
+                    </a>
+                    .
+                  </p>
+                </section>
+
+                <section id="priv-13" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">8. Children&apos;s Privacy</h2>
+                  <p>
+                    Our products are intended to be purchased by adults (parents, guardians, teachers,
+                    and creators). We do not knowingly collect personal information from children
+                    under 18 years of age. If you believe a child has submitted personal data to us,
+                    please contact us and we will delete it promptly.
+                  </p>
+                </section>
+
+                <section id="priv-14" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">9. Grievance Officer</h2>
+                  <p>
+                    <strong>Name:</strong> {grievanceName} · <strong>Email:</strong> {grievanceEmail} ·{' '}
+                    <strong>Phone:</strong> {grievancePhone}
+                    <br />
+                    Complaints are acknowledged within 48 hours and resolved within 30 days.
+                  </p>
+                </section>
+
+                <section id="priv-16" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">10. Contact Us</h2>
+                  <p>
+                    Email <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">{supportEmail}</a> ·
+                    WhatsApp {supportPhone} · Address: {address}
+                  </p>
+                </section>
+              </>
+            )}
+
+            {type === 'refund' && (
+              <>
+                <section id="ref-1" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">1. 30-Day No-Questions-Asked Refund Policy</h2>
+                  <p>
+                    At {businessName}, customer satisfaction comes first. Every digital bundle
+                    purchase is covered by a <strong>30-day no-questions-asked refund policy</strong>{' '}
+                    from the date of purchase.
+                  </p>
+                </section>
+
+                <section id="ref-2" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">2. Order Cancellation Conditions</h2>
+                  <p>
+                    As our digital products are delivered instantly after payment verification, orders
+                    cannot be cancelled mid-delivery after payment is captured. However, you can
+                    easily request a full refund within <strong>30 days</strong> of purchase.
+                  </p>
+                </section>
+
+                <section id="ref-3" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">3. Failed, Cancelled &amp; Duplicate Payments</h2>
+                  <ul className="list-disc space-y-1.5 pl-5">
+                    <li>
+                      <strong>Failed or cancelled payments:</strong> If money is debited during an
+                      unconfirmed or interrupted transaction, Razorpay automatically reconciles or
+                      reverses it to your bank/UPI source account within standard banking timelines.
+                    </li>
+                    <li>
+                      <strong>Duplicate payments:</strong> If you are accidentally charged twice for
+                      the same order, contact us with both payment references and we will initiate
+                      a full refund of the duplicate charge promptly.
+                    </li>
+                  </ul>
+                </section>
+
+                <section id="ref-4" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">4. Refund Processing Timeline</h2>
+                  <p>
+                    Refunds are initiated within <strong>2 working days</strong> of receiving your
+                    request. Razorpay usually credits the money back to your original payment method
+                    within <strong>5–7 working days</strong>, depending on your bank.
+                  </p>
+                </section>
+
+                <section id="ref-5" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">5. After a Refund Is Processed</h2>
+                  <p>
+                    Once a refund is issued for an order, access to the Google Drive link and order
+                    download portal is removed, and your usage licence for that product ends.
+                  </p>
+                </section>
+
+                <section id="ref-6" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">6. How to Request a Refund</h2>
+                  <p>Share your Order ID and purchase email via either channel:</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    <li>
+                      Email:{' '}
+                      <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">
+                        {supportEmail}
+                      </a>
+                    </li>
+                    <li>
+                      WhatsApp:{' '}
+                      <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-600 hover:underline">
+                        {supportPhone}
+                      </a>{' '}
+                      ({workingHours})
+                    </li>
+                  </ul>
+                </section>
+              </>
+            )}
+
+            {type === 'delivery' && (
+              <>
+                <section id="del-1" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">1. 100% Digital Products — No Physical Shipping</h2>
+                  <p>
+                    All products sold on {businessName} are digital downloads (printable PDF bundles
+                    and editable creator templates). Nothing is shipped physically and there are zero
+                    shipping charges.
+                  </p>
+                </section>
+
+                <section id="del-2" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">2. Delivery Process &amp; Timeline</h2>
+                  <p>
+                    After your payment is confirmed via Razorpay, your <strong>Google Drive download link</strong>{' '}
+                    appears on screen immediately on the Payment Successful page and is emailed to the
+                    address you entered at checkout.
+                  </p>
+                  <p>
+                    Delivery is usually instant. In rare cases of bank or email server delays,
+                    delivery may take up to <strong>1 hour</strong>.
+                  </p>
+                </section>
+
+                <section id="del-3" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">3. Didn&apos;t Receive Your Link?</h2>
+                  <p>
+                    Please check your Spam or Promotions folder first. You can also visit{' '}
+                    <Link to="/my-orders" className="font-semibold text-indigo-600 hover:underline">
+                      My Orders
+                    </Link>{' '}
+                    and verify your checkout email (and optional Order ID) to view your orders and
+                    Google Drive links again anytime.
+                  </p>
+                </section>
+
+                <section id="del-4" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">4. Customer Support Assistance</h2>
+                  <p>
+                    Still need help? Email{' '}
+                    <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">
+                      {supportEmail}
+                    </a>{' '}
+                    or message{' '}
+                    <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-600 hover:underline">
+                      {supportPhone}
+                    </a>{' '}
+                    on WhatsApp with your Order ID during working hours ({workingHours}), and we will
+                    resend your access link promptly.
+                  </p>
+                </section>
+
+                <section id="del-5" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">5. Confidentiality of Download Links</h2>
+                  <p>
+                    Please do not share or publicly upload your Google Drive link. Sharing breaks our{' '}
+                    <Link to="/licence" className="font-semibold text-indigo-600 hover:underline">
+                      Licence &amp; Usage
+                    </Link>{' '}
+                    terms and may result in removal of access.
+                  </p>
+                </section>
+              </>
+            )}
+          </Card>
+        </div>
       </div>
     </CompliancePageShell>
   );

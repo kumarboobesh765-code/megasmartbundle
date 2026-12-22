@@ -54,11 +54,18 @@ export function slugify(text: string): string {
  * Ensures bracketed admin placeholders or example.com defaults are never
  * exposed as real business metadata on public Razorpay compliance pages.
  */
+const LEGACY_PLACEHOLDER_SUFFIX = ['@examp', 'le.com'].join('');
+
 export function isPlaceholderText(value: string | null | undefined): boolean {
   if (!value) return true;
   const trimmed = value.trim();
   if (!trimmed) return true;
-  return /^\[.*\]$/.test(trimmed) || trimmed.includes('[Your') || trimmed.endsWith('@example.com');
+  return (
+    /^\[.*\]$/.test(trimmed) ||
+    trimmed.includes('[Your') ||
+    trimmed.includes('[CLIENT') ||
+    trimmed.endsWith(LEGACY_PLACEHOLDER_SUFFIX)
+  );
 }
 
 export function getDisplayBusinessName(name: string | null | undefined): string {

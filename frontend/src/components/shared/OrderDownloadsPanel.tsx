@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { CheckCircle2, Download, FileArchive, FileText, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Download, ExternalLink, FileArchive, FileText, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { useStore } from '@/context/StoreContext';
 import { apiRequest } from '@/lib/api';
 import { formatBytes, formatINR } from '@/lib/utils';
 import type { OrderAccessResponse, OrderFileItem } from '@/types';
@@ -24,6 +26,9 @@ export function OrderDownloadsPanel({
   const [downloadingAll, setDownloadingAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
+  const { settings } = useStore();
+  const supportEmail = settings.contact_email || 'megasmartbundle@gmail.com';
+  const supportPhone = settings.support_phone || '+91 97313 59085';
 
   const { order, customer, items, signedUrlExpiryMinutes } = data;
   const allFiles = items.flatMap((item) => item.files);
@@ -167,6 +172,23 @@ export function OrderDownloadsPanel({
             </div>
 
             <div className="divide-y divide-slate-100">
+              {item.delivery_url && (
+                <div className="flex flex-col justify-between gap-4 bg-indigo-50/50 px-6 py-4 sm:flex-row sm:items-center">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-950">Google Drive Access Link</p>
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      Open the link and click Download or Add shortcut to Drive. We have also emailed this link to you.
+                    </p>
+                  </div>
+                  <Button asChild size="sm" className="shrink-0">
+                    <a href={item.delivery_url} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Open Google Drive
+                    </a>
+                  </Button>
+                </div>
+              )}
+
               {item.files.length > 0 ? (
                 item.files.map((file) => {
                   const exhausted = file.remaining_downloads <= 0;
@@ -212,24 +234,25 @@ export function OrderDownloadsPanel({
                     </div>
                   );
                 })
-              ) : (
+              ) : !item.delivery_url ? (
                 <div className="px-6 py-6 text-sm text-slate-500">
-                  No active files are currently attached to this product. Please contact support with your Order ID.
+                  No active files are currently attached to this product. Please contact support at {supportEmail} or {supportPhone} with your Order ID.
                 </div>
-              )}
+              ) : null}
             </div>
           </Card>
         ))}
       </div>
 
-      {/* Email Access Helper */}
+      {/* Email Access Helper & Support */}
       <Card className="flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
         <div className="flex min-w-0 items-start gap-3">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
           <div className="min-w-0 text-xs text-slate-600">
             <p className="font-semibold text-slate-900">Need this link in your inbox?</p>
             <p className="mt-0.5">
-              We emailed a copy to <strong className="break-all">{customer?.email}</strong>. You can request a fresh link anytime.
+              We&apos;ve also emailed this link to <strong className="break-all">{customer?.email}</strong>. Covered by our 30-day{' '}
+              <Link to="/refund-policy" className="font-semibold text-amber-700 hover:underline">Refund Policy</Link>. Need help? Email {supportEmail} or WhatsApp {supportPhone}.
             </p>
             {resendMsg && <p className="mt-1 font-semibold text-emerald-700">{resendMsg}</p>}
           </div>

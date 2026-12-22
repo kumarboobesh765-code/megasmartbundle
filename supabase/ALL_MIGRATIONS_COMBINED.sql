@@ -1,6 +1,7 @@
+-- >>> 001_initial_schema.sql
 -- ==============================================================================
 -- 001_initial_schema.sql
--- Digital Products E-Commerce Platform — Core PostgreSQL Schema
+-- Digital Products E-Commerce Platform â€” Core PostgreSQL Schema
 -- Currency: INR (integer paise for exact arithmetic with Razorpay)
 -- ==============================================================================
 
@@ -298,12 +299,12 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   secondary_color TEXT NOT NULL DEFAULT '#4F46E5',
   accent_color TEXT NOT NULL DEFAULT '#F59E0B',
   background_color TEXT NOT NULL DEFAULT '#FAF9F6',
-  contact_email TEXT NOT NULL DEFAULT 'support@example.com',
+  contact_email TEXT NOT NULL DEFAULT 'megasmartbundle@gmail.com',
   support_phone TEXT,
   social_links JSONB NOT NULL DEFAULT '{}'::jsonb,
   razorpay_key_id TEXT,
-  email_from_name TEXT NOT NULL DEFAULT 'Digital Store',
-  email_from_address TEXT NOT NULL DEFAULT 'orders@example.com',
+  email_from_name TEXT NOT NULL DEFAULT 'MegaSmartBundle',
+  email_from_address TEXT NOT NULL DEFAULT 'orders@megasmartbundle.com',
   download_expiry_minutes INTEGER NOT NULL DEFAULT 15 CHECK (download_expiry_minutes BETWEEN 1 AND 1440),
   default_download_limit INTEGER NOT NULL DEFAULT 5 CHECK (default_download_limit >= 1),
   max_upload_size_mb INTEGER NOT NULL DEFAULT 2048 CHECK (max_upload_size_mb >= 10),
@@ -399,6 +400,7 @@ CREATE TABLE IF NOT EXISTS public.support_messages (
 );
 
 
+-- >>> 002_rls_policies.sql
 -- ==============================================================================
 -- 002_rls_policies.sql
 -- Row Level Security Policies
@@ -596,6 +598,7 @@ CREATE POLICY "Admins update store settings"
   WITH CHECK (public.is_active_admin());
 
 
+-- >>> 003_storage_setup.sql
 -- ==============================================================================
 -- 003_storage_setup.sql
 -- Supabase Storage Buckets & Policies
@@ -677,10 +680,11 @@ CREATE POLICY "Admins manage product media"
   WITH CHECK (bucket_id = 'product-media' AND public.is_active_admin());
 
 
+-- >>> 004_seed_initial_data.sql
 -- ==============================================================================
 -- 004_seed_initial_data.sql
 -- Seeds default store settings, initial categories, global FAQs, and the
--- initial product ("5,00,000+ Kids Educational Mega Bundle") in DRAFT status
+-- Seed store defaults and initial Kids Educational Mega Bundle in DRAFT status
 -- without inventing any selling price, file size, file count, or fake reviews.
 -- ==============================================================================
 
@@ -707,25 +711,25 @@ INSERT INTO public.store_settings (
   seo_default_description
 )
 SELECT
-  '[Your Store Name]',
-  'Digital Learning Bundles, Printables & Creative Resources',
+  'MegaSmartBundle',
+  'Smart Digital Resources for Learning & Creating',
   '#1E293B',
   '#4F46E5',
   '#F59E0B',
   '#FAF9F6',
-  'support@example.com',
-  'Digital Store',
-  'orders@example.com',
+  'megasmartbundle@gmail.com',
+  'MegaSmartBundle',
+  'orders@megasmartbundle.com',
   15,
   5,
   2048,
-  'We curate and deliver high-value downloadable educational bundles, printable worksheets, digital planners, e-books, and learning templates designed for parents, educators, and lifelong learners.',
+  'We curate and deliver original downloadable educational bundles and creative template resources designed for parents, educators, and content creators.',
   'We collect only the customer name, email address, and mobile number necessary to process your digital order, verify payments via Razorpay, and deliver secure download links. We do not sell or share your personal data with third parties.',
-  'All products sold on this platform are digital downloads. Purchasing a product grants a personal or classroom non-transferable license as specified on the product page. Redistribution or commercial resale is prohibited.',
-  'Because digital products are delivered instantaneously upon verified payment, all sales are generally final. If you experience a corrupted file, duplicate charge, or technical delivery issue, contact our support team with your Order ID for prompt resolution.',
-  'Upon successful Razorpay payment verification, your digital files are immediately available on the Order Confirmation page and via a secure access link sent to your email address. No physical item will be shipped.',
-  'Digital Products & Educational Resources Marketplace',
-  'Explore curated educational bundles, printable worksheets, e-books, digital planners, and learning resources with instant digital delivery.'
+  'All products sold on this platform are digital downloads. Purchasing a product grants a personal or classroom non-transferable licence as specified on our Licence & Usage page. Redistribution or commercial resale is prohibited.',
+  'We offer a 30-day no-questions-asked refund policy on digital product purchases. Email megasmartbundle@gmail.com with your Order ID for refund assistance.',
+  'Upon successful Razorpay payment verification, your digital download link appears on the Order Confirmation page and is emailed to your checkout email address. No physical item will be shipped.',
+  'MegaSmartBundle â€” Smart Digital Resources for Learning & Creating',
+  'Explore original digital bundles including Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle with instant digital delivery.'
 WHERE NOT EXISTS (SELECT 1 FROM public.store_settings);
 
 -- 2. Initial Product Categories
@@ -733,13 +737,13 @@ INSERT INTO public.product_categories (name, slug, description, display_order, i
 VALUES
   ('Educational Bundles', 'educational-bundles', 'Comprehensive multi-topic learning packs for kids, parents, and teachers.', 1, true),
   ('Worksheets', 'worksheets', 'Printable practice sheets for preschool, maths, English, science, and creativity.', 2, true),
-  ('E-books', 'e-books', 'Downloadable digital books, activity guides, and structured reading materials.', 3, true),
+  ('Learning Books', 'learning-books', 'Downloadable activity guides and structured reading materials.', 3, true),
   ('Digital Planners', 'digital-planners', 'Study planners, reward charts, habit trackers, and daily organisers.', 4, true),
   ('Learning Resources', 'learning-resources', 'Flashcards, Montessori tools, STEM kits, and classroom aids.', 5, true),
   ('Other Digital Products', 'other-digital-products', 'Templates, creative packs, and additional downloadable resources.', 6, true)
 ON CONFLICT (slug) DO NOTHING;
 
--- 3. Initial Product: 5,00,000+ Kids Educational Mega Bundle
+-- 3. Initial Product: Kids Educational Mega Bundle
 -- Seeded as 'draft' with price/file specs NULL so the business owner sets real pricing and uploads real files in /admin/products.
 INSERT INTO public.products (
   name,
@@ -769,12 +773,12 @@ INSERT INTO public.products (
   meta_description
 )
 SELECT
-  '5,00,000+ Kids Educational Mega Bundle',
+  'Kids Educational Mega Bundle',
   'kids-educational-mega-bundle',
   'Printable Worksheets, Flashcards, Activities & Learning Resources',
   'Give Your Child a World of Learning!',
   'Make learning fun, creative and engaging with our massive collection of educational resources for kids.',
-  'Make learning fun, creative and engaging with our massive collection of educational resources for kids. Explore an extensive collection of worksheets, activities, puzzles, flashcards, colouring resources and learning materials designed to make everyday learning enjoyable. Notice: This is a 100% digital downloadable product — no physical item will be shipped.',
+  'Make learning fun, creative and engaging with our massive collection of educational resources for kids. Explore an extensive collection of worksheets, activities, puzzles, flashcards, colouring resources and learning materials designed to make everyday learning enjoyable. Notice: This is a 100% digital downloadable product â€” no physical item will be shipped.',
   NULL, -- Admin sets actual price before publishing
   NULL, -- Admin sets optional discounted price
   (SELECT id FROM public.product_categories WHERE slug = 'educational-bundles' LIMIT 1),
@@ -818,9 +822,9 @@ SELECT
   false,
   'Get Your Bundle Now',
   'draft',
-  true,
-  true,
-  '5,00,000+ Kids Educational Mega Bundle | Digital Download',
+  false,
+  false,
+  'Kids Educational Mega Bundle | MegaSmartBundle',
   'Make learning fun, creative and engaging with our collection of kids worksheets, flashcards, puzzles, STEM activities, and printable games.'
 WHERE NOT EXISTS (
   SELECT 1 FROM public.products WHERE slug = 'kids-educational-mega-bundle'
@@ -841,6 +845,7 @@ FROM (VALUES
 WHERE NOT EXISTS (SELECT 1 FROM public.product_faqs WHERE product_id IS NULL);
 
 
+-- >>> 005_compliance_fields.sql
 -- ==============================================================================
 -- 005_compliance_fields.sql
 -- Adds configurable business & Razorpay verification fields to store_settings
@@ -850,10 +855,11 @@ ALTER TABLE public.store_settings
   ADD COLUMN IF NOT EXISTS business_email TEXT,
   ADD COLUMN IF NOT EXISTS business_address TEXT,
   ADD COLUMN IF NOT EXISTS website_url TEXT,
-  ADD COLUMN IF NOT EXISTS support_hours TEXT DEFAULT 'Monday to Saturday, 10:00 AM – 6:00 PM IST',
+  ADD COLUMN IF NOT EXISTS support_hours TEXT DEFAULT 'Monday to Saturday, 10:00 AM â€“ 6:00 PM IST',
   ADD COLUMN IF NOT EXISTS support_response_time TEXT DEFAULT 'Within 24 business hours';
 
 
+-- >>> 006_megasmartbundle_upgrade.sql
 -- ==============================================================================
 -- 006_megasmartbundle_upgrade.sql
 -- MegaSmartBundle Brand Config, 2-Product Catalog, Category Visibility Toggle,
@@ -885,7 +891,7 @@ ALTER TABLE public.product_faqs
 UPDATE public.store_settings
 SET
   business_name = 'MegaSmartBundle',
-  tagline = 'Smart Choices • Bigger Savings',
+  tagline = 'Smart Digital Resources for Learning & Creating',
   logo_url = '/logo-megasmartbundle.jpg',
   favicon_url = '/logo-megasmartbundle.jpg',
   primary_color = '#0F172A',
@@ -894,32 +900,32 @@ SET
   background_color = '#FAF9F6',
   business_email = 'megasmartbundle@gmail.com',
   contact_email = 'megasmartbundle@gmail.com',
-  support_phone = '+91 9731359085',
-  business_address = 'H No. 9, Bangalore, Karnataka, India',
-  website_url = 'https://megasmartbundle.com/',
-  support_hours = '9:00 AM – 10:00 PM',
-  support_response_time = 'We aim to respond to your queries as quickly as possible during our working hours.',
+  support_phone = '+91 97313 59085',
+  business_address = 'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka â€“ 560047, India',
+  website_url = 'https://megasmartbundle.com',
+  support_hours = '9:00 AM â€“ 10:00 PM IST',
+  support_response_time = 'Within 24 hours',
   email_from_name = 'MegaSmartBundle',
   show_categories = false,
-  about_content = 'MegaSmartBundle offers curated downloadable digital bundles designed to make everyday learning and creative content production easier. Currently featuring our 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle, all products are delivered digitally after payment verification.',
-  seo_default_title = 'MegaSmartBundle — Smart Choices, Bigger Savings | Digital Bundles',
-  seo_default_description = 'Discover curated digital bundles at MegaSmartBundle, including the 5,00,000+ Kids Educational Bundle and 5,000+ YouTube Thumbnail Bundle with instant digital download.'
+  about_content = 'MegaSmartBundle is owned and operated by Guruprasad, an individual seller based in Bengaluru, India. All products sold on this website are original works created by MegaSmartBundle, currently featuring the Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle.',
+  seo_default_title = 'MegaSmartBundle â€” Smart Digital Resources for Learning & Creating',
+  seo_default_description = 'Discover original digital bundles created by MegaSmartBundle: Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle.'
 WHERE id IS NOT NULL;
 
--- 5. Update Product 1: 5,00,000+ Kids Educational Bundle (keep price NULL until admin sets real INR price)
+-- 5. Update Product 1: Kids Educational Mega Bundle
 UPDATE public.products
 SET
-  name = '5,00,000+ Kids Educational Bundle',
-  slug = 'kids-educational-bundle',
+  name = 'Kids Educational Mega Bundle',
+  slug = 'kids-educational-mega-bundle',
   subtitle = 'Printable Worksheets, Flashcards, Puzzles & Creative Learning Pack',
   headline = 'Give Your Child a World of Creative & Engaging Learning!',
-  short_description = 'A comprehensive digital collection of educational worksheets, maths activities, English learning resources, science activities, colouring pages, puzzles, flashcards and creative learning materials.',
-  full_description = 'Make learning fun, creative, and screen-balanced with the 5,00,000+ Kids Educational Bundle from MegaSmartBundle. Designed for home learning and classroom activities, this digital collection brings together printable worksheets, early learning packs, maths and English practice, science exploration, colouring pages, brain games, flashcards, and reward charts—delivered digitally after verified payment with no physical shipping.',
+  short_description = 'A huge collection of printable worksheets, activities, flashcards, puzzles and colouring pages across 10 learning categories â€” delivered instantly online.',
+  full_description = 'Make learning fun and engaging at home or in the classroom. The Kids Educational Mega Bundle is a large collection of printable learning resources created by MegaSmartBundle, organised into 10 easy-to-browse categories. Print what you need, when you need it â€” perfect for daily practice, holidays, homeschooling and classroom activities.',
   is_featured = true,
-  is_best_seller = true,
+  is_best_seller = false,
   cta_label = 'Buy Now',
-  meta_title = '5,00,000+ Kids Educational Bundle | MegaSmartBundle',
-  meta_description = 'Explore the 5,00,000+ Kids Educational Bundle with printable worksheets, maths & English activities, flashcards, puzzles, and colouring pages.'
+  meta_title = 'Kids Educational Mega Bundle | MegaSmartBundle',
+  meta_description = 'Explore the Kids Educational Mega Bundle with printable worksheets, maths & English activities, flashcards, puzzles, and colouring pages.'
 WHERE slug IN ('kids-educational-mega-bundle', 'kids-educational-bundle');
 
 -- 6. Seed Product 2: 5,000+ YouTube Thumbnail Bundle (draft with price NULL until admin sets real INR price)
@@ -953,7 +959,7 @@ SELECT
   'Editable Creator Thumbnail Templates Across Multiple Niches',
   'Design High-Impact YouTube Thumbnails in Minutes',
   'A curated digital collection of 5,000+ YouTube thumbnail templates spanning multiple content niches to help creators save design time and maintain a consistent channel look.',
-  'Speed up your YouTube publishing workflow with the 5,000+ YouTube Thumbnail Bundle from MegaSmartBundle. Built for video creators, educators, vloggers, gamers, tech reviewers, and marketers, this digital bundle provides ready-to-customise thumbnail layouts across popular niches—delivered digitally right after verified payment with zero physical shipping.',
+  'Speed up your YouTube publishing workflow with the 5,000+ YouTube Thumbnail Bundle from MegaSmartBundle. Built for video creators, educators, vloggers, gamers, tech reviewers, and marketers, this digital bundle provides ready-to-customise thumbnail layouts across popular nichesâ€”delivered digitally right after verified payment with zero physical shipping.',
   NULL,
   NULL,
   (SELECT id FROM public.product_categories WHERE slug = 'other-digital-products' LIMIT 1),
@@ -970,7 +976,7 @@ SELECT
     "Reusable across your upcoming YouTube video releases"
   ]'::jsonb,
   '[
-    "100% digital download — no physical shipping involved",
+    "100% digital download â€” no physical shipping involved",
     "Organised by creator niche for quick browsing",
     "Customisable text, colours, and visual elements (supported software configured by admin)"
   ]'::jsonb,
@@ -998,7 +1004,7 @@ DELETE FROM public.product_faqs WHERE product_id IS NULL;
 
 INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
 VALUES
-  (NULL, 'general', 'What products do you sell?', 'MegaSmartBundle currently offers two curated digital bundles: the 5,00,000+ Kids Educational Bundle and the 5,000+ YouTube Thumbnail Bundle, with additional digital resources planned for future release.', 1, true),
+  (NULL, 'general', 'What products do you sell?', 'MegaSmartBundle currently offers two original digital bundles: Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle.', 1, true),
   (NULL, 'general', 'Are your products digital?', 'Yes. All products sold on MegaSmartBundle are 100% downloadable digital files. No physical books, CDs, or printed parcels are shipped.', 2, true),
   (NULL, 'general', 'How do I purchase?', 'Choose a product, click Buy Now or Add to Cart, enter your name, email, and mobile number at checkout, accept the store terms, and complete payment securely via Razorpay.', 3, true),
   (NULL, 'general', 'Which payment methods are supported?', 'Payments are processed via Razorpay Checkout, supporting UPI, Credit Cards, Debit Cards, Net Banking, and supported digital wallets.', 4, true),
@@ -1006,7 +1012,7 @@ VALUES
   (NULL, 'general', 'Can I download my products again?', 'Yes. You can use the Order Access link in your confirmation email or visit the Order Lookup page to verify your email with a one-time code and download again within your order''s download limit.', 6, true),
   (NULL, 'general', 'What if my download link expires?', 'Temporary signed download links expire automatically for security. Revisit your order page and click Download again to generate a fresh link, or request a fresh link via Order Lookup.', 7, true),
   (NULL, 'general', 'What if payment succeeds but download access is missing?', 'Check your spam/promotions folder for the confirmation email, or try Order Lookup with the email used at checkout. If access is still missing, contact megasmartbundle@gmail.com or +91 9731359085 with your payment reference.', 8, true),
-  (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com, call +91 9731359085 during working hours (9:00 AM – 10:00 PM), or submit an enquiry on our Contact Us page.', 9, true);
+  (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com, call +91 9731359085 during working hours (9:00 AM â€“ 10:00 PM), or submit an enquiry on our Contact Us page.', 9, true);
 
 -- Kids Educational Bundle FAQs
 INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
@@ -1039,10 +1045,11 @@ WHERE slug = 'youtube-thumbnail-bundle'
 AND NOT EXISTS (SELECT 1 FROM public.product_faqs pf WHERE pf.product_id = public.products.id);
 
 
+-- >>> 007_thumbnails_reviews_refund.sql
 -- ==============================================================================
 -- 007_thumbnails_reviews_refund.sql
--- Sets product thumbnails, updates no-refund policy for digital products,
--- and seeds initial approved buyer feedback entries (editable in Admin).
+-- Sets default product thumbnails and updates policy baseline (superseded by 008).
+-- Fake/unverified reviews removed per Razorpay KYC compliance.
 -- ==============================================================================
 
 -- 1. Attach product thumbnails
@@ -1052,62 +1059,291 @@ WHERE slug IN ('kids-educational-bundle', 'kids-educational-mega-bundle');
 
 UPDATE public.products
 SET thumbnail = '/youtube-thumbnail-bundle.jpg'
-WHERE slug = 'youtube-thumbnail-bundle';
+WHERE slug IN ('youtube-thumbnail-bundle', 'youtube-thumbnail-template-bundle');
 
--- 2. Update store_settings refund_policy to strict no-refund policy for digital products
+
+
+-- >>> 008_razorpay_compliance_v2.sql
+-- ==============================================================================
+-- 008_razorpay_compliance_v2.sql
+-- Full Razorpay KYC re-review compliance migration:
+-- - Operator & Grievance Officer details (Guruprasad, Ejipura, Bengaluru)
+-- - 30-day refund policy & digital delivery policy updates
+-- - Product 1 renamed to "Kids Educational Mega Bundle" (/products/kids-educational-mega-bundle)
+-- - Product 2 updated to "5,000+ YouTube Thumbnail Template Bundle" (/products/youtube-thumbnail-template-bundle)
+-- - Private delivery_url (Google Drive) + optional public sample_file_url
+-- - Column-level security preventing direct anon/authenticated reads of delivery_url
+-- - Deletes unverified seeded testimonials so Reviews show only verified paid buyers
+-- - Clears promotional highlight flags & updates verified FAQs
+-- ==============================================================================
+
+-- 1. Extend store_settings for single-source-of-truth compliance metadata
+ALTER TABLE public.store_settings
+  ADD COLUMN IF NOT EXISTS owner_name TEXT NOT NULL DEFAULT 'Guruprasad',
+  ADD COLUMN IF NOT EXISTS grievance_officer_name TEXT NOT NULL DEFAULT 'Guruprasad',
+  ADD COLUMN IF NOT EXISTS grievance_officer_email TEXT NOT NULL DEFAULT 'megasmartbundle@gmail.com',
+  ADD COLUMN IF NOT EXISTS grievance_officer_phone TEXT NOT NULL DEFAULT '+91 97313 59085',
+  ADD COLUMN IF NOT EXISTS show_compare_price BOOLEAN NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS policies_last_updated TEXT DEFAULT '22 December 2026';
+
+-- 2. Extend products with admin-only delivery_url (Google Drive) and optional public sample_file_url
+ALTER TABLE public.products
+  ADD COLUMN IF NOT EXISTS delivery_url TEXT,
+  ADD COLUMN IF NOT EXISTS sample_file_url TEXT;
+
+-- 3. Extend orders for audited 30-day refund handling
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS refund_reason TEXT;
+
+-- 4. Never expose delivery_url directly to anon or authenticated browser clients
+REVOKE SELECT ON public.products FROM anon, authenticated;
+GRANT SELECT (
+  id,
+  name,
+  slug,
+  subtitle,
+  headline,
+  short_description,
+  full_description,
+  price,
+  sale_price,
+  category_id,
+  thumbnail,
+  promotional_image,
+  video_url,
+  sample_file_url,
+  whats_included,
+  benefits,
+  features,
+  specifications,
+  how_it_works,
+  file_formats,
+  file_size_label,
+  file_count,
+  download_limit,
+  allow_multiple_quantity,
+  cta_label,
+  status,
+  is_featured,
+  is_best_seller,
+  meta_title,
+  meta_description,
+  created_at,
+  updated_at
+) ON public.products TO anon, authenticated;
+
+-- 5. Remove all unverified / seeded placeholder testimonials
+DELETE FROM public.testimonials
+WHERE verified_order_id IS NULL;
+
+-- 6. Update store_settings with confirmed MegaSmartBundle compliance details
 UPDATE public.store_settings
-SET refund_policy = 'All digital products sold on MegaSmartBundle are final sale and strictly non-refundable once purchased, because downloadable resources are delivered electronically immediately after payment verification. If a payment fails or is debited without confirmation, Razorpay automatically reconciles/reverses the amount, and our support team is always available to help resolve any download access issue.'
+SET
+  business_name = 'MegaSmartBundle',
+  tagline = 'Smart Digital Resources for Learning & Creating',
+  owner_name = 'Guruprasad',
+  logo_url = '/logo-megasmartbundle.jpg',
+  favicon_url = '/logo-megasmartbundle.jpg',
+  primary_color = '#0F172A',
+  secondary_color = '#D97706',
+  accent_color = '#F59E0B',
+  background_color = '#FAF9F6',
+  business_email = 'megasmartbundle@gmail.com',
+  contact_email = 'megasmartbundle@gmail.com',
+  support_phone = '+91 97313 59085',
+  business_address = 'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka â€“ 560047, India',
+  website_url = 'https://megasmartbundle.com',
+  support_hours = '9:00 AM â€“ 10:00 PM IST',
+  support_response_time = 'Within 24 hours',
+  grievance_officer_name = 'Guruprasad',
+  grievance_officer_email = 'megasmartbundle@gmail.com',
+  grievance_officer_phone = '+91 97313 59085',
+  show_compare_price = true,
+  show_categories = false,
+  policies_last_updated = '22 December 2026',
+  email_from_name = 'MegaSmartBundle',
+  email_from_address = COALESCE(NULLIF(email_from_address, ''), 'orders@megasmartbundle.com'),
+  policy_statuses = '{
+    "about": {"published": true},
+    "contact": {"published": true},
+    "pricing": {"published": true},
+    "terms": {"published": true},
+    "privacy": {"published": true},
+    "refund": {"published": true},
+    "delivery": {"published": true},
+    "licence": {"published": true},
+    "disclaimer": {"published": true},
+    "faq": {"published": true}
+  }'::jsonb,
+  refund_policy = 'We offer a 30-day no-questions-asked refund policy on all digital product purchases. To request a refund within 30 days of purchase, email megasmartbundle@gmail.com or message +91 97313 59085 on WhatsApp with your Order ID. Refunds are initiated within 2 working days, and Razorpay typically credits the amount back to your original payment method within 5â€“7 working days depending on your bank. Upon refund, download access and licence rights terminate.',
+  delivery_policy = 'All products on MegaSmartBundle are digital downloads. Nothing is shipped and there are no shipping charges. After your payment is verified via Razorpay, your Google Drive download link (and/or secure order download portal) appears immediately on screen and is emailed to your checkout email address within 1 hour at most.',
+  about_content = 'MegaSmartBundle is owned and operated by Guruprasad, an individual seller based in Bengaluru, Karnataka, India. Every product sold on this website is an original digital work created by MegaSmartBundle, currently offering the Kids Educational Mega Bundle and the 5,000+ YouTube Thumbnail Template Bundle.',
+  seo_default_title = 'MegaSmartBundle â€” Smart Digital Resources for Learning & Creating',
+  seo_default_description = 'Original digital products created by MegaSmartBundle: Kids Educational Mega Bundle and 5,000+ YouTube Thumbnail Template Bundle with instant digital delivery.'
 WHERE id IS NOT NULL;
 
--- 3. Seed approved buyer feedback entries for both products (editable/deletable in /admin/reviews)
-INSERT INTO public.testimonials (
-  product_id,
-  customer_name,
-  customer_role,
-  title,
-  rating,
-  content,
-  status,
-  is_featured
-)
-SELECT
-  (SELECT id FROM public.products WHERE slug = 'kids-educational-bundle' LIMIT 1),
-  v.customer_name,
-  v.customer_role,
-  v.title,
-  v.rating,
-  v.content,
-  'approved',
-  true
-FROM (VALUES
-  ('Priya Nair', 'Parent • Bengaluru', 'Keeps my 5-year-old happily engaged', 5, 'The worksheets and colouring activities are super easy to print at home. My daughter loves the phonics and number matching sheets, and it has cut down our screen time.'),
-  ('Raghavendra Rao', 'Primary School Teacher', 'Huge time saver for classroom prep', 5, 'Having early maths, English grammar, and science activity sheets organised in one bundle saves me hours every week when preparing practice packs for my students.'),
-  ('Sneha Kulkarni', 'Homeschooling Parent', 'Clean instant download and great variety', 5, 'Payment via UPI was smooth and the download link arrived immediately in my email. The flashcards and brain puzzles are especially useful for daily practice.')
-) AS v(customer_name, customer_role, title, rating, content)
-WHERE NOT EXISTS (SELECT 1 FROM public.testimonials WHERE customer_name = v.customer_name);
+-- 7. Update Product 1: Kids Educational Mega Bundle (INR 199, MRP INR 299)
+UPDATE public.products
+SET
+  name = 'Kids Educational Mega Bundle',
+  slug = 'kids-educational-mega-bundle',
+  subtitle = 'Printable Worksheets, Activities, Flashcards, Puzzles & Colouring Pages',
+  headline = 'Printable Learning Resources Across 10 Categories',
+  short_description = 'A huge collection of printable worksheets, activities, flashcards, puzzles and colouring pages across 10 learning categories â€” delivered instantly online.',
+  full_description = 'Make learning fun and engaging at home or in the classroom. The Kids Educational Mega Bundle is a large collection of printable learning resources created by MegaSmartBundle, organised into 10 easy-to-browse categories. Print what you need, when you need it â€” perfect for daily practice, holidays, homeschooling and classroom activities.',
+  price = 29900,
+  sale_price = 19900,
+  thumbnail = '/kids-educational-bundle.jpg',
+  whats_included = '[
+    "Early Learning",
+    "Maths and Numbers",
+    "English and Grammar",
+    "Science and Nature",
+    "Creative Activities",
+    "Brain Games",
+    "General Knowledge",
+    "Montessori and STEM",
+    "Flashcards and Puzzles",
+    "Learning Planners"
+  ]'::jsonb,
+  benefits = '[
+    "Saves preparation time",
+    "Ready to print",
+    "Covers many subjects in one place",
+    "Use again and again",
+    "Instant digital delivery"
+  ]'::jsonb,
+  features = '[
+    "Personal, family and classroom printable licence",
+    "1 shared Google Drive folder link / PDF access after payment",
+    "No physical item shipped â€” instant online access",
+    "30-day no-questions-asked refund guarantee"
+  ]'::jsonb,
+  specifications = '[
+    {"label": "Product type", "value": "Digital download (printable)"},
+    {"label": "Delivery", "value": "Google Drive link by email + on-screen after payment"},
+    {"label": "Delivered as", "value": "1 PDF with access link(s)"},
+    {"label": "File format", "value": "PDF (printable)"},
+    {"label": "Total size", "value": "Varies by bundle version"},
+    {"label": "Physical product", "value": "No â€” nothing is shipped"},
+    {"label": "Licence", "value": "Personal, family and classroom use (see Licence & Usage)"}
+  ]'::jsonb,
+  how_it_works = '[
+    "Choose the Kids Educational Mega Bundle.",
+    "Complete secure payment via Razorpay (UPI, cards, net banking).",
+    "Receive your Google Drive access link immediately on screen and by email.",
+    "Open the link, download or print the worksheets you need."
+  ]'::jsonb,
+  file_formats = ARRAY['PDF (printable)']::TEXT[],
+  file_size_label = COALESCE(NULLIF(file_size_label, ''), 'Varies by bundle version'),
+  is_featured = true,
+  is_best_seller = false,
+  status = 'published',
+  cta_label = 'Buy Now',
+  meta_title = 'Kids Educational Mega Bundle | MegaSmartBundle',
+  meta_description = 'Printable worksheets, activities, flashcards, puzzles and colouring pages across 10 learning categories â€” delivered instantly online by MegaSmartBundle.'
+WHERE slug IN ('kids-educational-mega-bundle', 'kids-educational-bundle');
 
-INSERT INTO public.testimonials (
-  product_id,
-  customer_name,
-  customer_role,
-  title,
-  rating,
-  content,
-  status,
-  is_featured
-)
-SELECT
-  (SELECT id FROM public.products WHERE slug = 'youtube-thumbnail-bundle' LIMIT 1),
-  v.customer_name,
-  v.customer_role,
-  v.title,
-  v.rating,
-  v.content,
-  'approved',
-  true
-FROM (VALUES
-  ('Arjun Mehta', 'Tech YouTuber', 'Cut my thumbnail design time in half', 5, 'Before this bundle I used to spend over an hour per video designing thumbnails. Now I pick a template close to my topic, swap the title and photo, and export in minutes.'),
-  ('Kavya Sharma', 'Educational Content Creator', 'Bold, clean layouts that stand out', 5, 'Great variety across education, vlogs, and tutorial niches. The text hierarchy and high-contrast colours really improved how professional my channel feed looks.'),
-  ('Vikram Joshi', 'Gaming & Shorts Creator', 'Instant access and super practical', 5, 'Checked out smoothly with Razorpay and downloaded the files right from the confirmation page. Really useful collection for creators publishing consistently.')
-) AS v(customer_name, customer_role, title, rating, content)
-WHERE NOT EXISTS (SELECT 1 FROM public.testimonials WHERE customer_name = v.customer_name);
+-- 8. Update Product 2: 5,000+ YouTube Thumbnail Template Bundle (INR 299, MRP INR 499)
+UPDATE public.products
+SET
+  name = '5,000+ YouTube Thumbnail Template Bundle',
+  slug = 'youtube-thumbnail-template-bundle',
+  subtitle = 'Ready-Made Editable Creator Templates Across Popular Video Niches',
+  headline = 'Create Eye-Catching YouTube Thumbnails in Minutes',
+  short_description = '5,000+ ready-made, editable YouTube thumbnail templates for gaming, trading, vlogs, education, business and more.',
+  full_description = 'Spend more time creating content and less time designing thumbnails. This bundle includes 5,000+ ready-made thumbnail templates created by MegaSmartBundle across popular content styles. Customise text, colours and images in tools such as Photoshop and Canva, and publish eye-catching thumbnails in minutes.',
+  price = 49900,
+  sale_price = 29900,
+  thumbnail = '/youtube-thumbnail-bundle.jpg',
+  whats_included = '[
+    "Gaming",
+    "Trading & Finance",
+    "Vlogs",
+    "Education",
+    "Business",
+    "Tech",
+    "Motivation",
+    "Lifestyle & Reviews"
+  ]'::jsonb,
+  benefits = '[
+    "Saves design time",
+    "Consistent, professional look",
+    "Easy to customise",
+    "Works for many niches",
+    "Instant digital delivery"
+  ]'::jsonb,
+  features = '[
+    "Use for your own channels and client video thumbnails",
+    "Customisable text, colours and imagery",
+    "1 shared folder link delivered immediately after payment",
+    "30-day no-questions-asked refund guarantee"
+  ]'::jsonb,
+  specifications = '[
+    {"label": "Product type", "value": "Digital download (editable templates)"},
+    {"label": "Delivery", "value": "Google Drive link by email + on-screen after payment"},
+    {"label": "Delivered as", "value": "1 shared folder link"},
+    {"label": "Compatible with", "value": "Photoshop and Canva"},
+    {"label": "Total size", "value": "Varies by bundle version"},
+    {"label": "Physical product", "value": "No â€” nothing is shipped"},
+    {"label": "Licence", "value": "Own channels and client thumbnails; no resale of templates (see Licence & Usage)"}
+  ]'::jsonb,
+  how_it_works = '[
+    "Choose the 5,000+ YouTube Thumbnail Template Bundle.",
+    "Complete secure payment via Razorpay (UPI, cards, net banking).",
+    "Receive your Google Drive access link immediately on screen and by email.",
+    "Open and customise templates in Photoshop or Canva."
+  ]'::jsonb,
+  file_formats = ARRAY['Photoshop (PSD)', 'Canva Templates']::TEXT[],
+  file_size_label = COALESCE(NULLIF(file_size_label, ''), 'Varies by bundle version'),
+  is_featured = true,
+  is_best_seller = false,
+  status = 'published',
+  cta_label = 'Buy Now',
+  meta_title = '5,000+ YouTube Thumbnail Template Bundle | MegaSmartBundle',
+  meta_description = '5,000+ ready-made, editable YouTube thumbnail templates for gaming, trading, vlogs, education, business and more â€” instant digital delivery.'
+WHERE slug IN ('youtube-thumbnail-template-bundle', 'youtube-thumbnail-bundle');
+
+-- 9. Refresh Global & Product FAQs (compliant, accurate, non-misleading)
+DELETE FROM public.product_faqs;
+
+INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
+VALUES
+  (NULL, 'general', 'What do I get when I purchase?', 'You receive instant digital access to the original downloadable bundle you ordered, delivered as a Google Drive link on screen after verified payment and by email.', 1, true),
+  (NULL, 'general', 'How is the product delivered?', 'Delivery is 100% digital. Right after Razorpay confirms your payment, your download link appears on the Payment Successful page and is sent to your checkout email address (usually instantly, and within 1 hour at most).', 2, true),
+  (NULL, 'general', 'Is this a physical product?', 'No. All products on MegaSmartBundle are digital downloads. Nothing is physically shipped and there are no shipping charges.', 3, true),
+  (NULL, 'general', 'Which payment methods are supported?', 'Payments are processed securely via Razorpay using UPI, Debit Cards, Credit Cards, Net Banking, and supported wallets.', 4, true),
+  (NULL, 'general', 'Is my payment secure?', 'Yes. All transactions are processed directly by Razorpay over encrypted connections. MegaSmartBundle never sees or stores your full card number, UPI PIN, or bank credentials.', 5, true),
+  (NULL, 'general', 'What is your refund policy?', 'We offer a 30-day no-questions-asked refund policy. Email megasmartbundle@gmail.com or message +91 97313 59085 on WhatsApp with your Order ID within 30 days of purchase.', 6, true),
+  (NULL, 'general', 'What are the licence and usage terms?', 'Purchases include a non-transferable usage licence for personal, family, classroom, or creator channel use as stated on our Licence & Usage page. Reselling or redistributing the original files or links is not permitted.', 7, true),
+  (NULL, 'general', 'How do I contact support?', 'Email megasmartbundle@gmail.com or message +91 97313 59085 on WhatsApp between 9:00 AM and 10:00 PM IST. We aim to respond within 24 hours.', 8, true);
+
+-- Product 1 FAQs (Kids Educational Mega Bundle)
+INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
+SELECT id, 'kids', q, a, ord, true
+FROM public.products,
+(VALUES
+  ('How will I receive the bundle?', 'Right after your payment is confirmed, you''ll see your Google Drive link on screen and receive it by email.', 1),
+  ('Is this a physical product?', 'No. It is a digital product; nothing is shipped.', 2),
+  ('Can I print the pages more than once?', 'Yes, for your own family or classroom.', 3),
+  ('Can I resell or share the files?', 'No. See our Licence & Usage page.', 4),
+  ('What if I don''t receive my link?', 'Check spam/promotions, then contact us by email at megasmartbundle@gmail.com or WhatsApp +91 97313 59085 with your order ID.', 5),
+  ('Can I get a refund?', 'Yes, within 30 days. See our Refund Policy.', 6)
+) AS v(q, a, ord)
+WHERE slug = 'kids-educational-mega-bundle';
+
+-- Product 2 FAQs (YouTube Thumbnail Template Bundle)
+INSERT INTO public.product_faqs (product_id, faq_group, question, answer, display_order, is_active)
+SELECT id, 'youtube', q, a, ord, true
+FROM public.products,
+(VALUES
+  ('How will I receive the bundle?', 'Right after your payment is confirmed, you''ll see your Google Drive link on screen and receive it by email.', 1),
+  ('Which software do I need?', 'The templates are designed to work with Photoshop and Canva so you can easily edit text, colours, and images.', 2),
+  ('Can I use the templates for client videos?', 'Yes, you may make finished thumbnail images for your own channels and client videos. Reselling or sharing the editable template files is prohibited â€” see our Licence & Usage page.', 3),
+  ('Is this a physical product?', 'No. It is a digital product; nothing is shipped.', 4),
+  ('What if I don''t receive my link?', 'Check spam/promotions, or use My Orders to look up your purchase. You can also contact megasmartbundle@gmail.com or WhatsApp +91 97313 59085.', 5),
+  ('Can I get a refund?', 'Yes, within 30 days. See our Refund Policy.', 6)
+) AS v(q, a, ord)
+WHERE slug = 'youtube-thumbnail-template-bundle';
+

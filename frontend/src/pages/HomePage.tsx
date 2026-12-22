@@ -24,7 +24,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, Skeleton } from '@/components/ui/Card';
 import { useStore } from '@/context/StoreContext';
-import { PREVIEW_GENERAL_FAQS, PREVIEW_PRODUCTS, PREVIEW_TESTIMONIALS } from '@/data/fallbackCatalog';
+import { PREVIEW_GENERAL_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
 import { apiRequest } from '@/lib/api';
 import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 import type { Product, ProductFAQ, Testimonial } from '@/types';
@@ -91,14 +91,14 @@ export function HomePage() {
         ]);
         if (!active) return;
         const dbProducts = prodRes.products || [];
-        const dbReviews = testRes.testimonials || [];
+        const verifiedReviews = (testRes.testimonials || []).filter((t) => Boolean(t.verified_order_id));
         setProducts(dbProducts.length > 0 ? dbProducts : PREVIEW_PRODUCTS);
-        setTestimonials(dbReviews.length > 0 ? dbReviews : PREVIEW_TESTIMONIALS);
+        setTestimonials(verifiedReviews);
         setFaqs(faqRes.faqs && faqRes.faqs.length > 0 ? faqRes.faqs : PREVIEW_GENERAL_FAQS);
       } catch {
         if (!active) return;
         setProducts(PREVIEW_PRODUCTS);
-        setTestimonials(PREVIEW_TESTIMONIALS);
+        setTestimonials([]);
         setFaqs(PREVIEW_GENERAL_FAQS);
       } finally {
         if (active) setLoading(false);
@@ -123,7 +123,7 @@ export function HomePage() {
           <div className="min-w-0 lg:col-span-6">
             <Badge variant="warning" className="mb-4 px-3 py-1">
               <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-              {businessName} • Smart Choices, Bigger Savings
+              {businessName} • {settings.tagline || 'Smart Digital Resources for Learning & Creating'}
             </Badge>
 
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.14]">
@@ -184,37 +184,37 @@ export function HomePage() {
 
               <div className="space-y-3.5">
                 <Link
-                  to="/product/kids-educational-bundle"
+                  to="/products/kids-educational-mega-bundle"
                   className="group flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-500/50"
                 >
                   <img
                     src="/kids-educational-bundle.jpg"
-                    alt="5,00,000+ Kids Educational Bundle"
+                    alt="Kids Educational Mega Bundle"
                     className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-white/10"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white group-hover:text-amber-300">
-                      5,00,000+ Kids Educational Bundle
+                      Kids Educational Mega Bundle
                     </p>
                     <p className="mt-0.5 text-xs text-slate-400">
-                      Worksheets, maths, English, science, puzzles &amp; flashcards
+                      Printable worksheets, maths, English, science, puzzles &amp; flashcards
                     </p>
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-amber-400" />
                 </Link>
 
                 <Link
-                  to="/product/youtube-thumbnail-bundle"
+                  to="/products/youtube-thumbnail-template-bundle"
                   className="group flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-500/50"
                 >
                   <img
                     src="/youtube-thumbnail-bundle.jpg"
-                    alt="5,000+ YouTube Thumbnail Bundle"
+                    alt="5,000+ YouTube Thumbnail Template Bundle"
                     className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-white/10"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white group-hover:text-amber-300">
-                      5,000+ YouTube Thumbnail Bundle
+                      5,000+ YouTube Thumbnail Template Bundle
                     </p>
                     <p className="mt-0.5 text-xs text-slate-400">
                       Editable multi-niche thumbnail templates for creators
@@ -377,35 +377,22 @@ export function HomePage() {
       </section>
 
       {/* Scrolling Verified Buyer Reviews */}
-      <section className="border-t border-slate-200/70 bg-white py-16 sm:py-20">
-        <div className="container-page">
-          <RevealSection className="mb-8 text-center">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
-              Customer Reviews
-            </span>
-            <h2 className="mt-1 font-display text-3xl font-extrabold text-slate-950">
-              Verified Buyer Feedback
-            </h2>
-          </RevealSection>
-        </div>
-
-        {testimonials.length > 0 ? (
-          <ReviewsMarquee testimonials={testimonials} />
-        ) : (
+      {/* Verified Buyer Feedback (shown ONLY when verified approved reviews exist) */}
+      {testimonials.length > 0 && (
+        <section className="border-t border-slate-200/70 bg-white py-16 sm:py-20">
           <div className="container-page">
-            <RevealSection>
-              <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center">
-                <p className="text-sm font-medium text-slate-700">
-                  Be among the first to share your experience with {businessName}.
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Verified customer reviews appear here once approved in the Admin Dashboard.
-                </p>
-              </div>
+            <RevealSection className="mb-8 text-center">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
+                Customer Reviews
+              </span>
+              <h2 className="mt-1 font-display text-3xl font-extrabold text-slate-950">
+                Verified Buyer Feedback
+              </h2>
             </RevealSection>
           </div>
-        )}
-      </section>
+          <ReviewsMarquee testimonials={testimonials} />
+        </section>
+      )}
 
       {/* General FAQs */}
       <section id="faq" className="border-t border-slate-200/70 py-16 sm:py-20">

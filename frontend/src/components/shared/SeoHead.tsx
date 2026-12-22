@@ -19,18 +19,47 @@ export function SeoHead({
   noIndex = false,
 }: SeoHeadProps) {
   const { settings } = useStore();
-  const siteUrl = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, '') || '';
+  const configuredSiteUrl =
+    settings.website_url?.trim() ||
+    (import.meta.env.VITE_SITE_URL as string | undefined) ||
+    'https://megasmartbundle.com';
+  const siteUrl = configuredSiteUrl.replace(/\/$/, '');
 
   const finalTitle = title
     ? `${title} | ${settings.business_name}`
-    : settings.seo_default_title || settings.business_name;
+    : settings.seo_default_title ||
+      `${settings.business_name} — ${settings.tagline || 'Smart Digital Resources for Learning & Creating'}`;
 
   const finalDescription =
     description ||
     settings.seo_default_description ||
-    'Curated downloadable digital products and educational bundles.';
+    'Original digital products created by MegaSmartBundle with instant digital delivery.';
 
-  const canonicalUrl = canonicalPath && siteUrl ? `${siteUrl}${canonicalPath}` : undefined;
+  const canonicalUrl = canonicalPath ? `${siteUrl}${canonicalPath}` : undefined;
+  const resolvedOgImage = ogImage
+    ? ogImage.startsWith('http')
+      ? ogImage
+      : `${siteUrl}${ogImage.startsWith('/') ? '' : '/'}${ogImage}`
+    : `${siteUrl}/logo-megasmartbundle.jpg`;
+
+  const organizationLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: settings.business_name || 'MegaSmartBundle',
+    url: siteUrl,
+    email: settings.contact_email || 'megasmartbundle@gmail.com',
+    telephone: settings.support_phone || '+91 97313 59085',
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress:
+        settings.business_address ||
+        'No. 9, 20th J Cross, Vivek Nagar Post, Ejipura, Bengaluru, Karnataka – 560047, India',
+      addressLocality: 'Bengaluru',
+      addressRegion: 'Karnataka',
+      postalCode: '560047',
+      addressCountry: 'IN',
+    },
+  };
 
   return (
     <Helmet>
@@ -40,19 +69,19 @@ export function SeoHead({
       {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
       <meta property="og:type" content="website" />
+      <meta property="og:site_name" content={settings.business_name || 'MegaSmartBundle'} />
       <meta property="og:title" content={finalTitle} />
       <meta property="og:description" content={finalDescription} />
       {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
-      {ogImage && <meta property="og:image" content={ogImage} />}
+      <meta property="og:image" content={resolvedOgImage} />
 
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={finalTitle} />
       <meta name="twitter:description" content={finalDescription} />
-      {ogImage && <meta name="twitter:image" content={ogImage} />}
+      <meta name="twitter:image" content={resolvedOgImage} />
 
-      {jsonLd && (
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
-      )}
+      <script type="application/ld+json">{JSON.stringify(organizationLd)}</script>
+      {jsonLd && <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>}
     </Helmet>
   );
 }

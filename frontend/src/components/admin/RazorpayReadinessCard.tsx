@@ -35,6 +35,8 @@ export function RazorpayReadinessCard() {
           { key: 'about_us', label: 'About Us', route: '/about-us', publicAccessible: true },
           { key: 'contact_us', label: 'Contact Us', route: '/contact-us', publicAccessible: true },
           { key: 'pricing', label: 'Pricing Details', route: '/pricing', publicAccessible: true },
+          { key: 'faq', label: 'Frequently Asked Questions', route: '/faq', publicAccessible: true },
+          { key: 'licence', label: 'Licence & Usage', route: '/licence', publicAccessible: true },
           {
             key: 'terms',
             label: 'Terms & Conditions',
@@ -54,6 +56,7 @@ export function RazorpayReadinessCard() {
             route: '/delivery-policy',
             publicAccessible: true,
           },
+          { key: 'disclaimer', label: 'Disclaimer', route: '/disclaimer', publicAccessible: true },
         ],
         checks: [
           {
@@ -127,7 +130,7 @@ export function RazorpayReadinessCard() {
               Razorpay Website Verification Readiness
             </h2>
             <p className="text-xs text-slate-500">
-              Checks that all 7 compliance pages are publicly accessible and store details are complete.
+              Checks that all public compliance and legal pages are accessible and store details are complete.
             </p>
           </div>
         </div>

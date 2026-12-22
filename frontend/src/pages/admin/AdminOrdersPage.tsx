@@ -51,6 +51,8 @@ export function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<OrderDetailResponse | null>(null);
   const [reconciling, setReconciling] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const [refunding, setRefunding] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
@@ -102,6 +104,45 @@ export function AdminOrdersPage() {
     }
   };
 
+  const handleResendDeliveryEmail = async (id: string) => {
+    setResendingEmail(true);
+    setFeedback(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/admin/orders/${id}/resend-email`, {
+        method: 'POST',
+        token,
+      });
+      setFeedback(res.message || 'Delivery email resent to customer.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Failed to resend delivery email');
+    } finally {
+      setResendingEmail(false);
+    }
+  };
+
+  const handleRefundOrder = async (id: string) => {
+    const confirmed = window.confirm(
+      'Mark this order as REFUNDED and permanently disable the customer download / Drive link access?'
+    );
+    if (!confirmed) return;
+    setRefunding(true);
+    setFeedback(null);
+    try {
+      const res = await apiRequest<{ message: string }>(`/admin/orders/${id}/refund`, {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ reason: '30-day refund policy request' }),
+      });
+      setFeedback(res.message || 'Order marked refunded.');
+      await loadOrders();
+      await viewOrderDetail(id);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Failed to process refund update');
+    } finally {
+      setRefunding(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -130,6 +171,7 @@ export function AdminOrdersPage() {
           <option value="paid">Paid</option>
           <option value="pending">Pending</option>
           <option value="failed">Failed</option>
+          <option value="refunded">Refunded</option>
         </select>
       </div>
 
@@ -146,7 +188,28 @@ export function AdminOrdersPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
-              {selectedOrder.order.payment_status !== 'paid' && (
+              {selectedOrder.order.payment_status === 'paid' && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={resendingEmail}
+                    onClick={() => void handleResendDeliveryEmail(selectedOrder.order.id)}
+                  >
+                    {resendingEmail ? 'Sending...' : 'Resend Delivery Email'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-red-200 text-red-700 hover:bg-red-50"
+                    disabled={refunding}
+                    onClick={() => void handleRefundOrder(selectedOrder.order.id)}
+                  >
+                    {refunding ? 'Updating...' : 'Mark Refunded'}
+                  </Button>
+                </>
+              )}
+              {selectedOrder.order.payment_status !== 'paid' && selectedOrder.order.payment_status !== 'refunded' && (
                 <Button
                   size="sm"
                   variant="outline"

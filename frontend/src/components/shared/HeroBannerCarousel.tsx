@@ -16,15 +16,15 @@ const SLIDES: BannerSlide[] = [
     id: 'kids-bundle-banner',
     pcImage: '/banners/kids-bundle-pc.jpg',
     mobileImage: '/banners/kids-bundle-mobile.jpg',
-    alt: '5,00,000+ Kids Educational Bundle — Worksheets, Flashcards, Puzzles, Colouring & Instant Digital Download',
-    to: '/product/kids-educational-bundle',
+    alt: 'Kids Educational Mega Bundle — Printable Worksheets, Flashcards, Puzzles, Colouring & Instant Digital Download',
+    to: '/products/kids-educational-mega-bundle',
   },
   {
     id: 'youtube-bundle-banner',
     pcImage: '/banners/youtube-bundle-pc.jpg',
     mobileImage: '/banners/youtube-bundle-mobile.jpg',
-    alt: '5,000+ YouTube Thumbnail Bundle — Editable Multi-Niche Creator Templates & Instant Digital Download',
-    to: '/product/youtube-thumbnail-bundle',
+    alt: '5,000+ YouTube Thumbnail Template Bundle — Editable Multi-Niche Creator Templates & Instant Digital Download',
+    to: '/products/youtube-thumbnail-template-bundle',
   },
 ];
 
