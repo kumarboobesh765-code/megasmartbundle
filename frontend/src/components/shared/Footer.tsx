@@ -6,7 +6,7 @@ import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 export function Footer() {
   const { settings } = useStore();
   const businessName = getDisplayBusinessName(settings.business_name);
-  const ownerName = settings.owner_name?.trim() || 'Guruprasad';
+  const ownerName = settings.owner_name?.trim() || 'GURUPRASAD C';
   const supportEmail = getDisplaySupportEmail(settings.contact_email) || 'megasmartbundle@gmail.com';
   const supportPhone = settings.support_phone?.trim() || '+91 97313 59085';
   const waNumber = supportPhone.replace(/[^0-9]/g, '');
