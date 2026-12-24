@@ -1,7 +1,14 @@
 export interface CreateProviderOrderInput {
+  internalOrderId?: string;
   amountPaise: number;
   currency: string;
   receipt: string;
+  customer?: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+  };
   notes?: Record<string, string>;
 }
 
@@ -12,12 +19,14 @@ export interface CreateProviderOrderResult {
   currency: string;
   publicKey: string;
   checkoutScriptUrl: string;
+  paymentSessionId?: string | null;
+  checkoutMode?: 'sandbox' | 'production';
 }
 
 export interface VerifyProviderPaymentInput {
   providerOrderId: string;
-  providerPaymentId: string;
-  providerSignature: string;
+  providerPaymentId?: string;
+  providerSignature?: string;
   expectedAmountPaise: number;
 }
 
@@ -66,12 +75,17 @@ export interface PaymentProvider {
   readonly checkoutScriptUrl: string;
   isConfigured(): boolean;
   getPublicKey(): string;
+  getCheckoutMode?(): 'sandbox' | 'production';
   createOrder(order: CreateProviderOrderInput): Promise<CreateProviderOrderResult>;
   verifyPayment(payload: VerifyProviderPaymentInput): Promise<VerifyProviderPaymentResult>;
   verifyWebhook(
     rawBody: Buffer | string,
     headers: Record<string, string | string[] | undefined>
   ): Promise<VerifiedWebhookEvent>;
-  refund(paymentId: string, amountPaise?: number): Promise<ProviderRefundResult>;
+  refund(
+    paymentId: string,
+    amountPaise?: number,
+    options?: { providerOrderId?: string; reason?: string }
+  ): Promise<ProviderRefundResult>;
   fetchOrderPayments(providerOrderId: string): Promise<ProviderPaymentSummary[]>;
 }

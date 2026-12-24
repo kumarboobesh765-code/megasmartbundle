@@ -6,6 +6,7 @@ import {
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
 } from '../src/lib/razorpay.js';
+import { verifyCashfreeWebhookSignature } from '../src/payments/providers/cashfree.js';
 import { getPaymentProvider } from '../src/payments/index.js';
 
 test('Razorpay payment signature verification succeeds for valid HMAC and rejects tampered inputs', () => {
@@ -97,4 +98,61 @@ test('Payment provider registry resolves default razorpay provider and rejects u
   assert.throws(() => getPaymentProvider('unknown-gateway'), {
     message: 'Unsupported payment provider: unknown-gateway',
   });
+});
+
+test('Payment provider registry resolves cashfree provider with v3 SDK URL', () => {
+  const provider = getPaymentProvider('cashfree');
+  assert.equal(provider.name, 'cashfree');
+  assert.equal(provider.checkoutScriptUrl, 'https://sdk.cashfree.com/js/v3/cashfree.js');
+});
+
+test('Cashfree webhook signature verification validates timestamp + rawBody HMAC-SHA256 base64 signature', () => {
+  const secretKey = 'cfsk_test_secret_12345';
+  const timestamp = '1735000000';
+  const rawBody = Buffer.from(
+    JSON.stringify({
+      type: 'PAYMENT_SUCCESS_WEBHOOK',
+      data: { order: { order_id: 'MSB-TEST-001' }, payment: { cf_payment_id: 987654, payment_amount: 199 } },
+    })
+  );
+  const validSignature = crypto
+    .createHmac('sha256', secretKey)
+    .update(`${timestamp}${rawBody.toString('utf8')}`)
+    .digest('base64');
+
+  assert.equal(
+    verifyCashfreeWebhookSignature({
+      rawBody,
+      timestamp,
+      signature: validSignature,
+      secretKey,
+    }),
+    true
+  );
+
+  const tamperedBody = Buffer.from(
+    JSON.stringify({
+      type: 'PAYMENT_SUCCESS_WEBHOOK',
+      data: { order: { order_id: 'MSB-TEST-001' }, payment: { cf_payment_id: 987654, payment_amount: 1 } },
+    })
+  );
+  assert.equal(
+    verifyCashfreeWebhookSignature({
+      rawBody: tamperedBody,
+      timestamp,
+      signature: validSignature,
+      secretKey,
+    }),
+    false
+  );
+
+  assert.equal(
+    verifyCashfreeWebhookSignature({
+      rawBody,
+      timestamp: '1735000999',
+      signature: validSignature,
+      secretKey,
+    }),
+    false
+  );
 });

@@ -1,10 +1,12 @@
 import { env } from '../config/env.js';
 import { HttpError } from '../middleware/errorHandler.js';
+import { CashfreePaymentProvider } from './providers/cashfree.js';
 import { RazorpayPaymentProvider } from './providers/razorpay.js';
 import type { PaymentProvider } from './types.js';
 
 const PROVIDERS: Record<string, PaymentProvider> = {
   razorpay: new RazorpayPaymentProvider(),
+  cashfree: new CashfreePaymentProvider(),
 };
 
 export function getActiveProviderName(): string {

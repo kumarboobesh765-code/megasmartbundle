@@ -25,6 +25,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   grievance_officer_phone: '+91 97313 59085',
   payment_partner_label: 'our secure payment partner',
   payment_provider: 'razorpay',
+  payment_mode: 'production',
   checkout_script_url: 'https://checkout.razorpay.com/v1/checkout.js',
   show_categories: false,
   show_compare_price: true,

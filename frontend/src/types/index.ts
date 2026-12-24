@@ -119,6 +119,7 @@ export interface StoreSettings {
   grievance_officer_phone?: string | null;
   payment_partner_label?: string | null;
   payment_provider?: string | null;
+  payment_mode?: 'sandbox' | 'production' | null;
   checkout_script_url?: string | null;
   show_categories?: boolean;
   show_compare_price?: boolean;
