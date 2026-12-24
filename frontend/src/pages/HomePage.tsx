@@ -12,7 +12,6 @@ import {
   Phone,
   ShieldCheck,
   Sparkles,
-  Zap,
 } from 'lucide-react';
 import { HeroBannerCarousel } from '@/components/shared/HeroBannerCarousel';
 import { RevealSection } from '@/components/shared/MotionPrimitives';
@@ -26,14 +25,20 @@ import { Card, Skeleton } from '@/components/ui/Card';
 import { useStore } from '@/context/StoreContext';
 import { PREVIEW_GENERAL_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
 import { apiRequest } from '@/lib/api';
-import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
+import {
+  calculateDiscountPercent,
+  formatINR,
+  getDisplayBusinessName,
+  getDisplaySupportEmail,
+  getEffectivePrice,
+} from '@/lib/utils';
 import type { Product, ProductFAQ, Testimonial } from '@/types';
 
 const WHY_CHOOSE_ITEMS = [
   {
-    icon: Zap,
-    title: 'Instant Digital Delivery',
-    desc: 'Unlock download buttons immediately after payment verification—no shipping delays.',
+    icon: CheckCircle2,
+    title: '30-Day Refund Guarantee',
+    desc: 'No-questions-asked 30-day refund policy with clear, transparent terms.',
   },
   {
     icon: Download,
@@ -110,6 +115,17 @@ export function HomePage() {
     };
   }, []);
 
+  const displayProducts = products.length > 0 ? products : PREVIEW_PRODUCTS;
+  const kidsBundle =
+    displayProducts.find((p) => p.slug.includes('kids')) || PREVIEW_PRODUCTS[0];
+  const youtubeBundle =
+    displayProducts.find((p) => p.slug.includes('youtube')) || PREVIEW_PRODUCTS[1];
+  const showComparePrice = settings.show_compare_price !== false;
+  const kidsEffective = getEffectivePrice(kidsBundle.price, kidsBundle.sale_price);
+  const kidsDiscount = calculateDiscountPercent(kidsBundle.price, kidsBundle.sale_price);
+  const ytEffective = getEffectivePrice(youtubeBundle.price, youtubeBundle.sale_price);
+  const ytDiscount = calculateDiscountPercent(youtubeBundle.price, youtubeBundle.sale_price);
+
   return (
     <>
       <SeoHead canonicalPath="/" />
@@ -143,7 +159,7 @@ export function HomePage() {
                 </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link to="/pricing">Shop Now</Link>
+                <a href="#featured-bundles">View Bundles</a>
               </Button>
             </div>
 
@@ -184,41 +200,75 @@ export function HomePage() {
 
               <div className="space-y-3.5">
                 <Link
-                  to="/products/kids-educational-mega-bundle"
+                  to={`/products/${kidsBundle.slug}`}
                   className="group flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-500/50"
                 >
                   <img
-                    src="/kids-educational-bundle.jpg"
-                    alt="Kids Educational Mega Bundle"
+                    src={kidsBundle.thumbnail || '/kids-educational-bundle.jpg'}
+                    alt={kidsBundle.name}
                     className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-white/10"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white group-hover:text-amber-300">
-                      Kids Educational Mega Bundle
+                      {kidsBundle.name}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-400">
                       Printable worksheets, maths, English, science, puzzles &amp; flashcards
                     </p>
+                    {kidsBundle.price && kidsBundle.price > 0 && (
+                      <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+                        <span className="text-sm font-extrabold text-amber-400">
+                          {formatINR(kidsEffective)}
+                        </span>
+                        {showComparePrice && kidsDiscount > 0 && (
+                          <>
+                            <span className="text-[11px] text-slate-500 line-through">
+                              {formatINR(kidsBundle.price)}
+                            </span>
+                            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                              {kidsDiscount}% off
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-amber-400" />
                 </Link>
 
                 <Link
-                  to="/products/youtube-thumbnail-template-bundle"
+                  to={`/products/${youtubeBundle.slug}`}
                   className="group flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5 transition-all hover:-translate-y-0.5 hover:border-amber-500/50"
                 >
                   <img
-                    src="/youtube-thumbnail-bundle.jpg"
-                    alt="5,000+ YouTube Thumbnail Template Bundle"
+                    src={youtubeBundle.thumbnail || '/youtube-thumbnail-bundle.jpg'}
+                    alt={youtubeBundle.name}
                     className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-white/10"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white group-hover:text-amber-300">
-                      5,000+ YouTube Thumbnail Template Bundle
+                      {youtubeBundle.name}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-400">
                       Editable multi-niche thumbnail templates for creators
                     </p>
+                    {youtubeBundle.price && youtubeBundle.price > 0 && (
+                      <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+                        <span className="text-sm font-extrabold text-amber-400">
+                          {formatINR(ytEffective)}
+                        </span>
+                        {showComparePrice && ytDiscount > 0 && (
+                          <>
+                            <span className="text-[11px] text-slate-500 line-through">
+                              {formatINR(youtubeBundle.price)}
+                            </span>
+                            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                              {ytDiscount}% off
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-amber-400" />
                 </Link>
@@ -236,7 +286,7 @@ export function HomePage() {
       </section>
 
       {/* Two-Product Showcase / Featured Products */}
-      <section className="py-16 sm:py-20">
+      <section id="featured-bundles" className="scroll-mt-20 py-16 sm:py-20">
         <div className="container-page">
           <RevealSection className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>

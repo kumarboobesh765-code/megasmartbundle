@@ -98,7 +98,7 @@ export function PricingPage() {
                     {/* Product Image */}
                     <div className="min-w-0 lg:col-span-4">
                       <Link
-                        to={`/product/${product.slug}`}
+                        to={`/products/${product.slug}`}
                         className="block overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
                       >
                         {product.thumbnail ? (

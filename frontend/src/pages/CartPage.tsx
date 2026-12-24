@@ -1,13 +1,42 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { SeoHead } from '@/components/shared/SeoHead';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, EmptyState } from '@/components/ui/Card';
 import { useCart } from '@/context/CartContext';
-import { formatINR, getEffectivePrice } from '@/lib/utils';
+import { PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
+import { apiRequest } from '@/lib/api';
+import { calculateDiscountPercent, formatINR, getEffectivePrice } from '@/lib/utils';
+import type { Product } from '@/types';
 
 export function CartPage() {
-  const { items, subtotalPaise, discountPaise, totalPaise, removeItem, updateQuantity } = useCart();
+  const { items, subtotalPaise, discountPaise, totalPaise, addItem, removeItem, updateQuantity } =
+    useCart();
+  const [catalog, setCatalog] = useState<Product[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<{ products: Product[] }>('/products?limit=6')
+      .then((res) => {
+        if (!active) return;
+        const list = res.products || [];
+        setCatalog(list.length > 0 ? list : PREVIEW_PRODUCTS);
+      })
+      .catch(() => {
+        if (active) setCatalog(PREVIEW_PRODUCTS);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const crossSellProducts = catalog.filter(
+    (p) =>
+      Boolean(p.price && p.price > 0) &&
+      !items.some((item) => item.product.id === p.id || item.product.slug === p.slug)
+  );
 
   return (
     <>
@@ -54,8 +83,8 @@ export function CartPage() {
 
                     <div className="min-w-0 flex-1">
                       <Link
-                        to={`/product/${product.slug}`}
-                        className="break-words font-bold text-slate-900 hover:text-indigo-600"
+                        to={`/products/${product.slug}`}
+                        className="break-words font-bold text-slate-900 hover:text-amber-700"
                       >
                         {product.name}
                       </Link>
@@ -112,6 +141,68 @@ export function CartPage() {
                   </Card>
                 );
               })}
+
+              {crossSellProducts.length > 0 && (
+                <Card className="border-amber-200/80 bg-amber-50/40 p-5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
+                    Complete Your Collection
+                  </p>
+                  <div className="mt-3 space-y-3">
+                    {crossSellProducts.map((sug) => {
+                      const sugEffective = getEffectivePrice(sug.price, sug.sale_price);
+                      const sugDiscount = calculateDiscountPercent(sug.price, sug.sale_price);
+                      return (
+                        <div
+                          key={sug.id}
+                          className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center"
+                        >
+                          <Link
+                            to={`/products/${sug.slug}`}
+                            className="h-24 w-full shrink-0 overflow-hidden rounded-lg bg-slate-100 sm:h-16 sm:w-20"
+                          >
+                            {sug.thumbnail ? (
+                              <img
+                                src={sug.thumbnail}
+                                alt={sug.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : null}
+                          </Link>
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              to={`/products/${sug.slug}`}
+                              className="block truncate text-sm font-bold text-slate-900 hover:text-amber-700"
+                            >
+                              {sug.name}
+                            </Link>
+                            <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                              <span className="text-sm font-extrabold text-slate-950">
+                                {formatINR(sugEffective)}
+                              </span>
+                              {sugDiscount > 0 && sug.price && (
+                                <>
+                                  <span className="text-xs text-slate-400 line-through">
+                                    {formatINR(sug.price)}
+                                  </span>
+                                  <Badge variant="success">{sugDiscount}% off</Badge>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => addItem(sug, 1)}
+                            className="shrink-0"
+                          >
+                            Add to Cart
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              )}
             </div>
 
             <div className="min-w-0 lg:col-span-4">

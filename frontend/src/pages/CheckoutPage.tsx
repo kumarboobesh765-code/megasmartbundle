@@ -317,6 +317,47 @@ export function CheckoutPage() {
         </div>
 
         <div className="grid gap-8 lg:grid-cols-12">
+          {/* Mobile Compact Order Summary (keeps bundle & savings visible above form) */}
+          <Card className="border-amber-200/80 bg-amber-50/40 p-4 lg:hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-amber-200/60 pb-2.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                Order Summary ({items.length} {items.length === 1 ? 'bundle' : 'bundles'})
+              </span>
+              <span className="text-base font-extrabold text-slate-950">
+                {formatINR(totalPaise)}
+              </span>
+            </div>
+            <div className="mt-2.5 space-y-2">
+              {items.map(({ product, quantity }) => {
+                const effective = getEffectivePrice(product.price, product.sale_price);
+                return (
+                  <div key={product.id} className="flex items-center justify-between gap-3 text-xs">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {product.thumbnail && (
+                        <img
+                          src={product.thumbnail}
+                          alt={product.name}
+                          className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                        />
+                      )}
+                      <span className="truncate font-semibold text-slate-900">
+                        {product.name}
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-bold text-slate-900">
+                      {formatINR(effective * quantity)}
+                    </span>
+                  </div>
+                );
+              })}
+              {discountPaise > 0 && (
+                <p className="text-[11px] font-semibold text-emerald-700">
+                  You save {formatINR(discountPaise)} on MRP · Instant Google Drive delivery
+                </p>
+              )}
+            </div>
+          </Card>
+
           {/* Customer Details Form */}
           <Card className="min-w-0 p-6 sm:p-8 lg:col-span-7">
             <h2 className="text-lg font-bold text-slate-950">Customer Delivery Details</h2>
@@ -396,6 +437,15 @@ export function CheckoutPage() {
                   {error}
                 </div>
               )}
+
+              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs text-emerald-950">
+                <p className="font-semibold">
+                  Instant Google Drive link on screen &amp; by email · 30-day refund guarantee
+                </p>
+                <p className="mt-0.5 text-[11px] text-emerald-800">
+                  Supports UPI (GPay, PhonePe, Paytm), Cards, Net Banking &amp; Wallets
+                </p>
+              </div>
 
               <Button type="submit" size="lg" className="h-auto min-h-12 w-full whitespace-normal py-2.5 text-center" disabled={submitting}>
                 <Lock className="h-4 w-4 shrink-0" />

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowRight,
   BookOpen,
   CheckCircle2,
-  Download,
   ExternalLink,
   FileText,
   Info,
@@ -23,7 +23,11 @@ import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
-import { PREVIEW_PRODUCT_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
+import {
+  PREVIEW_GALLERY_IMAGES,
+  PREVIEW_PRODUCT_FAQS,
+  PREVIEW_PRODUCTS,
+} from '@/data/fallbackCatalog';
 import { trackProductView } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import {
@@ -59,6 +63,7 @@ export function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeImageUrl, setActiveImageUrl] = useState<string | null>(null);
+  const [addedToCart, setAddedToCart] = useState(false);
 
   // Review form state
   const [revName, setRevName] = useState('');
@@ -81,6 +86,7 @@ export function ProductDetailPage() {
       setLoading(true);
       setError(null);
       setActiveImageUrl(null);
+      setAddedToCart(false);
       try {
         const res = await apiRequest<ProductDetailPayload>(`/products/${slug}`);
         if (!active) return;
@@ -168,9 +174,17 @@ export function ProductDetailPage() {
       : 'PDF (printable)';
   const sizeText = product.file_size_label?.trim() || null;
   const deliveredAs = isYoutube ? '1 shared folder link' : '1 PDF with access link(s)';
+  const fallbackProduct = PREVIEW_PRODUCTS.find((p) => p.slug === product.slug);
+  const fallbackGallery = PREVIEW_GALLERY_IMAGES[product.slug] || [];
+  const resolvedImages = images.length > 0 ? images : fallbackGallery;
+  const effectiveSpecs =
+    product.specifications && product.specifications.length > 0
+      ? product.specifications
+      : fallbackProduct?.specifications || [];
+
   const gallery = [
     ...(product.thumbnail ? [{ id: 'thumb', image_url: product.thumbnail, alt_text: product.name }] : []),
-    ...images.filter((img) => img.image_url !== product.thumbnail),
+    ...resolvedImages.filter((img) => img.image_url !== product.thumbnail),
   ];
 
   const handleBuyNow = () => {
@@ -180,6 +194,7 @@ export function ProductDetailPage() {
 
   const handleAddToCart = () => {
     addItem(product, 1);
+    setAddedToCart(true);
   };
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
@@ -422,18 +437,22 @@ export function ProductDetailPage() {
                     onClick={handleAddToCart}
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    Add to Cart
+                    {addedToCart ? 'Added to Cart' : 'Add to Cart'}
                   </Button>
                 </div>
 
-                {product.sample_file_url && (
-                  <div className="mt-3">
-                    <Button variant="ghost" size="sm" className="w-full border border-slate-200" asChild>
-                      <a href={product.sample_file_url} target="_blank" rel="noopener noreferrer">
-                        <Download className="h-4 w-4" />
-                        Download free sample
-                      </a>
-                    </Button>
+                {addedToCart && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+                    <span className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      Added to your cart
+                    </span>
+                    <Link
+                      to="/checkout"
+                      className="inline-flex items-center gap-1 font-bold text-emerald-800 hover:underline"
+                    >
+                      Proceed to Checkout <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   </div>
                 )}
 
@@ -491,13 +510,13 @@ export function ProductDetailPage() {
               </div>
             )}
 
-            {/* Sidebar: Specifications, Preview & Sample, Delivery Info */}
+            {/* Sidebar: Specifications, Sample Previews, Delivery Info */}
             <aside className={product.full_description ? 'min-w-0 space-y-6 lg:col-span-4' : 'min-w-0 lg:col-span-12 grid gap-6 md:grid-cols-3'}>
-              {product.specifications && product.specifications.length > 0 && (
+              {effectiveSpecs.length > 0 && (
                 <Card className="min-w-0 p-6">
                   <h3 className="text-base font-bold text-slate-950">Specifications</h3>
                   <dl className="mt-4 space-y-3 text-sm">
-                    {product.specifications.map((spec, idx) => (
+                    {effectiveSpecs.map((spec, idx) => (
                       <div key={idx} className="flex justify-between gap-4 border-b border-slate-100 pb-2 last:border-0">
                         <dt className="min-w-0 break-words text-slate-500">{spec.label}</dt>
                         <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{spec.value}</dd>
@@ -512,38 +531,32 @@ export function ProductDetailPage() {
                 </Card>
               )}
 
-              {(gallery.length > 1 || product.sample_file_url) && (
+              {gallery.length > 1 && (
                 <Card className="min-w-0 p-6">
-                  <h3 className="text-base font-bold text-slate-950">Preview &amp; Free Sample</h3>
+                  <h3 className="text-base font-bold text-slate-950">Inside This Bundle</h3>
                   <p className="mt-1 text-xs text-slate-600">
-                    Inspect sample previews before ordering.
+                    Click any thumbnail below to inspect bundle previews in full size.
                   </p>
-                  {gallery.length > 1 && (
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      {gallery.slice(0, 6).map((img) => (
-                        <button
-                          key={img.id}
-                          type="button"
-                          onClick={() => setActiveImageUrl(img.image_url)}
-                          className="aspect-square overflow-hidden rounded-lg border border-slate-200 hover:border-amber-500"
-                        >
-                          <img
-                            src={img.image_url}
-                            alt={img.alt_text || product.name}
-                            className="h-full w-full object-cover"
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {product.sample_file_url && (
-                    <Button variant="outline" size="sm" className="mt-4 w-full" asChild>
-                      <a href={product.sample_file_url} target="_blank" rel="noopener noreferrer">
-                        <Download className="h-3.5 w-3.5" />
-                        Download free sample
-                      </a>
-                    </Button>
-                  )}
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {gallery.slice(0, 6).map((img) => (
+                      <button
+                        key={img.id}
+                        type="button"
+                        onClick={() => setActiveImageUrl(img.image_url)}
+                        className={`aspect-square overflow-hidden rounded-lg border transition-colors ${
+                          activeImageUrl === img.image_url
+                            ? 'border-amber-600 ring-2 ring-amber-100'
+                            : 'border-slate-200 hover:border-amber-500'
+                        }`}
+                      >
+                        <img
+                          src={img.image_url}
+                          alt={img.alt_text || product.name}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
                 </Card>
               )}
 
