@@ -336,3 +336,33 @@ export const PREVIEW_PRODUCT_FAQS: Record<string, ProductFAQ[]> = {
 
 // Keep verified reviews strictly empty until genuine verified buyers submit feedback
 export const PREVIEW_TESTIMONIALS: Testimonial[] = [];
+
+export const PREVIEW_GALLERY_IMAGES: Record<
+  string,
+  { id: string; image_url: string; alt_text: string }[]
+> = {
+  'kids-educational-mega-bundle': [
+    {
+      id: 'preview-kids-1',
+      image_url: '/previews/kids-preview-worksheets.jpg',
+      alt_text: 'Kids Educational Mega Bundle — Alphabet tracing, counting, and shape worksheets preview',
+    },
+    {
+      id: 'preview-kids-2',
+      image_url: '/previews/kids-preview-activities.jpg',
+      alt_text: 'Kids Educational Mega Bundle — Flashcards, maze puzzle, colouring pages, and reward chart preview',
+    },
+  ],
+  'youtube-thumbnail-template-bundle': [
+    {
+      id: 'preview-yt-1',
+      image_url: '/previews/youtube-preview-layouts.jpg',
+      alt_text: '5,000+ YouTube Thumbnail Template Bundle — Tech, Finance, Business & Education layouts preview',
+    },
+    {
+      id: 'preview-yt-2',
+      image_url: '/previews/youtube-preview-niches.jpg',
+      alt_text: '5,000+ YouTube Thumbnail Template Bundle — Gaming, Vlogs, Tutorial & Motivation layouts preview',
+    },
+  ],
+};
