@@ -23,11 +23,7 @@ import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
-import {
-  PREVIEW_GALLERY_IMAGES,
-  PREVIEW_PRODUCT_FAQS,
-  PREVIEW_PRODUCTS,
-} from '@/data/fallbackCatalog';
+import { PREVIEW_PRODUCT_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
 import { trackProductView } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import {
@@ -175,8 +171,6 @@ export function ProductDetailPage() {
   const sizeText = product.file_size_label?.trim() || null;
   const deliveredAs = isYoutube ? '1 shared folder link' : '1 PDF with access link(s)';
   const fallbackProduct = PREVIEW_PRODUCTS.find((p) => p.slug === product.slug);
-  const fallbackGallery = PREVIEW_GALLERY_IMAGES[product.slug] || [];
-  const resolvedImages = images.length > 0 ? images : fallbackGallery;
   const effectiveSpecs =
     product.specifications && product.specifications.length > 0
       ? product.specifications
@@ -184,7 +178,7 @@ export function ProductDetailPage() {
 
   const gallery = [
     ...(product.thumbnail ? [{ id: 'thumb', image_url: product.thumbnail, alt_text: product.name }] : []),
-    ...resolvedImages.filter((img) => img.image_url !== product.thumbnail),
+    ...images.filter((img) => img.image_url !== product.thumbnail),
   ];
 
   const handleBuyNow = () => {

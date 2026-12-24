@@ -37,34 +37,9 @@ SET
   ]'::jsonb
 WHERE slug = 'youtube-thumbnail-template-bundle';
 
--- 3. Insert multi-image preview gallery rows idempotently
-INSERT INTO public.product_images (product_id, image_url, alt_text, display_order, is_primary)
-SELECT p.id, v.image_url, v.alt_text, v.display_order, false
-FROM public.products p
-CROSS JOIN (
-  VALUES
-    ('/previews/kids-preview-worksheets.jpg', 'Kids Educational Mega Bundle — Alphabet tracing, counting, and shape worksheets preview', 1),
-    ('/previews/kids-preview-activities.jpg', 'Kids Educational Mega Bundle — Flashcards, maze puzzle, colouring pages, and reward chart preview', 2)
-) AS v(image_url, alt_text, display_order)
-WHERE p.slug = 'kids-educational-mega-bundle'
-  AND NOT EXISTS (
-    SELECT 1 FROM public.product_images pi
-    WHERE pi.product_id = p.id AND pi.image_url = v.image_url
-  );
-
-INSERT INTO public.product_images (product_id, image_url, alt_text, display_order, is_primary)
-SELECT p.id, v.image_url, v.alt_text, v.display_order, false
-FROM public.products p
-CROSS JOIN (
-  VALUES
-    ('/previews/youtube-preview-layouts.jpg', '5,000+ YouTube Thumbnail Template Bundle — Tech, Finance, Business & Education layouts preview', 1),
-    ('/previews/youtube-preview-niches.jpg', '5,000+ YouTube Thumbnail Template Bundle — Gaming, Vlogs, Tutorial & Motivation layouts preview', 2)
-) AS v(image_url, alt_text, display_order)
-WHERE p.slug = 'youtube-thumbnail-template-bundle'
-  AND NOT EXISTS (
-    SELECT 1 FROM public.product_images pi
-    WHERE pi.product_id = p.id AND pi.image_url = v.image_url
-  );
+-- 3. Remove preview gallery rows if previously inserted
+DELETE FROM public.product_images
+WHERE image_url LIKE '/previews/%';
 
 -- 4. Refresh product FAQs with clear, confident answers
 DELETE FROM public.product_faqs
