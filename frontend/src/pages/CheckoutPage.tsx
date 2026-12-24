@@ -17,6 +17,12 @@ declare global {
       open: () => void;
       on: (event: string, handler: (resp: Record<string, unknown>) => void) => void;
     };
+    Cashfree?: (options: { mode: 'sandbox' | 'production' }) => {
+      checkout: (options: {
+        paymentSessionId: string;
+        redirectTarget?: '_modal' | '_self' | '_blank';
+      }) => Promise<{ error?: { message?: string }; redirect?: boolean; paymentDetails?: unknown }>;
+    };
   }
 }
 
@@ -27,7 +33,7 @@ function loadCheckoutScript(srcUrl: string): Promise<boolean> {
       return;
     }
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${srcUrl}"]`);
-    if (existing && (window.Razorpay || existing.dataset.loaded === 'true')) {
+    if (existing && (window.Razorpay || window.Cashfree || existing.dataset.loaded === 'true')) {
       resolve(true);
       return;
     }
@@ -100,6 +106,8 @@ export function CheckoutPage() {
         orderNumber: string;
         provider: string;
         providerOrderId: string;
+        paymentSessionId?: string | null;
+        checkoutMode?: 'sandbox' | 'production';
         checkoutScriptUrl: string;
         publicKey: string;
         razorpayOrderId: string;
@@ -130,17 +138,83 @@ export function CheckoutPage() {
         throw new Error('Could not load secure payment checkout. Please check your internet connection.');
       }
 
+      const activeProvider = (orderRes.provider || settings.payment_provider || 'razorpay').toLowerCase();
+      const providerOrderId = orderRes.providerOrderId || orderRes.razorpayOrderId;
+
+      if (activeProvider === 'cashfree') {
+        if (!window.Cashfree || !orderRes.paymentSessionId) {
+          throw new Error('Could not initialize Cashfree checkout session.');
+        }
+
+        const cashfree = window.Cashfree({
+          mode: orderRes.checkoutMode || settings.payment_mode || 'production',
+        });
+
+        const cfResult = await cashfree.checkout({
+          paymentSessionId: orderRes.paymentSessionId,
+          redirectTarget: '_modal',
+        });
+
+        if (cfResult?.error) {
+          const reason = cfResult.error.message || 'Payment could not be completed.';
+          try {
+            await apiRequest('/checkout/mark-failed', {
+              method: 'POST',
+              body: JSON.stringify({
+                orderId: orderRes.orderId,
+                provider_order_id: providerOrderId,
+                reason,
+              }),
+            });
+          } catch {
+            // non-blocking
+          }
+          setError(reason);
+          setSubmitting(false);
+          return;
+        }
+
+        if (cfResult?.redirect) {
+          return;
+        }
+
+        try {
+          const verifyRes = await apiRequest<{
+            verified: boolean;
+            orderId: string;
+            orderNumber: string;
+            accessToken: string;
+          }>('/checkout/verify-payment', {
+            method: 'POST',
+            body: JSON.stringify({
+              orderId: orderRes.orderId,
+              provider: 'cashfree',
+              provider_order_id: providerOrderId,
+            }),
+          });
+
+          if (verifyRes.verified && verifyRes.accessToken) {
+            sessionStorage.setItem('last_verified_order_token', verifyRes.accessToken);
+            clearCart();
+            navigate(`/payment/success?token=${encodeURIComponent(verifyRes.accessToken)}`);
+          } else {
+            navigate('/payment/failed');
+          }
+        } catch (verifyErr) {
+          const msg = verifyErr instanceof Error ? verifyErr.message : 'Verification failed';
+          navigate(`/payment/failed?reason=${encodeURIComponent(msg)}`);
+        }
+        return;
+      }
+
       const publicKey = orderRes.publicKey || orderRes.keyId || settings.razorpay_key_id;
       if (!publicKey) {
         throw new Error('Payment gateway key is not configured yet.');
       }
 
-      const activeProvider = (orderRes.provider || settings.payment_provider || 'razorpay').toLowerCase();
       if (activeProvider !== 'razorpay' || !window.Razorpay) {
         throw new Error(`Unsupported or unavailable checkout provider: ${activeProvider}`);
       }
-
-      const providerOrderId = orderRes.providerOrderId || orderRes.razorpayOrderId;
 
       const checkoutClient = new window.Razorpay({
         key: publicKey,

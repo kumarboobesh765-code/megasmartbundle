@@ -112,9 +112,16 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
     let providerOrder;
     try {
       providerOrder = await provider.createOrder({
+        internalOrderId: order.id,
         amountPaise: totals.totalAmount,
         currency: 'INR',
         receipt: order.order_number,
+        customer: {
+          id: customer.id,
+          name: customer.full_name,
+          email: customer.email,
+          phone: customer.mobile,
+        },
         notes: {
           internal_order_id: order.id,
           order_number: order.order_number,
@@ -152,13 +159,18 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
       .limit(1)
       .maybeSingle();
 
-    const resolvedKey = (settings?.razorpay_key_id || providerOrder.publicKey).trim();
+    const resolvedKey =
+      providerOrder.provider === 'razorpay'
+        ? (settings?.razorpay_key_id || providerOrder.publicKey).trim()
+        : providerOrder.publicKey;
 
     res.status(201).json({
       orderId: order.id,
       orderNumber: order.order_number,
       provider: providerOrder.provider,
       providerOrderId: providerOrder.providerOrderId,
+      paymentSessionId: providerOrder.paymentSessionId ?? null,
+      checkoutMode: providerOrder.checkoutMode ?? 'production',
       checkoutScriptUrl: providerOrder.checkoutScriptUrl,
       publicKey: resolvedKey,
       razorpayOrderId: providerOrder.providerOrderId,
@@ -179,7 +191,7 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
 
 const verifyPaymentSchema = z
   .object({
-    orderId: z.string().uuid(),
+    orderId: z.string().uuid().optional(),
     provider: z.string().trim().optional(),
     provider_order_id: z.string().min(1).optional(),
     provider_payment_id: z.string().min(1).optional(),
@@ -191,15 +203,14 @@ const verifyPaymentSchema = z
   .refine(
     (d) =>
       Boolean(
-        (d.provider_order_id || d.razorpay_order_id) &&
-          (d.provider_payment_id || d.razorpay_payment_id) &&
-          (d.provider_signature || d.razorpay_signature)
+        (d.orderId || d.provider_order_id || d.razorpay_order_id) &&
+          (d.provider_order_id || d.razorpay_order_id)
       ),
-    { message: 'Payment verification credentials are required' }
+    { message: 'Order reference is required for payment verification' }
   );
 
 /**
- * Verifies payment signature and fetches authoritative payment state
+ * Verifies payment signature and/or fetches authoritative payment state
  * via the active PaymentProvider before marking the order PAID.
  */
 checkoutRouter.post('/verify-payment', checkoutLimiter, async (req, res, next) => {
@@ -210,11 +221,13 @@ checkoutRouter.post('/verify-payment', checkoutLimiter, async (req, res, next) =
     const providerSignature = body.provider_signature || body.razorpay_signature || '';
 
     const supabase = getSupabaseAdmin();
-    const { data: order, error } = await supabase
-      .from('orders')
-      .select('*')
-      .eq('id', body.orderId)
-      .maybeSingle();
+    let orderQuery = supabase.from('orders').select('*');
+    if (body.orderId) {
+      orderQuery = orderQuery.eq('id', body.orderId);
+    } else {
+      orderQuery = orderQuery.eq('razorpay_order_id', providerOrderId);
+    }
+    const { data: order, error } = await orderQuery.maybeSingle();
 
     if (error || !order) {
       throw new HttpError(404, 'Order not found');
@@ -233,6 +246,10 @@ checkoutRouter.post('/verify-payment', checkoutLimiter, async (req, res, next) =
       body.provider || (storedOrderRecord.payment_provider as string | null | undefined);
     const provider = getPaymentProvider(activeProviderName);
 
+    if (provider.name === 'razorpay' && (!providerPaymentId || !providerSignature)) {
+      throw new HttpError(400, 'Payment signature details are required');
+    }
+
     const verifiedPayment = await provider.verifyPayment({
       providerOrderId,
       providerPaymentId,
@@ -245,7 +262,7 @@ checkoutRouter.post('/verify-payment', checkoutLimiter, async (req, res, next) =
       provider: verifiedPayment.provider,
       razorpayOrderId: verifiedPayment.providerOrderId,
       razorpayPaymentId: verifiedPayment.providerPaymentId,
-      razorpaySignature: verifiedPayment.providerSignature,
+      razorpaySignature: verifiedPayment.providerSignature || null,
       paymentMethod: verifiedPayment.paymentMethod,
       amountPaise: verifiedPayment.amountPaise,
       rawPayload: verifiedPayment.rawPayload,
@@ -363,14 +380,34 @@ export const providerWebhookHandler = [
       }
 
       if (event.providerOrderId) {
-        const { data: order } = await supabase
+        let { data: order, error: findErr } = await supabase
           .from('orders')
           .select('id')
-          .eq('razorpay_order_id', event.providerOrderId)
+          .or(
+            `provider_order_id.eq.${event.providerOrderId},razorpay_order_id.eq.${event.providerOrderId}`
+          )
           .maybeSingle();
 
+        if (findErr) {
+          const fallbackRes = await supabase
+            .from('orders')
+            .select('id')
+            .eq('razorpay_order_id', event.providerOrderId)
+            .maybeSingle();
+          order = fallbackRes.data;
+        }
+
+        const isPaidEvent =
+          event.eventType === 'payment.captured' ||
+          event.eventType === 'order.paid' ||
+          event.eventType === 'PAYMENT_SUCCESS_WEBHOOK';
+        const isFailedEvent =
+          event.eventType === 'payment.failed' ||
+          event.eventType === 'PAYMENT_FAILED_WEBHOOK' ||
+          event.eventType === 'PAYMENT_USER_DROPPED_WEBHOOK';
+
         if (order) {
-          if (event.eventType === 'payment.captured' || event.eventType === 'order.paid') {
+          if (isPaidEvent) {
             if (event.providerPaymentId) {
               await markOrderPaidIdempotent({
                 orderId: order.id,
@@ -382,7 +419,7 @@ export const providerWebhookHandler = [
                 rawPayload: event.rawPayload,
               });
             }
-          } else if (event.eventType === 'payment.failed') {
+          } else if (isFailedEvent) {
             await markOrderFailedIdempotent({
               orderId: order.id,
               provider: event.provider,

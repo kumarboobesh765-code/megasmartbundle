@@ -71,6 +71,7 @@ publicRouter.get('/settings', async (_req, res, next) => {
               ((data as Record<string, unknown>).payment_partner_label as string | undefined) ||
               'our secure payment partner',
             payment_provider: provider.name,
+            payment_mode: provider.getCheckoutMode ? provider.getCheckoutMode() : 'production',
             checkout_script_url: provider.checkoutScriptUrl,
             show_categories: data.show_categories,
             show_compare_price:
@@ -96,6 +97,7 @@ publicRouter.get('/settings', async (_req, res, next) => {
         : {
             payment_partner_label: 'our secure payment partner',
             payment_provider: provider.name,
+            payment_mode: provider.getCheckoutMode ? provider.getCheckoutMode() : 'production',
             checkout_script_url: provider.checkoutScriptUrl,
             razorpay_key_id: env.RAZORPAY_KEY_ID || null,
           },

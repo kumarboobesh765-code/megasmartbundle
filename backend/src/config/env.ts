@@ -23,6 +23,11 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().default(''),
   RAZORPAY_WEBHOOK_SECRET: z.string().default(''),
 
+  CASHFREE_APP_ID: z.string().default(''),
+  CASHFREE_SECRET_KEY: z.string().default(''),
+  CASHFREE_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  CASHFREE_WEBHOOK_SECRET: z.string().default(''),
+
   RESEND_API_KEY: z.string().default(''),
   EMAIL_FROM: z.string().default('MegaSmartBundle <orders@megasmartbundle.com>'),
 

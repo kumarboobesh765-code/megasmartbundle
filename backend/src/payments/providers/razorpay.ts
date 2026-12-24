@@ -67,10 +67,16 @@ export class RazorpayPaymentProvider implements PaymentProvider {
   }
 
   async verifyPayment(payload: VerifyProviderPaymentInput): Promise<VerifyProviderPaymentResult> {
+    const paymentId = payload.providerPaymentId?.trim();
+    const signature = payload.providerSignature?.trim();
+    if (!paymentId || !signature) {
+      throw new HttpError(400, 'Missing payment verification parameters');
+    }
+
     const signatureValid = verifyRazorpayPaymentSignature({
       razorpayOrderId: payload.providerOrderId,
-      razorpayPaymentId: payload.providerPaymentId,
-      razorpaySignature: payload.providerSignature,
+      razorpayPaymentId: paymentId,
+      razorpaySignature: signature,
     });
 
     if (!signatureValid) {
@@ -79,7 +85,7 @@ export class RazorpayPaymentProvider implements PaymentProvider {
 
     const razorpay = getRazorpayClient();
     const rzpPayment = await razorpay.payments
-      .fetch(payload.providerPaymentId)
+      .fetch(paymentId)
       .catch((err) => {
         throw new HttpError(502, `Payment verification error: ${extractRazorpayErrorMessage(err)}`);
       });
@@ -100,8 +106,8 @@ export class RazorpayPaymentProvider implements PaymentProvider {
       verified: true,
       provider: this.name,
       providerOrderId: payload.providerOrderId,
-      providerPaymentId: payload.providerPaymentId,
-      providerSignature: payload.providerSignature,
+      providerPaymentId: paymentId,
+      providerSignature: signature,
       paymentMethod: rzpPayment.method ?? null,
       amountPaise: Number(rzpPayment.amount),
       status: rzpPayment.status,
