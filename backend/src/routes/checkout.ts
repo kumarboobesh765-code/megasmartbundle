@@ -1,5 +1,6 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
+import { formatPhoneForProvider, validateAndNormalizePhone } from '../lib/phone.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { checkoutLimiter } from '../middleware/rateLimit.js';
@@ -13,14 +14,23 @@ import {
 export const checkoutRouter = Router();
 
 const createOrderSchema = z.object({
-  customer: z.object({
-    fullName: z.string().trim().min(2, 'Full name is required').max(120),
-    email: z.string().trim().email('Valid email is required').max(180),
-    mobile: z
-      .string()
-      .trim()
-      .regex(/^[+]?[0-9\s-]{8,16}$/, 'Valid mobile number is required'),
-  }),
+  customer: z
+    .object({
+      fullName: z.string().trim().min(2, 'Full name is required').max(120),
+      email: z.string().trim().email('Valid email is required').max(180),
+      mobile: z.string().trim().min(3, 'Please enter a valid mobile number').max(30),
+      phoneCountry: z.string().trim().length(2).optional(),
+    })
+    .superRefine((customer, ctx) => {
+      const check = validateAndNormalizePhone(customer.mobile, customer.phoneCountry);
+      if (!check.valid) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['mobile'],
+          message: check.error,
+        });
+      }
+    }),
   items: z
     .array(
       z.object({
@@ -42,24 +52,53 @@ const createOrderSchema = z.object({
 checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => {
   try {
     const payload = createOrderSchema.parse(req.body);
+    const phoneCheck = validateAndNormalizePhone(
+      payload.customer.mobile,
+      payload.customer.phoneCountry
+    );
+    if (!phoneCheck.valid) {
+      throw new HttpError(400, phoneCheck.error);
+    }
+
     const supabase = getSupabaseAdmin();
     const provider = getPaymentProvider();
 
     const totals = await calculateAuthoritativeOrderTotals(payload.items);
     const normalizedEmail = payload.customer.email.toLowerCase();
 
-    const { data: customer, error: customerError } = await supabase
+    let { data: customer, error: customerError } = await supabase
       .from('customers')
       .upsert(
         {
           full_name: payload.customer.fullName,
           email: normalizedEmail,
-          mobile: payload.customer.mobile,
+          mobile: phoneCheck.e164,
+          phone_e164: phoneCheck.e164,
+          phone_country: phoneCheck.country,
+          phone_invalid: false,
         },
         { onConflict: 'email' }
       )
       .select('id, full_name, email, mobile')
       .single();
+
+    // Compatibility fallback if 013_phone_e164_normalization.sql has not run yet
+    if (customerError) {
+      const fallbackRes = await supabase
+        .from('customers')
+        .upsert(
+          {
+            full_name: payload.customer.fullName,
+            email: normalizedEmail,
+            mobile: phoneCheck.e164,
+          },
+          { onConflict: 'email' }
+        )
+        .select('id, full_name, email, mobile')
+        .single();
+      customer = fallbackRes.data;
+      customerError = fallbackRes.error;
+    }
 
     if (customerError || !customer) {
       throw new HttpError(500, 'Could not save customer details');
@@ -68,7 +107,7 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
     const { generateOrderNumber } = await import('../lib/crypto.js');
     const orderNumber = generateOrderNumber();
 
-    const { data: order, error: orderError } = await supabase
+    let { data: order, error: orderError } = await supabase
       .from('orders')
       .insert({
         order_number: orderNumber,
@@ -79,12 +118,36 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
         currency: 'INR',
         order_status: 'pending',
         payment_status: 'pending',
+        phone_e164: phoneCheck.e164,
+        phone_country: phoneCheck.country,
         accepted_terms_at: new Date().toISOString(),
         ip_address: req.ip || null,
         user_agent: req.get('user-agent') || null,
       })
       .select('id, order_number, total_amount, currency')
       .single();
+
+    if (orderError) {
+      const fallbackOrder = await supabase
+        .from('orders')
+        .insert({
+          order_number: orderNumber,
+          customer_id: customer.id,
+          subtotal: totals.subtotal,
+          discount: totals.discount,
+          total_amount: totals.totalAmount,
+          currency: 'INR',
+          order_status: 'pending',
+          payment_status: 'pending',
+          accepted_terms_at: new Date().toISOString(),
+          ip_address: req.ip || null,
+          user_agent: req.get('user-agent') || null,
+        })
+        .select('id, order_number, total_amount, currency')
+        .single();
+      order = fallbackOrder.data;
+      orderError = fallbackOrder.error;
+    }
 
     if (orderError || !order) {
       throw new HttpError(500, 'Could not initialize order');
@@ -120,7 +183,7 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
           id: customer.id,
           name: customer.full_name,
           email: customer.email,
-          phone: customer.mobile,
+          phone: phoneCheck.e164,
         },
         notes: {
           internal_order_id: order.id,
@@ -181,7 +244,7 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
       prefill: {
         name: customer.full_name,
         email: customer.email,
-        contact: customer.mobile,
+        contact: formatPhoneForProvider(phoneCheck.e164, providerOrder.provider),
       },
     });
   } catch (err) {

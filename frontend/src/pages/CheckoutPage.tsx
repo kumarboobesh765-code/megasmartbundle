@@ -1,14 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { isSupportedCountry, type CountryCode } from 'libphonenumber-js';
 import { Lock, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { SeoHead } from '@/components/shared/SeoHead';
 import { Button } from '@/components/ui/Button';
 import { Card, EmptyState } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { PhoneInput } from '@/components/ui/PhoneInput';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
 import { trackBeginCheckout } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
+import {
+  detectBrowserPhoneCountry,
+  getSavedPhoneCountry,
+  savePhoneCountry,
+  validateCheckoutPhone,
+} from '@/lib/phone';
 import { formatINR, getEffectivePrice } from '@/lib/utils';
 
 declare global {
@@ -57,9 +65,38 @@ export function CheckoutPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
+  const [phoneCountry, setPhoneCountry] = useState<CountryCode>(
+    () => getSavedPhoneCountry() || detectBrowserPhoneCountry()
+  );
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const userPickedCountryRef = useRef(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const phoneValidation = validateCheckoutPhone(mobile, phoneCountry);
+
+  useEffect(() => {
+    const saved = getSavedPhoneCountry();
+    if (saved) return;
+
+    let active = true;
+    apiRequest<{ country: string | null }>('/geo')
+      .then((res) => {
+        if (!active || userPickedCountryRef.current) return;
+        const headerCountry = res.country?.trim().toUpperCase();
+        if (headerCountry && isSupportedCountry(headerCountry)) {
+          setPhoneCountry(headerCountry as CountryCode);
+        }
+      })
+      .catch(() => {
+        // fallback already initialized from browser hint / IN
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (items.length > 0) {
@@ -93,6 +130,12 @@ export function CheckoutPage() {
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setPhoneTouched(true);
+
+    if (!phoneValidation.valid || !phoneValidation.e164) {
+      setError(phoneValidation.error || 'Please enter a valid mobile number.');
+      return;
+    }
 
     if (!acceptedTerms) {
       setError('Please accept the Terms and Conditions to continue.');
@@ -122,7 +165,8 @@ export function CheckoutPage() {
           customer: {
             fullName: fullName.trim(),
             email: email.trim(),
-            mobile: mobile.trim(),
+            mobile: phoneValidation.e164,
+            phoneCountry: phoneValidation.country,
           },
           items: items.map((i) => ({
             productId: i.product.id,
@@ -392,15 +436,32 @@ export function CheckoutPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label
+                  htmlFor="checkout-mobile"
+                  className="mb-1.5 block text-xs font-semibold text-slate-700"
+                >
                   Mobile Number *
                 </label>
-                <Input
-                  required
-                  type="tel"
-                  placeholder="+91 98765 43210"
+                <PhoneInput
+                  id="checkout-mobile"
                   value={mobile}
-                  onChange={(e) => setMobile(e.target.value)}
+                  country={phoneCountry}
+                  disabled={submitting}
+                  error={phoneValidation.error}
+                  showError={(phoneTouched || mobile.length > 0) && !phoneValidation.valid}
+                  onChange={(nextValue, nextCountry) => {
+                    if (nextCountry !== phoneCountry) {
+                      userPickedCountryRef.current = true;
+                      setPhoneCountry(nextCountry);
+                    }
+                    setMobile(nextValue);
+                  }}
+                  onCountrySelect={(nextCountry) => {
+                    userPickedCountryRef.current = true;
+                    setPhoneCountry(nextCountry);
+                    savePhoneCountry(nextCountry);
+                  }}
+                  onBlur={() => setPhoneTouched(true)}
                 />
               </div>
 
@@ -440,14 +501,19 @@ export function CheckoutPage() {
 
               <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs text-emerald-950">
                 <p className="font-semibold">
-                  Instant Google Drive link on screen &amp; by email · 30-day refund guarantee
+                  Instant Google Drive link on screen &amp; by email · Digital downloads are non-refundable
                 </p>
                 <p className="mt-0.5 text-[11px] text-emerald-800">
                   Supports UPI (GPay, PhonePe, Paytm), Cards, Net Banking &amp; Wallets
                 </p>
               </div>
 
-              <Button type="submit" size="lg" className="h-auto min-h-12 w-full whitespace-normal py-2.5 text-center" disabled={submitting}>
+              <Button
+                type="submit"
+                size="lg"
+                className="h-auto min-h-12 w-full whitespace-normal py-2.5 text-center"
+                disabled={submitting || !phoneValidation.valid}
+              >
                 <Lock className="h-4 w-4 shrink-0" />
                 {submitting
                   ? 'Opening Secure Checkout...'

@@ -37,8 +37,8 @@ import type { Product, ProductFAQ, Testimonial } from '@/types';
 const WHY_CHOOSE_ITEMS = [
   {
     icon: CheckCircle2,
-    title: '30-Day Refund Guarantee',
-    desc: 'No-questions-asked 30-day refund policy with clear, transparent terms.',
+    title: 'Ready-to-Use Collections',
+    desc: 'Organised, reusable digital packs ready immediately after checkout with zero shipping wait.',
   },
   {
     icon: Download,

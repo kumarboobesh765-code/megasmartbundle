@@ -24,8 +24,9 @@ export function errorHandler(
   _next: NextFunction
 ): void {
   if (err instanceof ZodError) {
+    const firstMessage = err.issues[0]?.message;
     res.status(400).json({
-      error: 'Validation failed',
+      error: firstMessage || 'Validation failed',
       details: err.flatten().fieldErrors,
     });
     return;

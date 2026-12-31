@@ -54,7 +54,7 @@ FROM public.products,
   ('What age groups is it suitable for?', 'The collection spans early preschool foundations through primary-school practice levels so parents and teachers can choose age-appropriate sheets.', 3),
   ('Can teachers and parents print the worksheets more than once?', 'Yes. You can print and use the pages as many times as needed for your own family or classroom under our Licence & Usage terms.', 4),
   ('Can I resell or share the files?', 'No. All files are for personal, family, or classroom use only. Reselling or redistributing the files or links is not permitted.', 5),
-  ('Can I get a refund?', 'Yes, within 30 days of purchase. See our Refund & Cancellation Policy or email megasmartbundle@gmail.com with your Order ID.', 6)
+  ('Can I get a refund?', 'All products are digital downloads with instant delivery, so purchases are final and non-refundable. See our Refund & Cancellation Policy for duplicate charges.', 6)
 ) AS v(q, a, ord)
 WHERE slug = 'kids-educational-mega-bundle';
 
@@ -67,7 +67,7 @@ FROM public.products,
   ('What categories are included in the 5,000+ bundle?', 'It covers Gaming, Trading & Finance, Tech, Vlogs, Education, Business, Motivation, and more.', 3),
   ('Can I use the thumbnails for my YouTube channel and client videos?', 'Yes. You can customise and export finished thumbnail images for your own channels and client projects. Reselling the editable template files is not allowed.', 4),
   ('Is this a physical product?', 'No. It is 100% digital; nothing is physically shipped.', 5),
-  ('Can I get a refund?', 'Yes, within 30 days of purchase. See our Refund & Cancellation Policy or email megasmartbundle@gmail.com with your Order ID.', 6)
+  ('Can I get a refund?', 'All products are digital downloads with instant delivery, so purchases are final and non-refundable. See our Refund & Cancellation Policy for duplicate charges.', 6)
 ) AS v(q, a, ord)
 WHERE slug = 'youtube-thumbnail-template-bundle';
 

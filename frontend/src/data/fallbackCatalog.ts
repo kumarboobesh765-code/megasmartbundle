@@ -44,7 +44,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
       'Personal, family and classroom printable licence',
       '1 PDF with Google Drive access link(s) delivered after payment',
       'No physical item shipped — instant online access',
-      '30-day no-questions-asked refund guarantee',
+      'Non-refundable digital delivery (all sales final once accessed)',
     ],
     specifications: [
       { label: 'Product type', value: 'Digital download (printable)' },
@@ -108,7 +108,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
       'Use for your own channels and client video thumbnails',
       'Customisable text, colours and imagery',
       '1 shared Google Drive folder link delivered after payment',
-      '30-day no-questions-asked refund guarantee',
+      'Non-refundable digital delivery (all sales final once accessed)',
     ],
     specifications: [
       { label: 'Product type', value: 'Digital download (editable templates)' },
@@ -193,7 +193,7 @@ export const PREVIEW_GENERAL_FAQS: ProductFAQ[] = [
     faq_group: 'general',
     question: 'What is your refund policy?',
     answer:
-      'We offer a 30-day no-questions-asked refund policy. Email megasmartbundle@gmail.com or message +91 97313 59085 on WhatsApp with your Order ID within 30 days of purchase.',
+      'All products on MegaSmartBundle are 100% digital downloads delivered immediately after payment verification, so all sales are final and non-refundable. For duplicate charges or download assistance, email megasmartbundle@gmail.com with your Order ID.',
     display_order: 6,
   },
   {
@@ -274,7 +274,7 @@ export const PREVIEW_PRODUCT_FAQS: Record<string, ProductFAQ[]> = {
       product_id: 'preview-kids-educational-bundle',
       faq_group: 'kids',
       question: 'Can I get a refund?',
-      answer: 'Yes, within 30 days. See our Refund Policy.',
+      answer: 'All products are digital downloads with instant delivery, so purchases are final and non-refundable. Contact megasmartbundle@gmail.com if you face a duplicate charge or download issue.',
       display_order: 6,
     },
   ],
@@ -328,7 +328,7 @@ export const PREVIEW_PRODUCT_FAQS: Record<string, ProductFAQ[]> = {
       product_id: 'preview-youtube-thumbnail-bundle',
       faq_group: 'youtube',
       question: 'Can I get a refund?',
-      answer: 'Yes, within 30 days. See our Refund Policy.',
+      answer: 'All products are digital downloads with instant delivery, so purchases are final and non-refundable. Contact megasmartbundle@gmail.com if you face a duplicate charge or download issue.',
       display_order: 6,
     },
   ],

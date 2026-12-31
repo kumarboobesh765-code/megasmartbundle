@@ -219,7 +219,7 @@ export function AboutPage() {
                 <li className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                   <span>
-                    30-day no-questions-asked{' '}
+                    All digital products are non-refundable once delivered — see our{' '}
                     <Link to="/refund-policy" className="font-semibold text-amber-700 hover:underline">
                       Refund Policy
                     </Link>

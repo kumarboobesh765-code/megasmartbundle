@@ -479,7 +479,7 @@ export function ProductDetailPage() {
                 <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>Secure checkout · UPI, Cards, Net Banking &amp; Wallets · 30-day refund</span>
+                    <span>Secure checkout · UPI, Cards, Net Banking &amp; Wallets · Instant access</span>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     Sold by {businessName} (operated by {ownerName})
@@ -560,7 +560,7 @@ export function ProductDetailPage() {
                   <li>• Instant digital delivery via Google Drive link on screen and email.</li>
                   <li>• No physical shipping or shipping charges.</li>
                   <li>• Recover orders anytime via <Link to="/my-orders" className="font-semibold text-amber-700 hover:underline">My Orders</Link>.</li>
-                  <li>• 30-day no-questions-asked <Link to="/refund-policy" className="font-semibold text-amber-700 hover:underline">Refund Policy</Link>.</li>
+                  <li>• Digital products are non-refundable once delivered (<Link to="/refund-policy" className="font-semibold text-amber-700 hover:underline">Refund Policy</Link>).</li>
                   <li>• <Link to="/licence" className="font-semibold text-amber-700 hover:underline">Licence &amp; Usage Rights</Link>.</li>
                   <li>• Support ({settings.support_hours || '9:00 AM – 10:00 PM IST'}): {settings.contact_email || 'megasmartbundle@gmail.com'}</li>
                 </ul>
