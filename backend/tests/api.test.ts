@@ -78,3 +78,39 @@ test('Unknown API endpoints return 404 JSON', async () => {
     assert.equal(body.error, 'Endpoint not found');
   });
 });
+
+test('GET /api/geo reads x-vercel-ip-country header cleanly', async () => {
+  await withServer(async (baseUrl) => {
+    const noHeader = await fetch(`${baseUrl}/api/geo`);
+    assert.equal(noHeader.status, 200);
+    assert.deepEqual(await noHeader.json(), { country: null });
+
+    const withHeader = await fetch(`${baseUrl}/api/geo`, {
+      headers: { 'x-vercel-ip-country': 'us' },
+    });
+    assert.equal(withHeader.status, 200);
+    assert.deepEqual(await withHeader.json(), { country: 'US' });
+  });
+});
+
+test('POST /api/checkout/create-order blocks 11-digit Indian number 98765433210 with 400 before gateway', async () => {
+  await withServer(async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/checkout/create-order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer: {
+          fullName: 'Test Buyer',
+          email: 'buyer@example.com',
+          mobile: '98765433210',
+          phoneCountry: 'IN',
+        },
+        items: [{ productId: '709804f4-de62-45f1-9790-9c805c52526a', quantity: 1 }],
+        acceptedTerms: true,
+      }),
+    });
+    assert.equal(res.status, 400);
+    const body = (await res.json()) as { error: string };
+    assert.equal(body.error, 'Please enter a valid 10-digit mobile number');
+  });
+});

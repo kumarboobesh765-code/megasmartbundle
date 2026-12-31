@@ -26,8 +26,8 @@ const POLICY_META: Record<
   },
   refund: {
     title: 'Refund and Cancellation Policy',
-    subtitle: 'Transparent 30-day no-questions-asked refund terms for digital product purchases.',
-    badge: '30-Day Refund',
+    subtitle: 'All digital product sales are final due to instant online delivery.',
+    badge: 'No Refund Policy',
     canonicalPath: '/refund-policy',
   },
   delivery: {
@@ -89,12 +89,11 @@ export function PolicyPage({ type }: { type: PolicyType }) {
       { id: 'priv-16', label: '10. Contact Us' },
     ],
     refund: [
-      { id: 'ref-1', label: '1. 30-Day Guarantee' },
-      { id: 'ref-2', label: '2. Cancellation Policy' },
-      { id: 'ref-3', label: '3. Duplicate / Failed Payments' },
-      { id: 'ref-4', label: '4. Processing Timeline' },
-      { id: 'ref-5', label: '5. After a Refund' },
-      { id: 'ref-6', label: '6. How to Request' },
+      { id: 'ref-1', label: '1. No Refund Policy' },
+      { id: 'ref-2', label: '2. No Cancellations' },
+      { id: 'ref-3', label: '3. Duplicate & Failed Payments' },
+      { id: 'ref-4', label: '4. Technical Delivery Help' },
+      { id: 'ref-5', label: '5. Support Contact' },
     ],
     delivery: [
       { id: 'del-1', label: '1. Digital-Only Delivery' },
@@ -229,15 +228,14 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                 <section id="terms-6" className="space-y-2 scroll-mt-24">
                   <h2 className="text-base font-bold text-slate-950">6. Refund Policy</h2>
                   <p>
-                    We offer a 30-day no-questions-asked refund policy. To request a refund, email{' '}
-                    <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">
-                      {supportEmail}
-                    </a>{' '}
-                    with your Order ID. Full details are set out in our{' '}
+                    All products sold on {businessName} are 100% digital downloadable resources
+                    delivered instantly after payment verification. Therefore, all sales are final
+                    and non-refundable, and orders cannot be cancelled once delivered. Please read
+                    our{' '}
                     <Link to="/refund-policy" className="font-semibold text-indigo-600 hover:underline">
                       Refund and Cancellation Policy
-                    </Link>
-                    .
+                    </Link>{' '}
+                    for details on failed or duplicate transactions.
                   </p>
                 </section>
 
@@ -477,20 +475,20 @@ export function PolicyPage({ type }: { type: PolicyType }) {
             {type === 'refund' && (
               <>
                 <section id="ref-1" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">1. 30-Day No-Questions-Asked Refund Policy</h2>
+                  <h2 className="text-base font-bold text-slate-950">1. No Refund Policy (Digital Products)</h2>
                   <p>
-                    At {businessName}, customer satisfaction comes first. Every digital bundle
-                    purchase is covered by a <strong>30-day no-questions-asked refund policy</strong>{' '}
-                    from the date of purchase.
+                    All products sold on {businessName} are <strong>100% digital downloadable
+                    resources</strong> that provide immediate access upon payment verification.
+                    Because digital files cannot be returned once accessed,{' '}
+                    <strong>all sales are final and non-refundable</strong>.
                   </p>
                 </section>
 
                 <section id="ref-2" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">2. Order Cancellation Conditions</h2>
+                  <h2 className="text-base font-bold text-slate-950">2. No Order Cancellations</h2>
                   <p>
-                    As our digital products are delivered instantly after payment verification, orders
-                    cannot be cancelled mid-delivery after payment is captured. However, you can
-                    easily request a full refund within <strong>30 days</strong> of purchase.
+                    Because download access is generated and delivered automatically right after
+                    payment confirmation, orders cannot be cancelled once completed.
                   </p>
                 </section>
 
@@ -498,40 +496,33 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                   <h2 className="text-base font-bold text-slate-950">3. Failed, Cancelled &amp; Duplicate Payments</h2>
                   <ul className="list-disc space-y-1.5 pl-5">
                     <li>
-                      <strong>Failed or cancelled payments:</strong> If money is debited during an
-                      unconfirmed or interrupted transaction, our payment gateway partner
-                      automatically reconciles or reverses it to your bank/UPI source account
-                      within standard banking timelines.
+                      <strong>Failed or interrupted payments:</strong> If money is debited during an
+                      unconfirmed transaction where order confirmation was not issued, our payment
+                      gateway partner and your bank automatically reverse the amount to your original
+                      payment method (typically within 5–7 working days).
                     </li>
                     <li>
-                      <strong>Duplicate payments:</strong> If you are accidentally charged twice for
-                      the same order, contact us with both payment references and we will initiate
-                      a full refund of the duplicate charge promptly.
+                      <strong>Duplicate payments:</strong> If you are accidentally charged more than
+                      once for the exact same order, contact us with your Order ID and payment
+                      references. After verifying the duplicate charge, we will initiate a refund of
+                      the extra charge within 2 working days (credited by your bank within 5–7
+                      working days).
                     </li>
                   </ul>
                 </section>
 
                 <section id="ref-4" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">4. Refund Processing Timeline</h2>
+                  <h2 className="text-base font-bold text-slate-950">4. Technical Download Assistance</h2>
                   <p>
-                    Refunds are initiated within <strong>2 working days</strong> of receiving your
-                    request. Refunds are credited via the original payment method through our payment
-                    gateway partner, usually within <strong>5–7 working days</strong>, depending on
-                    your bank.
+                    If you completed a valid payment and did not receive your Google Drive link or
+                    face any difficulty accessing your files, contact us with your Order ID and we
+                    will promptly resend or restore working download access.
                   </p>
                 </section>
 
                 <section id="ref-5" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">5. After a Refund Is Processed</h2>
-                  <p>
-                    Once a refund is issued for an order, access to the Google Drive link and order
-                    download portal is removed, and your usage licence for that product ends.
-                  </p>
-                </section>
-
-                <section id="ref-6" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">6. How to Request a Refund</h2>
-                  <p>Share your Order ID and purchase email via either channel:</p>
+                  <h2 className="text-base font-bold text-slate-950">5. Support Contact</h2>
+                  <p>For billing enquiries, duplicate charges, or download help:</p>
                   <ul className="list-disc space-y-1 pl-5">
                     <li>
                       Email:{' '}

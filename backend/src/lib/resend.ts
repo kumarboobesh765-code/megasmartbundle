@@ -169,7 +169,7 @@ function wrapEmailLayout(branding: StoreBranding, title: string, bodyHtml: strin
               <p style="margin:0 0 6px;">${escapeHtml(branding.businessAddress)}</p>
               <p style="margin:0 0 8px;">Support Email: <a href="mailto:${escapeHtml(branding.contactEmail)}" style="color:#d97706;text-decoration:none;font-weight:600;">${escapeHtml(branding.contactEmail)}</a> · WhatsApp / Phone: ${escapeHtml(branding.supportPhone)} (${escapeHtml(branding.supportHours)})</p>
               <p style="margin:0 0 8px;">
-                <a href="${escapeHtml(baseUrl)}/refund-policy" style="color:#52525b;text-decoration:underline;">Refund Policy (30 Days)</a> ·
+                <a href="${escapeHtml(baseUrl)}/refund-policy" style="color:#52525b;text-decoration:underline;">Refund Policy</a> ·
                 <a href="${escapeHtml(baseUrl)}/delivery-policy" style="color:#52525b;text-decoration:underline;">Delivery Policy</a> ·
                 <a href="${escapeHtml(baseUrl)}/licence" style="color:#52525b;text-decoration:underline;">Licence &amp; Usage</a>
               </p>
@@ -368,7 +368,7 @@ export async function sendOrderConfirmationEmail(params: {
     <ol style="margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.6;color:#52525b;">
       <li>Open your Google Drive link above (or click <strong>Open Order Access Portal</strong>).</li>
       <li>Select <strong>Download</strong> or <strong>Add to Drive</strong> to save files to your device.</li>
-      <li>You have a 30-day no-questions-asked refund window — view our <a href="${escapeHtml(branding.websiteUrl.replace(/\/$/, ''))}/refund-policy" style="color:#d97706;">Refund Policy</a> anytime.</li>
+      <li>All products are digital downloads with instant delivery and are non-refundable once accessed — view our <a href="${escapeHtml(branding.websiteUrl.replace(/\/$/, ''))}/refund-policy" style="color:#d97706;">Refund &amp; Cancellation Policy</a> for details on duplicate or failed charges.</li>
     </ol>
   `;
 

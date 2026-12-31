@@ -971,7 +971,7 @@ adminRouter.post('/orders/:id/refund', async (req, res, next) => {
     const reason =
       typeof req.body?.reason === 'string' && req.body.reason.trim()
         ? req.body.reason.trim().slice(0, 500)
-        : '30-day refund policy request';
+        : 'Duplicate charge or unresolved technical issue';
 
     const supabase = getSupabaseAdmin();
     const { data: order } = await supabase

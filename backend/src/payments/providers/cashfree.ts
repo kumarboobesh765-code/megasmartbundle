@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { env } from '../../config/env.js';
+import { formatPhoneForProvider } from '../../lib/phone.js';
 import { HttpError } from '../../middleware/errorHandler.js';
 import type {
   CreateProviderOrderInput,
@@ -110,7 +111,7 @@ export class CashfreePaymentProvider implements PaymentProvider {
     const frontendBase = env.FRONTEND_URL.replace(/\/$/, '');
     const backendBase = env.BACKEND_URL.replace(/\/$/, '');
 
-    const rawPhone = (order.customer?.phone || '').replace(/[^0-9+]/g, '');
+    const formattedPhone = formatPhoneForProvider(order.customer?.phone || '', this.name);
     const sanitizedCustomerId = (
       order.customer?.id ||
       order.customer?.email ||
@@ -134,7 +135,7 @@ export class CashfreePaymentProvider implements PaymentProvider {
         customer_id: sanitizedCustomerId,
         customer_name: order.customer?.name || 'Customer',
         customer_email: order.customer?.email || 'megasmartbundle@gmail.com',
-        customer_phone: rawPhone.length >= 10 ? rawPhone : '9999999999',
+        customer_phone: formattedPhone,
       },
       order_meta: {
         return_url: `${frontendBase}/payment/success?${returnParams.toString()}&order_id={order_id}`,

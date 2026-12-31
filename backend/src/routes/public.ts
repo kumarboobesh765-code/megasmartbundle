@@ -26,6 +26,16 @@ publicRouter.get('/health', (_req, res) => {
   });
 });
 
+publicRouter.get('/geo', (req, res) => {
+  const raw = req.headers['x-vercel-ip-country'];
+  const headerValue = Array.isArray(raw) ? raw[0] : raw;
+  const country =
+    typeof headerValue === 'string' && /^[A-Za-z]{2}$/.test(headerValue.trim())
+      ? headerValue.trim().toUpperCase()
+      : null;
+  res.json({ country });
+});
+
 /**
  * Public store settings (branding, colors, policies, analytics IDs, active payment config).
  * Never exposes private credentials.
