@@ -44,6 +44,11 @@ const createOrderSchema = z.object({
     errorMap: () => ({ message: 'You must accept the Terms and Conditions' }),
   }),
   clientOrderId: z.string().uuid().optional(),
+  initiateCheckoutEventId: z
+    .string()
+    .trim()
+    .regex(/^ic_[A-Za-z0-9_-]{8,100}$/)
+    .optional(),
   meta: z
     .object({
       fbp: z.string().max(200).optional(),
@@ -200,10 +205,12 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
       throw new HttpError(500, 'Could not save order items');
     }
 
-    // Fire InitiateCheckout via Meta CAPI (non-blocking, deduplicated with browser eventID = "ic_" + order.id)
+    const initiateCheckoutEventId = payload.initiateCheckoutEventId || `ic_${order.id}`;
+
+    // Fire InitiateCheckout via Meta CAPI (non-blocking, deduplicated with browser eventID)
     void sendMetaEvent({
       eventName: 'InitiateCheckout',
-      eventId: `ic_${order.id}`,
+      eventId: initiateCheckoutEventId,
       eventSourceUrl: metaCtx.eventSourceUrl,
       userData: {
         email: customer.email,

@@ -136,8 +136,24 @@ export function buildMetaUserData(input: MetaCapiUserDataInput): Record<string, 
   return userData;
 }
 
+export function getMetaCapiStartupStatusMessage(): string {
+  const pixelId = (process.env.META_PIXEL_ID ?? env.META_PIXEL_ID).trim();
+  const accessToken = (process.env.META_CAPI_ACCESS_TOKEN ?? env.META_CAPI_ACCESS_TOKEN).trim();
+  const enabled = Boolean(pixelId && accessToken);
+  const testMode = Boolean(process.env.META_TEST_EVENT_CODE?.trim());
+  return `Meta CAPI: ${enabled ? 'enabled' : 'disabled'}, test mode: ${testMode ? 'on' : 'off'}`;
+}
+
+let startupStatusLogged = false;
+
+export function logMetaCapiStartupStatus(): void {
+  if (startupStatusLogged || env.NODE_ENV === 'test') return;
+  startupStatusLogged = true;
+  console.log(getMetaCapiStartupStatusMessage());
+}
+
 export function buildMetaEventPayload(params: SendMetaEventParams): Record<string, unknown> {
-  const testCode = env.META_TEST_EVENT_CODE.trim();
+  const testCode = process.env.META_TEST_EVENT_CODE?.trim() || '';
   const eventRecord: Record<string, unknown> = {
     event_name: params.eventName,
     event_time: params.eventTime ?? Math.floor(Date.now() / 1000),
@@ -173,15 +189,16 @@ export function buildMetaEventPayload(params: SendMetaEventParams): Record<strin
  * Uses a 3-second timeout and 1 automatic retry; never throws or blocks checkout/payments.
  */
 export async function sendMetaEvent(params: SendMetaEventParams): Promise<boolean> {
-  const pixelId = env.META_PIXEL_ID.trim();
-  const accessToken = env.META_CAPI_ACCESS_TOKEN.trim();
-  const testCode = env.META_TEST_EVENT_CODE.trim();
+  const pixelId = (process.env.META_PIXEL_ID ?? env.META_PIXEL_ID).trim();
+  const accessToken = (process.env.META_CAPI_ACCESS_TOKEN ?? env.META_CAPI_ACCESS_TOKEN).trim();
+  const testCode = process.env.META_TEST_EVENT_CODE?.trim() || '';
+  const nodeEnv = process.env.NODE_ENV || env.NODE_ENV;
 
   if (!pixelId || !accessToken) {
     return false;
   }
 
-  if (env.NODE_ENV !== 'production' && !testCode) {
+  if (nodeEnv !== 'production' && !testCode) {
     return false;
   }
 

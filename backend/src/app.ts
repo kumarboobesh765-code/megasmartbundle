@@ -8,8 +8,10 @@ import { adminRouter } from './routes/admin.js';
 import { checkoutRouter, providerWebhookHandler } from './routes/checkout.js';
 import { ordersRouter } from './routes/orders.js';
 import { publicRouter } from './routes/public.js';
+import { logMetaCapiStartupStatus } from './services/metaCapi.js';
 
 export function createApp() {
+  logMetaCapiStartupStatus();
   const app = express();
 
   // Trust proxy for accurate rate limiting behind Render/Railway/Vercel proxies

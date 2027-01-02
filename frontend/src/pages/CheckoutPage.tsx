@@ -75,11 +75,15 @@ export function CheckoutPage() {
   const [phoneTouched, setPhoneTouched] = useState(false);
   const userPickedCountryRef = useRef(false);
   const trackedCheckoutVisitRef = useRef(false);
-  const clientOrderIdRef = useRef<string>(
+  const isUuidClientOrderIdRef = useRef<boolean>(
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+  );
+  const clientOrderIdRef = useRef<string>(
+    isUuidClientOrderIdRef.current
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(16).slice(2)}`
   );
+  const initiateCheckoutEventIdRef = useRef<string>(`ic_${clientOrderIdRef.current}`);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,7 +123,7 @@ export function CheckoutPage() {
       totalPaise,
       items.map((i) => i.product.id),
       items.reduce((sum, i) => sum + i.quantity, 0),
-      `ic_${clientOrderIdRef.current}`
+      initiateCheckoutEventIdRef.current
     );
   }, [items, totalPaise, storeLoading]);
 
@@ -194,7 +198,8 @@ export function CheckoutPage() {
             quantity: i.quantity,
           })),
           acceptedTerms: true,
-          clientOrderId: clientOrderIdRef.current,
+          ...(isUuidClientOrderIdRef.current ? { clientOrderId: clientOrderIdRef.current } : {}),
+          initiateCheckoutEventId: initiateCheckoutEventIdRef.current,
           meta: getMetaBrowserContext(),
         }),
       });

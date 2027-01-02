@@ -34,7 +34,6 @@ const envSchema = z.object({
   META_PIXEL_ID: z.string().default(''),
   META_CAPI_ACCESS_TOKEN: z.string().default(''),
   META_GRAPH_API_VERSION: z.string().trim().min(1).default('v21.0'),
-  META_TEST_EVENT_CODE: z.string().default(''),
 
   ORDER_ACCESS_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(365),
   SIGNED_URL_EXPIRY_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
