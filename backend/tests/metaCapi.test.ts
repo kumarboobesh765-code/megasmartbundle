@@ -6,6 +6,8 @@ import {
   buildMetaEventPayload,
   buildMetaUserData,
   extractRequestMetaContext,
+  getMetaCapiStartupStatusMessage,
+  sendMetaEvent,
   sha256Hex,
 } from '../src/services/metaCapi.js';
 
@@ -102,4 +104,85 @@ test('extractRequestMetaContext resolves x-forwarded-for IP, UA, and cookies', (
   assert.equal(ctx.fbp, 'fb.1.111.222');
   assert.equal(ctx.fbc, 'fb.1.333.xyz');
   assert.equal(ctx.eventSourceUrl, 'https://megasmartbundle.com/checkout');
+});
+
+test('buildMetaEventPayload omits test_event_code unless process.env.META_TEST_EVENT_CODE is non-empty', () => {
+  const prevTestCode = process.env.META_TEST_EVENT_CODE;
+  try {
+    delete process.env.META_TEST_EVENT_CODE;
+    const withoutCode = buildMetaEventPayload({
+      eventName: 'InitiateCheckout',
+      eventId: 'ic_123',
+      userData: { email: 'buyer@example.com' },
+    });
+    assert.equal('test_event_code' in withoutCode, false);
+
+    process.env.META_TEST_EVENT_CODE = '   ';
+    const withWhitespace = buildMetaEventPayload({
+      eventName: 'InitiateCheckout',
+      eventId: 'ic_123',
+      userData: { email: 'buyer@example.com' },
+    });
+    assert.equal('test_event_code' in withWhitespace, false);
+
+    process.env.META_TEST_EVENT_CODE = 'DUMMY_EVENT_CODE';
+    const withCode = buildMetaEventPayload({
+      eventName: 'InitiateCheckout',
+      eventId: 'ic_123',
+      userData: { email: 'buyer@example.com' },
+    });
+    assert.equal(withCode.test_event_code, 'DUMMY_EVENT_CODE');
+  } finally {
+    if (prevTestCode === undefined) delete process.env.META_TEST_EVENT_CODE;
+    else process.env.META_TEST_EVENT_CODE = prevTestCode;
+  }
+});
+
+test('sendMetaEvent sends in production when META_TEST_EVENT_CODE is empty and startup log reflects test mode', async () => {
+  const prevEnv = {
+    NODE_ENV: process.env.NODE_ENV,
+    META_PIXEL_ID: process.env.META_PIXEL_ID,
+    META_CAPI_ACCESS_TOKEN: process.env.META_CAPI_ACCESS_TOKEN,
+    META_TEST_EVENT_CODE: process.env.META_TEST_EVENT_CODE,
+  };
+  const originalFetch = globalThis.fetch;
+  let capturedBody: Record<string, unknown> | null = null;
+
+  try {
+    process.env.NODE_ENV = 'production';
+    process.env.META_PIXEL_ID = '1715151283333611';
+    process.env.META_CAPI_ACCESS_TOKEN = 'dummy-token';
+    delete process.env.META_TEST_EVENT_CODE;
+
+    assert.equal(getMetaCapiStartupStatusMessage(), 'Meta CAPI: enabled, test mode: off');
+
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      capturedBody = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+      return new Response(JSON.stringify({ events_received: 1 }), { status: 200 });
+    }) as typeof fetch;
+
+    const ok = await sendMetaEvent({
+      eventName: 'Purchase',
+      eventId: 'ORD-PROD-1',
+      userData: { email: 'buyer@example.com', phoneE164: '+919876543210' },
+      customData: { currency: 'INR', value: 199, order_id: 'ORD-PROD-1' },
+    });
+
+    assert.equal(ok, true);
+    assert.ok(capturedBody);
+    assert.equal('test_event_code' in capturedBody, false);
+
+    process.env.META_TEST_EVENT_CODE = 'DUMMY_EVENT_CODE';
+    assert.equal(getMetaCapiStartupStatusMessage(), 'Meta CAPI: enabled, test mode: on');
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (prevEnv.NODE_ENV === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevEnv.NODE_ENV;
+    if (prevEnv.META_PIXEL_ID === undefined) delete process.env.META_PIXEL_ID;
+    else process.env.META_PIXEL_ID = prevEnv.META_PIXEL_ID;
+    if (prevEnv.META_CAPI_ACCESS_TOKEN === undefined) delete process.env.META_CAPI_ACCESS_TOKEN;
+    else process.env.META_CAPI_ACCESS_TOKEN = prevEnv.META_CAPI_ACCESS_TOKEN;
+    if (prevEnv.META_TEST_EVENT_CODE === undefined) delete process.env.META_TEST_EVENT_CODE;
+    else process.env.META_TEST_EVENT_CODE = prevEnv.META_TEST_EVENT_CODE;
+  }
 });
