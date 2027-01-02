@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useStore } from '@/context/StoreContext';
+import { trackLead } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 
@@ -67,6 +68,7 @@ export function ContactPage() {
         }),
       });
       setFeedback({ type: 'success', text: res.message });
+      trackLead();
       setName('');
       setEmail('');
       setSubject('');

@@ -91,8 +91,11 @@ export function OrderDownloadsPanel({
 
   return (
     <div className="space-y-6">
-      {/* Banner */}
-      <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white p-6 sm:p-8">
+      {/* Banner (masked from session recordings as it displays customer name, Order ID & payment ref) */}
+      <Card
+        data-clarity-mask="true"
+        className="border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white p-6 sm:p-8"
+      >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white">
@@ -155,8 +158,8 @@ export function OrderDownloadsPanel({
         </div>
       )}
 
-      {/* Purchased Products & Files */}
-      <div className="space-y-5">
+      {/* Purchased Products & Files (masked from session recordings as it displays private Drive links) */}
+      <div className="space-y-5" data-clarity-mask="true">
         {items.map((item) => (
           <Card key={item.id} className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-6 py-4">

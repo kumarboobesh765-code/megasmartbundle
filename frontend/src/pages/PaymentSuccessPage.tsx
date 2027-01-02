@@ -39,9 +39,12 @@ export function PaymentSuccessPage() {
       );
       setData(res);
       trackVerifiedPurchaseOnce({
+        orderId: res.order.id,
         orderNumber: res.order.order_number,
         totalPaise: res.order.total_amount,
         itemIds: res.items.map((i) => i.product_id),
+        contentNames: res.items.map((i) => i.product_name),
+        numItems: res.items.reduce((sum, i) => sum + i.quantity, 0),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to verify order access.');

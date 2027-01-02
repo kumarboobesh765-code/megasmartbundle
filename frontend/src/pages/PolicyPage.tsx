@@ -81,12 +81,13 @@ export function PolicyPage({ type }: { type: PolicyType }) {
       { id: 'priv-2', label: '2. Payment Handling' },
       { id: 'priv-3', label: '3. How Information Is Used' },
       { id: 'priv-6', label: '4. Third-Party Providers' },
-      { id: 'priv-8', label: '5. Digital Delivery' },
-      { id: 'priv-10', label: '6. Security & Retention' },
-      { id: 'priv-12', label: '7. Your Rights' },
-      { id: 'priv-13', label: "8. Children's Privacy" },
-      { id: 'priv-14', label: '9. Grievance Officer' },
-      { id: 'priv-16', label: '10. Contact Us' },
+      { id: 'priv-analytics', label: '5. Advertising & Analytics' },
+      { id: 'priv-8', label: '6. Digital Delivery' },
+      { id: 'priv-10', label: '7. Security & Retention' },
+      { id: 'priv-12', label: '8. Your Rights' },
+      { id: 'priv-13', label: "9. Children's Privacy" },
+      { id: 'priv-14', label: '10. Grievance Officer' },
+      { id: 'priv-16', label: '11. Contact Us' },
     ],
     refund: [
       { id: 'ref-1', label: '1. No Refund Policy' },
@@ -412,8 +413,45 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                   </ul>
                 </section>
 
+                <section id="priv-analytics" className="space-y-2 scroll-mt-24">
+                  <h2 className="text-base font-bold text-slate-950">5. Advertising and Analytics</h2>
+                  <p>
+                    To understand how visitors browse our store and measure advertising
+                    effectiveness, we use the following analytics and measurement tools in
+                    production:
+                  </p>
+                  <ul className="list-disc space-y-1.5 pl-5">
+                    <li>
+                      <strong>Meta Pixel (Meta Platforms):</strong> Tracks standard storefront
+                      events such as page views, product views, checkout initiation, and verified
+                      purchases for ad measurement and optimisation. We never send your name, email
+                      address, or phone number in Meta Pixel event parameters.
+                    </li>
+                    <li>
+                      <strong>Microsoft Clarity:</strong> Provides anonymised usage analytics,
+                      scroll/click heatmaps, and session recordings to help us improve usability.
+                      Personal checkout details, order lookup forms, OTP fields, order identifiers,
+                      and private delivery links are masked so Clarity does not record personal data.
+                    </li>
+                  </ul>
+                  <p>
+                    <strong>How to opt out:</strong> You can block cookies or tracking scripts in
+                    your browser settings, enable your browser&apos;s privacy/Do Not Track controls,
+                    or adjust ad personalisation settings in your{' '}
+                    <a
+                      href="https://www.facebook.com/adpreferences/ad_settings"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-indigo-600 hover:underline"
+                    >
+                      Meta Ad Preferences
+                    </a>
+                    .
+                  </p>
+                </section>
+
                 <section id="priv-8" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">5. Digital Product Delivery</h2>
+                  <h2 className="text-base font-bold text-slate-950">6. Digital Product Delivery</h2>
                   <p>
                     Your verified email address receives the order confirmation and Google Drive
                     download link right after payment confirmation.
@@ -421,7 +459,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                 </section>
 
                 <section id="priv-10" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">6. Data Security &amp; Retention</h2>
+                  <h2 className="text-base font-bold text-slate-950">7. Data Security &amp; Retention</h2>
                   <p>
                     We protect data in transit over HTTPS and store order records with role-based
                     access controls. Order records are retained for customer download recovery, refund
@@ -430,7 +468,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                 </section>
 
                 <section id="priv-12" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">7. Your Privacy Rights</h2>
+                  <h2 className="text-base font-bold text-slate-950">8. Your Privacy Rights</h2>
                   <p>
                     You may request access to, correction of, or deletion of your support enquiries
                     and personal contact records (subject to statutory transaction retention rules)
@@ -443,7 +481,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                 </section>
 
                 <section id="priv-13" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">8. Children&apos;s Privacy</h2>
+                  <h2 className="text-base font-bold text-slate-950">9. Children&apos;s Privacy</h2>
                   <p>
                     Our products are intended to be purchased by adults (parents, guardians, teachers,
                     and creators). We do not knowingly collect personal information from children
@@ -453,7 +491,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                 </section>
 
                 <section id="priv-14" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">9. Grievance Officer</h2>
+                  <h2 className="text-base font-bold text-slate-950">10. Grievance Officer</h2>
                   <p>
                     <strong>Name:</strong> {grievanceName} · <strong>Email:</strong> {grievanceEmail} ·{' '}
                     <strong>Phone:</strong> {grievancePhone}
@@ -463,7 +501,7 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                 </section>
 
                 <section id="priv-16" className="space-y-2 scroll-mt-24">
-                  <h2 className="text-base font-bold text-slate-950">10. Contact Us</h2>
+                  <h2 className="text-base font-bold text-slate-950">11. Contact Us</h2>
                   <p>
                     Email <a href={`mailto:${supportEmail}`} className="font-semibold text-indigo-600 hover:underline">{supportEmail}</a> ·
                     WhatsApp {supportPhone} · Address: {address}
