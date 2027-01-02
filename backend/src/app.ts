@@ -18,6 +18,33 @@ export function createApp() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          'script-src': [
+            "'self'",
+            'https://www.clarity.ms',
+            'https://*.clarity.ms',
+            'https://connect.facebook.net',
+            'https://www.facebook.com',
+          ],
+          'connect-src': [
+            "'self'",
+            'https://www.clarity.ms',
+            'https://*.clarity.ms',
+            'https://connect.facebook.net',
+            'https://www.facebook.com',
+          ],
+          'img-src': [
+            "'self'",
+            'data:',
+            'https://www.clarity.ms',
+            'https://*.clarity.ms',
+            'https://connect.facebook.net',
+            'https://www.facebook.com',
+          ],
+        },
+      },
     })
   );
 

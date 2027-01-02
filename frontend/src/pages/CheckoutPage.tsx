@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
-import { trackBeginCheckout } from '@/lib/analytics';
+import { trackAddPaymentInfo, trackBeginCheckout } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import {
   detectBrowserPhoneCountry,
@@ -70,6 +70,7 @@ export function CheckoutPage() {
   );
   const [phoneTouched, setPhoneTouched] = useState(false);
   const userPickedCountryRef = useRef(false);
+  const trackedCheckoutKeyRef = useRef('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,12 +100,16 @@ export function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    if (items.length > 0) {
-      trackBeginCheckout(
-        totalPaise,
-        items.map((i) => i.product.id)
-      );
-    }
+    if (items.length === 0) return;
+    const key = items.map((i) => `${i.product.id}:${i.quantity}`).join(',');
+    if (trackedCheckoutKeyRef.current === key) return;
+    trackedCheckoutKeyRef.current = key;
+
+    trackBeginCheckout(
+      totalPaise,
+      items.map((i) => i.product.id),
+      items.reduce((sum, i) => sum + i.quantity, 0)
+    );
   }, [items, totalPaise]);
 
   if (items.length === 0) {
@@ -143,6 +148,11 @@ export function CheckoutPage() {
     }
 
     setSubmitting(true);
+    trackAddPaymentInfo(
+      totalPaise,
+      items.map((i) => i.product.id),
+      items.reduce((sum, i) => sum + i.quantity, 0)
+    );
     try {
       const orderRes = await apiRequest<{
         orderId: string;
@@ -409,7 +419,7 @@ export function CheckoutPage() {
               Your download access link and receipt will be sent to this email address.
             </p>
 
-            <form onSubmit={handleCheckout} className="mt-6 space-y-4">
+            <form onSubmit={handleCheckout} data-clarity-mask="true" className="mt-6 space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                   Full Name *

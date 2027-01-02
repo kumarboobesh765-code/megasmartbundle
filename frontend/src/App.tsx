@@ -1,9 +1,10 @@
-import { Suspense, lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { HelmetProvider } from 'react-helmet-async';
 import { Layout } from '@/components/shared/Layout';
 import { ScrollToTop } from '@/components/shared/ScrollToTop';
+import { trackPageView } from '@/lib/analytics';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { StoreProvider } from '@/context/StoreContext';
@@ -71,6 +72,14 @@ function PageFallback() {
   );
 }
 
+function AnalyticsPageTracker() {
+  const location = useLocation();
+  useEffect(() => {
+    trackPageView(`${location.pathname}${location.search}`);
+  }, [location.pathname, location.search]);
+  return null;
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -80,6 +89,7 @@ export function App() {
             <CartProvider>
               <BrowserRouter>
                 <ScrollToTop />
+                <AnalyticsPageTracker />
                 <Suspense fallback={<PageFallback />}>
                   <Routes>
                     {/* Admin Routes */}

@@ -91,7 +91,7 @@ export function OrderLookupPage() {
         </div>
 
         {step === 'email' && (
-          <Card className="p-6 sm:p-8">
+          <Card className="p-6 sm:p-8" data-clarity-mask="true">
             <form onSubmit={handleRequestOtp} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -125,7 +125,7 @@ export function OrderLookupPage() {
         )}
 
         {step === 'otp' && (
-          <Card className="p-6 sm:p-8">
+          <Card className="p-6 sm:p-8" data-clarity-mask="true">
             {info && (
               <div className="mb-4 rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-xs text-indigo-900">
                 {info}
@@ -163,7 +163,7 @@ export function OrderLookupPage() {
         )}
 
         {step === 'orders' && (
-          <div className="space-y-4">
+          <div className="space-y-4" data-clarity-mask="true">
             {orders.length === 0 ? (
               <Card className="p-8 text-center">
                 <p className="break-words text-sm text-slate-600">
