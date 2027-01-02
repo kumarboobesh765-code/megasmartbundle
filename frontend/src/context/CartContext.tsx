@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { trackAddToCart } from '@/lib/analytics';
 import { getEffectivePrice } from '@/lib/utils';
 import type { CartItem, Product } from '@/types';
 
@@ -61,8 +60,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { product, quantity: safeQty }];
     });
-
-    trackAddToCart(product, safeQty);
   };
 
   const removeItem = (productId: string) => {

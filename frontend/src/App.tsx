@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { HelmetProvider } from 'react-helmet-async';
@@ -74,9 +74,15 @@ function PageFallback() {
 
 function AnalyticsPageTracker() {
   const location = useLocation();
+  const lastLocationRef = useRef<string | null>(null);
+
   useEffect(() => {
-    trackPageView(`${location.pathname}${location.search}`);
+    const fullPath = `${location.pathname}${location.search}`;
+    if (lastLocationRef.current === fullPath) return;
+    lastLocationRef.current = fullPath;
+    trackPageView(fullPath);
   }, [location.pathname, location.search]);
+
   return null;
 }
 

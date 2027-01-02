@@ -11,36 +11,45 @@ function injectMetaPixel(pixelId: string): void {
   if (!pixelId || pixelInitializedId) return;
   pixelInitializedId = pixelId;
 
-  (function (
-    f: Window,
-    b: Document,
-    e: string,
-    v: string,
-    n?: FacebookPixelFn,
-    t?: HTMLScriptElement,
-    s?: Element
-  ) {
-    if (f.fbq) return;
-    n = f.fbq = function (...args: unknown[]) {
-      if (n?.callMethod) {
-        n.callMethod(...args);
+  const f = window;
+  const b = document;
+
+  if (!f.fbq) {
+    // Classic non-arrow stub using `arguments` so fbevents.js & Meta Pixel Helper
+    // handle both queued startup events and live SPA calls identically to Meta's official snippet.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const n: FacebookPixelFn = function (this: any) {
+      if (n.callMethod) {
+        // eslint-disable-next-line prefer-rest-params
+        n.callMethod.apply(n, arguments as unknown as unknown[]);
       } else {
-        n?.queue?.push(args);
+        // eslint-disable-next-line prefer-rest-params
+        n.queue?.push(arguments);
       }
     };
+    f.fbq = n;
     if (!f._fbq) f._fbq = n;
     n.push = n;
     n.loaded = true;
     n.version = '2.0';
     n.queue = [];
-    t = b.createElement(e) as HTMLScriptElement;
-    t.async = true;
-    t.src = v;
-    s = b.getElementsByTagName(e)[0];
-    s?.parentNode?.insertBefore(t, s);
-  })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+    // Prevent fbevents.js automatic history.pushState hook from conflicting with AnalyticsPageTracker
+    n.disablePushState = true;
 
-  window.fbq?.('init', pixelId);
+    const t = b.createElement('script');
+    t.async = true;
+    t.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    const s = b.getElementsByTagName('script')[0];
+    if (s?.parentNode) {
+      s.parentNode.insertBefore(t, s);
+    } else {
+      b.head.appendChild(t);
+    }
+  } else {
+    f.fbq.disablePushState = true;
+  }
+
+  f.fbq('init', pixelId);
 }
 
 function injectClarity(clarityId: string): void {
@@ -59,10 +68,67 @@ function injectClarity(clarityId: string): void {
   })(window, document, 'clarity', 'script', clarityId);
 }
 
+const FBCLID_STORAGE_KEY = 'msb_fbclid';
+const FBC_STORAGE_KEY = 'msb_fbc';
+
+function readCookie(name: string): string | null {
+  try {
+    const pattern = new RegExp(`(?:^|;\\s*)${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}=([^;]*)`);
+    const match = document.cookie.match(pattern);
+    return match ? decodeURIComponent(match[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function captureFbclidFromUrl(): void {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fbclid = params.get('fbclid')?.trim();
+    if (!fbclid) return;
+
+    const fbc = `fb.1.${Date.now()}.${fbclid}`;
+    sessionStorage.setItem(FBCLID_STORAGE_KEY, fbclid);
+    sessionStorage.setItem(FBC_STORAGE_KEY, fbc);
+
+    const isHttps = window.location.protocol === 'https:';
+    document.cookie = `_fbc=${encodeURIComponent(fbc)}; path=/; max-age=7776000; SameSite=Lax${isHttps ? '; Secure' : ''}`;
+  } catch {
+    // ignore storage/cookie errors
+  }
+}
+
+export function getMetaBrowserContext(): {
+  fbp?: string;
+  fbc?: string;
+  eventSourceUrl?: string;
+} {
+  let fbp: string | undefined;
+  let fbc: string | undefined;
+  try {
+    fbp = readCookie('_fbp') || undefined;
+    fbc = readCookie('_fbc') || sessionStorage.getItem(FBC_STORAGE_KEY) || undefined;
+    if (!fbc) {
+      const fbclid = sessionStorage.getItem(FBCLID_STORAGE_KEY);
+      if (fbclid) {
+        fbc = `fb.1.${Date.now()}.${fbclid}`;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return {
+    ...(fbp ? { fbp } : {}),
+    ...(fbc ? { fbc } : {}),
+    eventSourceUrl: typeof window !== 'undefined' ? window.location.href : undefined,
+  };
+}
+
 /**
  * Loads Microsoft Clarity and Meta Pixel once on app start in production only.
  */
 export function initAnalytics(): void {
+  captureFbclidFromUrl();
   if (analyticsInitialized || !import.meta.env.PROD) return;
   analyticsInitialized = true;
 
@@ -117,6 +183,7 @@ export function initMarketingScripts(settings: StoreSettings | null): void {
  * Fires a deduplicated PageView on initial load and every SPA route change.
  */
 export function trackPageView(path: string): void {
+  captureFbclidFromUrl();
   if (!import.meta.env.PROD) return;
   if (lastTrackedPagePath === path) return;
   lastTrackedPagePath = path;
@@ -191,7 +258,8 @@ export function trackAddToCart(product: Product, quantity = 1): void {
 export function trackBeginCheckout(
   totalPaise: number,
   itemIds: string[],
-  numItems = itemIds.length
+  numItems = itemIds.length,
+  eventId?: string
 ): void {
   const value = totalPaise / 100;
   window.gtag?.('event', 'begin_checkout', {
@@ -199,12 +267,16 @@ export function trackBeginCheckout(
     value,
     items: itemIds.map((id) => ({ item_id: id })),
   });
-  trackEvent('InitiateCheckout', {
-    content_ids: itemIds,
-    value,
-    currency: 'INR',
-    num_items: numItems,
-  });
+  trackEvent(
+    'InitiateCheckout',
+    {
+      content_ids: itemIds,
+      value,
+      currency: 'INR',
+      num_items: numItems,
+    },
+    eventId
+  );
 }
 
 export function trackAddPaymentInfo(
@@ -226,14 +298,15 @@ export function trackAddPaymentInfo(
   });
 }
 
-export function trackLead(): void {
+export function trackLead(eventId?: string): void {
   window.gtag?.('event', 'generate_lead');
-  trackEvent('Lead', { content_name: 'Customer Support Enquiry' });
+  trackEvent('Lead', { content_name: 'Customer Support Enquiry' }, eventId);
 }
 
 /**
- * Fires Purchase conversion strictly once per verified order ID using localStorage + in-memory
- * deduplication and Meta eventID = orderId. Never sends customer PII or payment credentials.
+ * Fires Purchase conversion strictly once per verified Order ID using localStorage + in-memory
+ * deduplication and Meta eventID = orderNumber (matching backend CAPI Purchase event_id).
+ * Never sends customer PII or payment credentials.
  */
 export function trackVerifiedPurchaseOnce(params: {
   orderId: string;
@@ -243,12 +316,13 @@ export function trackVerifiedPurchaseOnce(params: {
   contentNames: string[];
   numItems: number;
 }): void {
-  const storageKey = `purchase_tracked_${params.orderId}`;
-  if (trackedPurchaseIds.has(params.orderId)) return;
+  const dedupKey = params.orderNumber || params.orderId;
+  const storageKey = `purchase_tracked_${dedupKey}`;
+  if (trackedPurchaseIds.has(dedupKey)) return;
 
   try {
     if (localStorage.getItem(storageKey)) {
-      trackedPurchaseIds.add(params.orderId);
+      trackedPurchaseIds.add(dedupKey);
       return;
     }
     localStorage.setItem(storageKey, '1');
@@ -256,7 +330,7 @@ export function trackVerifiedPurchaseOnce(params: {
     // ignore storage errors
   }
 
-  trackedPurchaseIds.add(params.orderId);
+  trackedPurchaseIds.add(dedupKey);
 
   const value = params.totalPaise / 100;
   window.gtag?.('event', 'purchase', {
@@ -270,10 +344,11 @@ export function trackVerifiedPurchaseOnce(params: {
     {
       content_ids: params.itemIds,
       content_name: params.contentNames.join(', '),
+      content_type: 'product',
       value,
       currency: 'INR',
       num_items: params.numItems,
     },
-    params.orderId
+    dedupKey
   );
 }

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, EmptyState } from '@/components/ui/Card';
 import { useCart } from '@/context/CartContext';
 import { PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
+import { trackAddToCart } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import { calculateDiscountPercent, formatINR, getEffectivePrice } from '@/lib/utils';
 import type { Product } from '@/types';
@@ -192,7 +193,10 @@ export function CartPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => addItem(sug, 1)}
+                            onClick={() => {
+                              addItem(sug, 1);
+                              trackAddToCart(sug, 1);
+                            }}
                             className="shrink-0"
                           >
                             Add to Cart

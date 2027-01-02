@@ -5,6 +5,7 @@ import { getSupabaseAdmin } from '../lib/supabase.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { checkoutLimiter } from '../middleware/rateLimit.js';
 import { getPaymentProvider } from '../payments/index.js';
+import { extractRequestMetaContext, sendMetaEvent } from '../services/metaCapi.js';
 import {
   calculateAuthoritativeOrderTotals,
   markOrderFailedIdempotent,
@@ -42,6 +43,14 @@ const createOrderSchema = z.object({
   acceptedTerms: z.literal(true, {
     errorMap: () => ({ message: 'You must accept the Terms and Conditions' }),
   }),
+  clientOrderId: z.string().uuid().optional(),
+  meta: z
+    .object({
+      fbp: z.string().max(200).optional(),
+      fbc: z.string().max(300).optional(),
+      eventSourceUrl: z.string().max(1000).optional(),
+    })
+    .optional(),
 });
 
 /**
@@ -106,10 +115,24 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
 
     const { generateOrderNumber } = await import('../lib/crypto.js');
     const orderNumber = generateOrderNumber();
+    const metaCtx = extractRequestMetaContext(req, payload.meta);
+
+    let assignedOrderId: string | undefined;
+    if (payload.clientOrderId) {
+      const { data: existingClientOrder } = await supabase
+        .from('orders')
+        .select('id')
+        .eq('id', payload.clientOrderId)
+        .maybeSingle();
+      if (!existingClientOrder) {
+        assignedOrderId = payload.clientOrderId;
+      }
+    }
 
     let { data: order, error: orderError } = await supabase
       .from('orders')
       .insert({
+        ...(assignedOrderId ? { id: assignedOrderId } : {}),
         order_number: orderNumber,
         customer_id: customer.id,
         subtotal: totals.subtotal,
@@ -120,9 +143,13 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
         payment_status: 'pending',
         phone_e164: phoneCheck.e164,
         phone_country: phoneCheck.country,
+        fbp: metaCtx.fbp,
+        fbc: metaCtx.fbc,
+        client_ip: metaCtx.clientIp,
+        user_agent: metaCtx.userAgent,
+        event_source_url: metaCtx.eventSourceUrl,
         accepted_terms_at: new Date().toISOString(),
-        ip_address: req.ip || null,
-        user_agent: req.get('user-agent') || null,
+        ip_address: metaCtx.clientIp || req.ip || null,
       })
       .select('id, order_number, total_amount, currency')
       .single();
@@ -131,6 +158,7 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
       const fallbackOrder = await supabase
         .from('orders')
         .insert({
+          ...(assignedOrderId ? { id: assignedOrderId } : {}),
           order_number: orderNumber,
           customer_id: customer.id,
           subtotal: totals.subtotal,
@@ -140,8 +168,8 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
           order_status: 'pending',
           payment_status: 'pending',
           accepted_terms_at: new Date().toISOString(),
-          ip_address: req.ip || null,
-          user_agent: req.get('user-agent') || null,
+          ip_address: metaCtx.clientIp || req.ip || null,
+          user_agent: metaCtx.userAgent || req.get('user-agent') || null,
         })
         .select('id, order_number, total_amount, currency')
         .single();
@@ -171,6 +199,33 @@ checkoutRouter.post('/create-order', checkoutLimiter, async (req, res, next) => 
     if (itemsError) {
       throw new HttpError(500, 'Could not save order items');
     }
+
+    // Fire InitiateCheckout via Meta CAPI (non-blocking, deduplicated with browser eventID = "ic_" + order.id)
+    void sendMetaEvent({
+      eventName: 'InitiateCheckout',
+      eventId: `ic_${order.id}`,
+      eventSourceUrl: metaCtx.eventSourceUrl,
+      userData: {
+        email: customer.email,
+        phoneE164: phoneCheck.e164,
+        fullName: customer.full_name,
+        country: phoneCheck.country,
+        customerId: customer.id,
+        clientIpAddress: metaCtx.clientIp,
+        clientUserAgent: metaCtx.userAgent,
+        fbp: metaCtx.fbp,
+        fbc: metaCtx.fbc,
+      },
+      customData: {
+        currency: 'INR',
+        value: Number((totals.totalAmount / 100).toFixed(2)),
+        content_ids: totals.items.map((i) => i.productId),
+        content_name: totals.items.map((i) => i.productName).join(', '),
+        content_type: 'product',
+        num_items: totals.items.reduce((sum, i) => sum + i.quantity, 0),
+        order_id: order.order_number,
+      },
+    });
 
     let providerOrder;
     try {

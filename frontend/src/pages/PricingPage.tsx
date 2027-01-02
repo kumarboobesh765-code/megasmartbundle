@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, EmptyState, Skeleton } from '@/components/ui/Card';
 import { useCart } from '@/context/CartContext';
 import { PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
+import { trackAddToCart } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import { calculateDiscountPercent, formatINR, getEffectivePrice } from '@/lib/utils';
 import type { Product } from '@/types';
@@ -46,6 +47,7 @@ export function PricingPage() {
 
   const handleBuyNow = (product: Product) => {
     addItem(product, 1);
+    trackAddToCart(product, 1);
     navigate('/checkout');
   };
 

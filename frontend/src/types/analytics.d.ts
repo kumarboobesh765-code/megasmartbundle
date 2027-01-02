@@ -16,6 +16,7 @@ interface FacebookPixelFn {
   push?: (...args: unknown[]) => void;
   loaded?: boolean;
   version?: string;
+  disablePushState?: boolean;
 }
 
 interface ClarityFn {
