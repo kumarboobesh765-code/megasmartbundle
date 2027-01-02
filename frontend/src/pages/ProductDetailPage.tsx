@@ -24,7 +24,7 @@ import { Input, Textarea } from '@/components/ui/Input';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
 import { PREVIEW_PRODUCT_FAQS, PREVIEW_PRODUCTS } from '@/data/fallbackCatalog';
-import { trackProductView } from '@/lib/analytics';
+import { trackAddToCart, trackProductView } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import {
   calculateDiscountPercent,
@@ -183,11 +183,13 @@ export function ProductDetailPage() {
 
   const handleBuyNow = () => {
     addItem(product, 1);
+    trackAddToCart(product, 1);
     navigate('/checkout');
   };
 
   const handleAddToCart = () => {
     addItem(product, 1);
+    trackAddToCart(product, 1);
     setAddedToCart(true);
   };
 

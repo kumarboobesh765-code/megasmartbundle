@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Textarea } from '@/components/ui/Input';
 import { useStore } from '@/context/StoreContext';
-import { trackLead } from '@/lib/analytics';
+import { getMetaBrowserContext, trackLead } from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import { getDisplayBusinessName, getDisplaySupportEmail } from '@/lib/utils';
 
@@ -56,7 +56,7 @@ export function ContactPage() {
 
     setSubmitting(true);
     try {
-      const res = await apiRequest<{ message: string }>('/contact', {
+      const res = await apiRequest<{ message: string; enquiryId?: string }>('/contact', {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
@@ -65,10 +65,11 @@ export function ContactPage() {
           orderNumber: orderNumber.trim() || undefined,
           message: message.trim(),
           website: website || undefined,
+          meta: getMetaBrowserContext(),
         }),
       });
       setFeedback({ type: 'success', text: res.message });
-      trackLead();
+      trackLead(res.enquiryId ? `lead_${res.enquiryId}` : undefined);
       setName('');
       setEmail('');
       setSubject('');

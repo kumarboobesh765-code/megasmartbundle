@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
+import { trackAddToCart } from '@/lib/analytics';
 import { calculateDiscountPercent, formatINR, getEffectivePrice } from '@/lib/utils';
 import type { Product } from '@/types';
 
@@ -28,6 +29,7 @@ export function ProductCard({
 
   const handleBuyNow = () => {
     addItem(product, 1);
+    trackAddToCart(product, 1);
     navigate('/checkout');
   };
 

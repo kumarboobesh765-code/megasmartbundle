@@ -422,10 +422,14 @@ export function PolicyPage({ type }: { type: PolicyType }) {
                   </p>
                   <ul className="list-disc space-y-1.5 pl-5">
                     <li>
-                      <strong>Meta Pixel (Meta Platforms):</strong> Tracks standard storefront
-                      events such as page views, product views, checkout initiation, and verified
-                      purchases for ad measurement and optimisation. We never send your name, email
-                      address, or phone number in Meta Pixel event parameters.
+                      <strong>Meta Pixel &amp; Conversions API (Meta Platforms):</strong> Tracks
+                      standard storefront events such as page views, product views, checkout
+                      initiation, and verified purchases for ad measurement and optimisation. We
+                      share limited, hashed (encrypted) contact information such as email and phone
+                      number, together with purchase details, with Meta Platforms through its
+                      Conversions API to measure and improve our advertising. You can manage ad
+                      preferences in your Meta account settings. We never send unhashed email,
+                      phone, or name in Meta Pixel or Conversions API payloads.
                     </li>
                     <li>
                       <strong>Microsoft Clarity:</strong> Provides anonymised usage analytics,

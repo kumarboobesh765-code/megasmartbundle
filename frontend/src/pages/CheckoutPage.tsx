@@ -9,7 +9,11 @@ import { Input } from '@/components/ui/Input';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { useCart } from '@/context/CartContext';
 import { useStore } from '@/context/StoreContext';
-import { trackAddPaymentInfo, trackBeginCheckout } from '@/lib/analytics';
+import {
+  getMetaBrowserContext,
+  trackAddPaymentInfo,
+  trackBeginCheckout,
+} from '@/lib/analytics';
 import { apiRequest } from '@/lib/api';
 import {
   detectBrowserPhoneCountry,
@@ -59,7 +63,7 @@ function loadCheckoutScript(srcUrl: string): Promise<boolean> {
 
 export function CheckoutPage() {
   const navigate = useNavigate();
-  const { settings } = useStore();
+  const { settings, loading: storeLoading } = useStore();
   const { items, subtotalPaise, discountPaise, totalPaise, clearCart } = useCart();
 
   const [fullName, setFullName] = useState('');
@@ -70,7 +74,12 @@ export function CheckoutPage() {
   );
   const [phoneTouched, setPhoneTouched] = useState(false);
   const userPickedCountryRef = useRef(false);
-  const trackedCheckoutKeyRef = useRef('');
+  const trackedCheckoutVisitRef = useRef(false);
+  const clientOrderIdRef = useRef<string>(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  );
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,17 +109,19 @@ export function CheckoutPage() {
   }, []);
 
   useEffect(() => {
-    if (items.length === 0) return;
-    const key = items.map((i) => `${i.product.id}:${i.quantity}`).join(',');
-    if (trackedCheckoutKeyRef.current === key) return;
-    trackedCheckoutKeyRef.current = key;
+    if (trackedCheckoutVisitRef.current) return;
+    if (storeLoading || items.length === 0 || totalPaise <= 0) return;
+    const allItemsReady = items.every((i) => Boolean(i.product?.id && i.product?.price));
+    if (!allItemsReady) return;
 
+    trackedCheckoutVisitRef.current = true;
     trackBeginCheckout(
       totalPaise,
       items.map((i) => i.product.id),
-      items.reduce((sum, i) => sum + i.quantity, 0)
+      items.reduce((sum, i) => sum + i.quantity, 0),
+      `ic_${clientOrderIdRef.current}`
     );
-  }, [items, totalPaise]);
+  }, [items, totalPaise, storeLoading]);
 
   if (items.length === 0) {
     return (
@@ -183,6 +194,8 @@ export function CheckoutPage() {
             quantity: i.quantity,
           })),
           acceptedTerms: true,
+          clientOrderId: clientOrderIdRef.current,
+          meta: getMetaBrowserContext(),
         }),
       });
 

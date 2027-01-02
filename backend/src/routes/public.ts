@@ -6,6 +6,7 @@ import { getSupabaseAdmin, isSupabaseConfigured } from '../lib/supabase.js';
 import { HttpError } from '../middleware/errorHandler.js';
 import { otpLimiter } from '../middleware/rateLimit.js';
 import { getActiveProviderName, getPaymentProvider } from '../payments/index.js';
+import { extractRequestMetaContext, sendMetaEvent } from '../services/metaCapi.js';
 
 export const publicRouter = Router();
 
@@ -396,6 +397,13 @@ const contactSchema = z.object({
   orderNumber: z.string().trim().max(64).optional(),
   message: z.string().trim().min(10).max(4000),
   website: z.string().max(200).optional(), // Honeypot
+  meta: z
+    .object({
+      fbp: z.string().max(200).optional(),
+      fbc: z.string().max(300).optional(),
+      eventSourceUrl: z.string().max(1000).optional(),
+    })
+    .optional(),
 });
 
 publicRouter.post('/contact', otpLimiter, async (req, res, next) => {
@@ -407,15 +415,38 @@ publicRouter.post('/contact', otpLimiter, async (req, res, next) => {
     }
     const supabase = getSupabaseAdmin();
 
-    const { error } = await supabase.from('support_messages').insert({
-      name: body.name,
-      email: body.email.toLowerCase(),
-      subject: body.subject,
-      order_number: body.orderNumber || null,
-      message: body.message,
-    });
+    const { data: savedEnquiry, error } = await supabase
+      .from('support_messages')
+      .insert({
+        name: body.name,
+        email: body.email.toLowerCase(),
+        subject: body.subject,
+        order_number: body.orderNumber || null,
+        message: body.message,
+      })
+      .select('id')
+      .single();
 
-    if (error) throw new HttpError(500, error.message);
+    if (error || !savedEnquiry) throw new HttpError(500, error?.message || 'Unable to save message');
+
+    const metaCtx = extractRequestMetaContext(req, body.meta);
+    void sendMetaEvent({
+      eventName: 'Lead',
+      eventId: `lead_${savedEnquiry.id}`,
+      eventSourceUrl: metaCtx.eventSourceUrl,
+      userData: {
+        email: body.email.toLowerCase(),
+        fullName: body.name,
+        country: 'IN',
+        clientIpAddress: metaCtx.clientIp,
+        clientUserAgent: metaCtx.userAgent,
+        fbp: metaCtx.fbp,
+        fbc: metaCtx.fbc,
+      },
+      customData: {
+        content_name: 'Customer Support Enquiry',
+      },
+    });
 
     await Promise.allSettled([
       sendSupportConfirmationEmail({
@@ -432,7 +463,10 @@ publicRouter.post('/contact', otpLimiter, async (req, res, next) => {
       }),
     ]);
 
-    res.status(201).json({ message: 'Your support request has been received.' });
+    res.status(201).json({
+      message: 'Your support request has been received.',
+      enquiryId: savedEnquiry.id,
+    });
   } catch (err) {
     next(err);
   }

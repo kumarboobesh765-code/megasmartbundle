@@ -3,6 +3,7 @@ import { generateAccessToken } from '../lib/crypto.js';
 import { sendOrderConfirmationEmail, sendPaymentFailedEmail } from '../lib/resend.js';
 import { getSupabaseAdmin } from '../lib/supabase.js';
 import { HttpError } from '../middleware/errorHandler.js';
+import { sendMetaEvent } from './metaCapi.js';
 
 export interface CartCalculationItem {
   productId: string;
@@ -212,12 +213,25 @@ export async function markOrderPaidIdempotent(params: {
 
   await supabase.from('orders').update(updates).eq('id', order.id);
 
-  // Send confirmation email once (idempotency_key prevents duplicate sends on webhook + verify race)
-  if (!wasAlreadyPaid && emailRawToken) {
+  // Atomically claim meta_purchase_sent_at so verify-payment and webhook can never double-send Purchase CAPI
+  const { data: claimedMetaOrder, error: metaClaimErr } = await supabase
+    .from('orders')
+    .update({ meta_purchase_sent_at: new Date().toISOString() })
+    .eq('id', order.id)
+    .is('meta_purchase_sent_at', null)
+    .select(
+      'id, order_number, total_amount, phone_e164, phone_country, fbp, fbc, client_ip, user_agent, event_source_url'
+    )
+    .maybeSingle();
+
+  const shouldSendMetaPurchase = metaClaimErr ? !wasAlreadyPaid : Boolean(claimedMetaOrder);
+  const needsOrderRelations = (!wasAlreadyPaid && Boolean(emailRawToken)) || shouldSendMetaPurchase;
+
+  if (needsOrderRelations) {
     const [{ data: customer }, { data: items }] = await Promise.all([
       supabase
         .from('customers')
-        .select('full_name, email')
+        .select('full_name, email, mobile')
         .eq('id', order.customer_id)
         .single(),
       supabase
@@ -226,7 +240,7 @@ export async function markOrderPaidIdempotent(params: {
         .eq('order_id', order.id),
     ]);
 
-    if (customer?.email) {
+    if (!wasAlreadyPaid && emailRawToken && customer?.email) {
       const accessUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/order/${emailRawToken}`;
       const enrichedEmailItems = (items ?? []).map((item) => {
         const prodRelation = item.product as
@@ -252,6 +266,36 @@ export async function markOrderPaidIdempotent(params: {
         totalAmountPaise: order.total_amount,
         items: enrichedEmailItems,
         accessUrl,
+      });
+    }
+
+    if (shouldSendMetaPurchase) {
+      const orderItemsList = items ?? [];
+      const paidPaise = params.amountPaise ?? order.total_amount;
+      void sendMetaEvent({
+        eventName: 'Purchase',
+        eventId: order.order_number,
+        eventSourceUrl: claimedMetaOrder?.event_source_url || env.FRONTEND_URL,
+        userData: {
+          email: customer?.email ?? null,
+          phoneE164: claimedMetaOrder?.phone_e164 || customer?.mobile || null,
+          fullName: customer?.full_name ?? null,
+          country: claimedMetaOrder?.phone_country || 'IN',
+          customerId: order.customer_id,
+          clientIpAddress: claimedMetaOrder?.client_ip || null,
+          clientUserAgent: claimedMetaOrder?.user_agent || null,
+          fbp: claimedMetaOrder?.fbp || null,
+          fbc: claimedMetaOrder?.fbc || null,
+        },
+        customData: {
+          currency: 'INR',
+          value: Number((paidPaise / 100).toFixed(2)),
+          content_ids: orderItemsList.map((i) => i.product_id),
+          content_name: orderItemsList.map((i) => i.product_name).join(', '),
+          content_type: 'product',
+          num_items: orderItemsList.reduce((sum, i) => sum + i.quantity, 0),
+          order_id: order.order_number,
+        },
       });
     }
   }
